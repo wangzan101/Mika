@@ -5,6 +5,9 @@
     <string name="settings_pip_operate">Operate the small view directly</string>
     <string name="settings_external_schedule">Let scripts create scheduled tasks</string>
     <string name="settings_external_schedule_sub">Other apps can submit tasks over broadcast, rate-limited and marked as script-created.</string>
+    <string name="settings_external_schedule_callers">Allowed apps</string>
+    <string name="settings_external_schedule_callers_sub">Only these apps can submit scheduled tasks.</string>
+    <string name="settings_external_schedule_callers_none">No apps allowed</string>
     <string name="self_notify_channel">Mika actions</string>
     <string name="self_notify_channel_desc">What Mika opens or asks you to see</string>
     <string name="self_notify_open">View</string>

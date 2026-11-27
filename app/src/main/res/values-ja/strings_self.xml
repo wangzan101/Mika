@@ -5,6 +5,9 @@
     <string name="settings_pip_operate">小さな表示を直接操作する</string>
     <string name="settings_external_schedule">スクリプトによる予約タスク作成を許可</string>
     <string name="settings_external_schedule_sub">他のアプリはブロードキャストでタスクを送信できます。頻度制限され、スクリプト作成と表示されます。</string>
+    <string name="settings_external_schedule_callers">許可するアプリ</string>
+    <string name="settings_external_schedule_callers_sub">これらのアプリだけが予約タスクを送信できます。</string>
+    <string name="settings_external_schedule_callers_none">許可されたアプリはありません</string>
     <string name="self_notify_channel">Mika の操作</string>
     <string name="self_notify_channel_desc">Mika が開いたもの、見せたいもの</string>
     <string name="self_notify_open">表示</string>

@@ -332,6 +332,14 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(EXTERNAL_SCHEDULE, on).commit()
     }
 
+    /** 允许经广播提交定时任务的 App 包名;为空时一律拒绝。 */
+    fun externalScheduleCallers(): Set<String> =
+        prefs.getStringSet(EXTERNAL_SCHEDULE_CALLERS, emptySet())?.toSet() ?: emptySet()
+
+    fun setExternalScheduleCallers(packages: Set<String>) {
+        prefs.edit().putStringSet(EXTERNAL_SCHEDULE_CALLERS, packages.filter { it.isNotBlank() }.toSet()).commit()
+    }
+
     /** 设备文件导入是实验功能,默认关闭,下次任务生效。 */
     fun deviceFiles(): Boolean = prefs.getBoolean(DEVICE_FILES, false)
 
@@ -560,6 +568,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val DEVICE_FILES = "device_files"
         private const val PIP_OPERATE = "pip_operate"
         private const val EXTERNAL_SCHEDULE = "external_schedule"
+        private const val EXTERNAL_SCHEDULE_CALLERS = "external_schedule_callers"
         private const val PROACTIVE = "proactive"
         private const val PERSONA = "persona"
         private const val THEME_MODE = "theme_mode"

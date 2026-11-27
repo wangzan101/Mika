@@ -29,14 +29,23 @@ object ExternalSchedule {
     private const val KEY_RECENT = "recent_accepted_ms"
     private const val MAX_PROMPT = 4000
 
-    enum class Outcome { Disabled, RateLimited, MissingPrompt, PromptTooLong, InvalidTime, TimeNotFuture, Scheduled }
+    enum class Outcome { Disabled, CallerNotAllowed, RateLimited, MissingPrompt, PromptTooLong, InvalidTime, TimeNotFuture, Scheduled }
+
+    /** 只接受用户明确允许的 App;调用方解析不出来也拒绝。 */
+    internal fun callerAllowed(caller: String?, allowed: Set<String>): Boolean =
+        caller != null && caller in allowed
 
     @Synchronized
-    fun accept(context: Context, prompt: String?, at: String?): Outcome {
+    fun accept(context: Context, prompt: String?, at: String?, callerPackage: String?): Outcome {
         val app = context.applicationContext
-        if (!FeatureFlags.get(app).externalSchedule()) {
+        val flags = FeatureFlags.get(app)
+        if (!flags.externalSchedule()) {
             Log.w("MikaExternal", "external schedule rejected: disabled")
             return Outcome.Disabled
+        }
+        if (!callerAllowed(callerPackage, flags.externalScheduleCallers())) {
+            Log.w("MikaExternal", "external schedule rejected: caller not allowed ($callerPackage)")
+            return Outcome.CallerNotAllowed
         }
         val goal = prompt?.trim().orEmpty()
         if (goal.isEmpty()) {
@@ -63,6 +72,7 @@ object ExternalSchedule {
             }
         }
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
         if (!allowNow(prefs)) {
             Log.w("MikaExternal", "external schedule rejected: rate limited")
             return Outcome.RateLimited
@@ -93,12 +103,30 @@ class ExternalScheduleReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                ExternalSchedule.accept(context, intent.getStringExtra("prompt"), intent.getStringExtra("at"))
+                ExternalSchedule.accept(context, intent.getStringExtra("prompt"), intent.getStringExtra("at"), callerPackage(context))
             } catch (e: Exception) {
                 Log.e("MikaExternal", "external schedule failed", e)
             } finally {
                 pending.finish()
             }
         }
+    }
+
+    /**
+     * 广播发送方的包名。只认单一包名的 uid;共享 uid 的多个包无法确定是谁发的,按拒绝处理。
+     * 老系统没有单独的“发送方包名”字段,用 uid 反查;解析不出来就不放行。
+     */
+    private fun callerPackage(context: Context): String? {
+        // Android 14 起有公开的 getSentFromUid();更早的系统只有旧的 getSendingUid(),
+        // 它在 compileSdk 35 的 stub 里已经移除,只能反射取。取不到就按拒绝处理。
+        val uid = if (android.os.Build.VERSION.SDK_INT >= 34) {
+            getSentFromUid()
+        } else {
+            runCatching {
+                BroadcastReceiver::class.java.getMethod("getSendingUid").invoke(this) as Int
+            }.getOrDefault(-1)
+        }
+        if (uid < 0) return null
+        return context.packageManager.getPackagesForUid(uid)?.singleOrNull()
     }
 }

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
+import android.content.Intent
 import com.wangzan101.mika.i18n.trPlural
 import com.wangzan101.mika.R
 import androidx.compose.foundation.ScrollState
@@ -12,19 +13,28 @@ import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.ui.components.MikaSwitch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.MikaTextField
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
@@ -62,6 +72,8 @@ fun DuringWorkScreen(
     selfOperate: Boolean = false, onSelfOperate: (Boolean) -> Unit = {},
     pipOperate: Boolean = false, onPipOperate: (Boolean) -> Unit = {},
     externalSchedule: Boolean = false, onExternalSchedule: (Boolean) -> Unit = {},
+    externalScheduleCallers: Set<String> = emptySet(),
+    onExternalScheduleCallers: (Set<String>) -> Unit = {},
     stepLimit: Int? = null, onStepLimit: (Int?) -> Unit = {},
     triggerRunMinutes: Int? = null, onTriggerRunMinutes: (Int?) -> Unit = {},
     sandboxBudgetMinutes: Int = 30, onSandboxBudgetMinutes: (Int) -> Unit = {},
@@ -78,6 +90,8 @@ fun DuringWorkScreen(
     var customLimit by remember { mutableStateOf("") }
     var editingTokenBudget by remember { mutableStateOf(false) }
     var customTokenBudget by remember { mutableStateOf("") }
+    var showExternalCallers by remember { mutableStateOf(false) }
+    var selectedExternalCallers by remember(externalScheduleCallers) { mutableStateOf(externalScheduleCallers) }
     PageScaffold(stringResource(R.string.settings_during_work), onBack, scrollState = scrollState) {
         GroupLabel(AutonomyCopy.GROUP)
         GroupCard {
@@ -243,6 +257,29 @@ fun DuringWorkScreen(
             ) {
                 MikaSwitch(externalSchedule, onExternalSchedule, Modifier.testTag("work-external-schedule"))
             }
+            if (externalSchedule) {
+                ListRow(
+                    MikaIcons.Apps, stringResource(R.string.settings_external_schedule_callers),
+                    note = stringResource(
+                        if (externalScheduleCallers.isEmpty()) R.string.settings_external_schedule_callers_none
+                        else R.string.settings_external_schedule_callers_sub,
+                    ),
+                    onClick = {
+                        selectedExternalCallers = externalScheduleCallers
+                        showExternalCallers = true
+                    },
+                ) { RowChevron() }
+            }
+        }
+        if (showExternalCallers) {
+            ExternalCallersDialog(
+                selected = selectedExternalCallers,
+                onDismiss = { showExternalCallers = false },
+                onSave = {
+                    onExternalScheduleCallers(it)
+                    showExternalCallers = false
+                },
+            )
         }
         GroupLabel(stringResource(R.string.settings_pace))
         GroupCard {
@@ -365,6 +402,70 @@ private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit, modifier: Modi
             style = MikaType.Title, color = if (p.max < 3) MikaTheme.colors.accent else MikaTheme.colors.ink3,
         )
     }
+}
+
+private data class CallerApp(val packageName: String, val label: String)
+
+/** 允许哪些 App 经广播提交定时任务:列出可启动的 App,勾选即加入白名单。 */
+@Composable
+private fun ExternalCallersDialog(
+    selected: Set<String>,
+    onDismiss: () -> Unit,
+    onSave: (Set<String>) -> Unit,
+) {
+    val context = LocalContext.current
+    val apps by produceState(emptyList<CallerApp>()) {
+        value = withContext(Dispatchers.IO) {
+            val pm = context.packageManager
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            pm.queryIntentActivities(intent, 0)
+                .mapNotNull { info ->
+                    val pkg = info.activityInfo?.applicationInfo?.packageName ?: return@mapNotNull null
+                    CallerApp(pkg, info.loadLabel(pm).toString())
+                }
+                .filter { it.packageName != context.packageName }
+                .distinctBy { it.packageName }
+                .sortedBy { it.label.lowercase() }
+        }
+    }
+    var checked by remember(selected) { mutableStateOf(selected) }
+    MikaDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_external_schedule_callers)) },
+        text = {
+            if (apps.isEmpty()) {
+                Text(stringResource(R.string.settings_external_schedule_callers_none))
+            } else {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(apps, key = { it.packageName }) { app ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                checked = if (app.packageName in checked) checked - app.packageName else checked + app.packageName
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = app.packageName in checked,
+                                onCheckedChange = { on ->
+                                    checked = if (on) checked + app.packageName else checked - app.packageName
+                                },
+                            )
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(app.label)
+                                Text(app.packageName, style = MikaType.Caption, color = MikaTheme.colors.ink2)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton({ onSave(checked) }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = {
+            TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 // ---------- 悬浮胶囊 ----------

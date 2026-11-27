@@ -5,6 +5,9 @@
     <string name="settings_pip_operate">작은 화면 직접 조작</string>
     <string name="settings_external_schedule">스크립트가 예약 작업을 만들도록 허용</string>
     <string name="settings_external_schedule_sub">다른 앱이 브로드캐스트로 작업을 보낼 수 있어요. 빈도가 제한되고 스크립트 생성으로 표시돼요.</string>
+    <string name="settings_external_schedule_callers">허용된 앱</string>
+    <string name="settings_external_schedule_callers_sub">이 앱만 예약 작업을 보낼 수 있어요.</string>
+    <string name="settings_external_schedule_callers_none">허용된 앱이 없어요</string>
     <string name="self_notify_channel">Mika 작업</string>
     <string name="self_notify_channel_desc">Mika가 열거나 보여 주는 항목</string>
     <string name="self_notify_open">보기</string>

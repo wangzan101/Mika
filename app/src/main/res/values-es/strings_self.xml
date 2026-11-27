@@ -5,6 +5,9 @@
     <string name="settings_pip_operate">Operar la vista pequeña directamente</string>
     <string name="settings_external_schedule">Permitir que los scripts creen tareas programadas</string>
     <string name="settings_external_schedule_sub">Otras apps pueden enviar tareas por broadcast, con límite de frecuencia y marcadas como script.</string>
+    <string name="settings_external_schedule_callers">Apps permitidas</string>
+    <string name="settings_external_schedule_callers_sub">Solo estas apps pueden enviar tareas programadas.</string>
+    <string name="settings_external_schedule_callers_none">No hay apps permitidas</string>
     <string name="self_notify_channel">Acciones de Mika</string>
     <string name="self_notify_channel_desc">Lo que Mika abre o te pide ver</string>
     <string name="self_notify_open">Ver</string>

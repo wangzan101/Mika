@@ -227,6 +227,7 @@ fun SettingsScreen(
     var deviceFiles by remember { mutableStateOf(flags.deviceFiles()) }
     var pipOperate by remember { mutableStateOf(flags.pipOperate()) }
     var externalSchedule by remember { mutableStateOf(flags.externalSchedule()) }
+    var externalScheduleCallers by remember { mutableStateOf(flags.externalScheduleCallers()) }
     var autoArchiveDays by remember { mutableStateOf(flags.autoArchiveDays()) }
     var editingAutoArchive by remember { mutableStateOf(false) }
     val capsuleMode by remember(flags) { flags.capsuleModeChanges() }.collectAsState(flags.capsuleMode())
@@ -410,6 +411,8 @@ fun SettingsScreen(
             selfOperate = selfOperate, onSelfOperate = { flags.setSelfOperate(it); selfOperate = it },
             pipOperate = pipOperate, onPipOperate = { flags.setPipOperate(it); pipOperate = it },
             externalSchedule = externalSchedule, onExternalSchedule = { flags.setExternalSchedule(it); externalSchedule = it },
+            externalScheduleCallers = externalScheduleCallers,
+            onExternalScheduleCallers = { flags.setExternalScheduleCallers(it); externalScheduleCallers = it },
             onOpenAppPace = { page = SettingsPage.AppPace },
             deviceAccess = (context.applicationContext as com.wangzan101.mika.MikaApp).deviceAccess.settings,
             scrollState = pageScrolls.of(SettingsPage.DuringWork),

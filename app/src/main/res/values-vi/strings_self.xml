@@ -5,6 +5,9 @@
     <string name="settings_pip_operate">Thao tác trực tiếp trên khung xem nhỏ</string>
     <string name="settings_external_schedule">Cho phép script tạo tác vụ theo lịch</string>
     <string name="settings_external_schedule_sub">Ứng dụng khác có thể gửi tác vụ qua broadcast, có giới hạn tốc độ và được đánh dấu là do script tạo.</string>
+    <string name="settings_external_schedule_callers">Ứng dụng được phép</string>
+    <string name="settings_external_schedule_callers_sub">Chỉ các ứng dụng này có thể gửi tác vụ đã lên lịch.</string>
+    <string name="settings_external_schedule_callers_none">Không có ứng dụng nào được phép</string>
     <string name="self_notify_channel">Hành động của Mika</string>
     <string name="self_notify_channel_desc">Những gì Mika mở hoặc yêu cầu bạn xem</string>
     <string name="self_notify_open">Xem</string>

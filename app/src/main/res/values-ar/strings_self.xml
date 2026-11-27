@@ -5,6 +5,9 @@
     <string name="settings_pip_operate">التحكم المباشر في العرض المصغّر</string>
     <string name="settings_external_schedule">اسمح للسكربتات بإنشاء مهام مجدولة</string>
     <string name="settings_external_schedule_sub">يمكن للتطبيقات الأخرى إرسال المهام عبر البث، بحدود معدل وتُعلَّم كمُنشأة بسكربت.</string>
+    <string name="settings_external_schedule_callers">التطبيقات المسموح لها</string>
+    <string name="settings_external_schedule_callers_sub">هذه التطبيقات فقط يمكنها إرسال المهام المجدولة.</string>
+    <string name="settings_external_schedule_callers_none">لا توجد تطبيقات مسموح لها</string>
     <string name="self_notify_channel">إجراءات Mika</string>
     <string name="self_notify_channel_desc">ما يفتحه Mika أو يطلب منك رؤيته</string>
     <string name="self_notify_open">عرض</string>

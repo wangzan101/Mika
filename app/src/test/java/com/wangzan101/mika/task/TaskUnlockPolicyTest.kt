@@ -2,6 +2,7 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunOrigin
+import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.wechat.WechatChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,12 +13,21 @@ import org.junit.Test
 class TaskUnlockPolicyTest {
     private val peer = ChannelPeer(WechatChannel.ID, "owner", "thread")
 
-    @Test fun scheduledTasksKeepUnlockWithoutResolvingWechat() {
-        val authorized = taskUnlockAuthorization(RunOrigin.Trigger, null) {
+    @Test fun userScheduledTasksKeepUnlockWithoutResolvingWechat() {
+        val authorized = taskUnlockAuthorization(RunOrigin.Trigger, null, TriggerSource.User) {
             error("A scheduled task must not initialize WeChat")
         }
 
         assertTrue(requireNotNull(authorized).invoke())
+    }
+
+    /** 模型或外部 App 建的计划不能借定时任务的解锁授权。 */
+    @Test fun nonUserScheduledTasksCannotUnlock() {
+        for (source in listOf(null, TriggerSource.Model, TriggerSource.External)) {
+            assertNull(taskUnlockAuthorization(RunOrigin.Trigger, null, source) {
+                error("A denied plan must not initialize WeChat")
+            })
+        }
     }
 
     @Test fun otherTaskOriginsCannotUseWechatPermission() {

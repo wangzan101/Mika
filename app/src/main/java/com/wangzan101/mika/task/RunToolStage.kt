@@ -17,6 +17,7 @@ import com.wangzan101.mika.core.agent.AgentLoop
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.run.RunOrigin
+import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.core.run.Attendance
 import com.wangzan101.mika.core.cap.sandbox.FolderFileImporter
 import com.wangzan101.mika.core.cap.wechat.explicitWechatOwnerRequest
@@ -78,8 +79,11 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             }
         }
     }
-    // 对话里有通知提醒(第三方文字)时和电脑交来的任务一样:不管「自主模式」开没开,付款照样先问
-    val runApproval = approvalControl.start(alwaysAsk = provenance.origin == RunOrigin.Mcp || noticeTainted).also { approval = it }
+    // 对话里有通知提醒(第三方文字)、电脑交来的任务、模型/外部建的计划:不管「自主模式」开没开,付款照样先问
+    val nonUserPlan = provenance.origin == RunOrigin.Trigger && provenance.triggerSource != TriggerSource.User
+    val runApproval = approvalControl.start(
+        alwaysAsk = provenance.origin == RunOrigin.Mcp || noticeTainted || nonUserPlan,
+    ).also { approval = it }
     // 插件:环境变量、工具规格、提示词钩子共用同一个脚本入口
     val pluginRunner = com.wangzan101.mika.plugin.PluginScriptRunner(
         envProvider = { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })

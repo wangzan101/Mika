@@ -27,6 +27,7 @@ import com.wangzan101.mika.core.agent.GateReason
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.device.access.AppAccessDenied
 import com.wangzan101.mika.core.run.RunOrigin
+import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.core.safety.gate.TargetAppRestoreFailed
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.cap.phone.display.AgentDisplay
@@ -267,12 +268,13 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val app = service.application as MikaApp
     // 微信只使用当前绑定会话的独立授权；仍保留 Channel 来源及原有确认/接管规则。
     // 界面任务跟着本机开关走(判定每次重查);定时任务远程/本机两个开关任一即可。
-    val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer,
+    val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer, provenance.triggerSource,
         localUnlockEnabled = { app.deviceAccess.settings.localEnabled }) { peer ->
         app.wechat.store.canUnlock(peer)
     }
     // 本机任务(界面/定时)在本机开关开着时走本机分流;远程来源永远走远程分流
-    fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Trigger) &&
+    fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui ||
+        (provenance.origin == RunOrigin.Trigger && provenance.triggerSource == TriggerSource.User)) &&
         app.deviceAccess.settings.localEnabled
     var unlockWasLocal = false
     val taskGate = TaskGate(states.locked, shellUp,

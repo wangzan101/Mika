@@ -29,6 +29,7 @@ import com.wangzan101.mika.core.run.ChannelInteraction
 import com.wangzan101.mika.core.run.RunProvenance
 import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.run.Attendance
+import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.takeover.Takeover
@@ -190,7 +191,11 @@ class TaskService : Service() {
             // 开跑的任务当场拿上自己那份 CPU 锁([launch]);排队、因暂停不开的也到此为止:派发时撑着的那把都可以放开
             ACTION_START_TRIGGER -> try {
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
-                    provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended),
+                    provenance = RunProvenance(
+                        RunOrigin.Trigger, Attendance.Unattended,
+                        triggerSource = intent.getStringExtra(EXTRA_TRIGGER_SOURCE)
+                            ?.let { name -> TriggerSource.entries.firstOrNull { it.name == name } },
+                    ),
                     triggerKey = intent.getStringExtra(EXTRA_TRIGGER_KEY),
                     triggerActionGoal = intent.getStringExtra(EXTRA_TRIGGER_ACTION),
                     triggerThreadId = intent.getStringExtra(EXTRA_TRIGGER_THREAD),
@@ -403,6 +408,7 @@ class TaskService : Service() {
         internal const val EXTRA_TRIGGER_THREAD = "trigger_thread"
         internal const val EXTRA_TRIGGER_CONDITION = "trigger_condition"
         internal const val EXTRA_PREAUTHORIZED_CALL_NUMBER = "preauthorized_call_number"
+        internal const val EXTRA_TRIGGER_SOURCE = "trigger_source"
         internal const val EXTRA_MCP_ID = "mcp_id"
         internal const val EXTRA_ATTENDANCE = "attendance"
         internal const val EXTRA_CHANNEL_ID = "channel_id"
@@ -514,7 +520,8 @@ class TaskService : Service() {
 
         /** [checkGoal] 是只读检查目标,[condition] 是给人看的用户条件原文;动作仍使用 [goal]。 */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
-            checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null) {
+            checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null,
+            source: TriggerSource? = null) {
             if (FeatureFlags.get(context).quitRequested()) return
             val checking = checkGoal != null
             // 闹钟广播一结束系统就不再撑 CPU:撑到服务处理完这次启动(见 [TriggerHandoffWake])
@@ -528,6 +535,7 @@ class TaskService : Service() {
                         if (!preauthorizedCallNumber.isNullOrBlank()) {
                             putExtra(EXTRA_PREAUTHORIZED_CALL_NUMBER, preauthorizedCallNumber)
                         }
+                        source?.let { putExtra(EXTRA_TRIGGER_SOURCE, it.name) }
                     })
             } catch (e: Exception) {
                 TriggerHandoffWake.release()

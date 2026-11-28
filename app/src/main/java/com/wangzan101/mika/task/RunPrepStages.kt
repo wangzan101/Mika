@@ -12,6 +12,7 @@ import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunSpec
 import com.wangzan101.mika.core.run.RunOrigin
+import com.wangzan101.mika.core.trigger.modelFacingNote
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeStore
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
 import com.wangzan101.mika.core.run.record.RunSink
@@ -178,6 +179,16 @@ internal suspend fun TaskRun.lendPage(a: RunAssembly, m: RunModels, ph: RunPhone
     }
 }
 
+/**
+ * 非用户建的定时任务:把来源写进模型上下文,让模型知道这段文字不是用户现在说的话。
+ * 只读条件检查不出动作,不加这段。
+ */
+private fun TaskRun.sourceNote(): String {
+    if (conditionCheck || provenance.origin != RunOrigin.Trigger) return ""
+    val note = provenance.triggerSource?.modelFacingNote() ?: return ""
+    return "\n\n<context kind=\"task_source\" trust=\"untrusted\">$note</context>"
+}
+
 internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Turn>): RunPrompt {
     val tokenBudget = a.tokenBudget
     // 这个对话里用户发来的屏幕(跟着对话存在工作区里)
@@ -195,7 +206,7 @@ internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Tur
     val personaLayer = persona?.let { PersonaPrompt.layer(it.name, it.prompt, it.style, assistant) }
     val appLang = AppLanguage.current(service)
     val promptWithPersona = SystemPrompt.withPersona(SystemPrompt.identity(assistant), personaLayer)
-    val basePrompt = SystemPrompt.withLanguage(promptWithPersona, appLang.tag)
+    val basePrompt = SystemPrompt.withLanguage(promptWithPersona, appLang.tag) + sourceNote()
     // 这一轮用了人格:拼出了人格层,或者只改了称呼;两样都没有就不记
     val personaLabel = if (persona != null && (personaLayer != null || assistant != PersonaPrompt.DEFAULT_NICKNAME)) {
         Redactor.text("${persona.name} · v${persona.revision}")

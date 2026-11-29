@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.task.ConfirmationCopy
 import com.wangzan101.mika.task.jumpTarget
 import com.wangzan101.mika.chat.ui.ScreenCopy
+import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.MikaLogo
 import com.wangzan101.mika.ui.theme.MikaIcons
@@ -147,6 +148,46 @@ internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
                     .clickable(role = Role.Button, onClickLabel = quitLabel) { actions.quit() },
                 contentAlignment = Alignment.Center,
             ) { Text(tr(R.string.quit_confirm_action), style = Strong, color = c.bad) }
+        }
+    }
+}
+
+/**
+ * 常用任务的小列表(扇形里点了「常用任务」):和 [QuitCard] 一样替掉卡片内容,按内容高、最高 [height],放不下时列表自己滚。
+ * 每行是任务标题,右边写点了会怎样(「直接发」或「先填再发」,见 [CapsuleLauncher.savedAction]),点一行交给 [onPick];
+ * 一条都没有时说一句,给一个去 Mika 里添加的入口([onManage])。读屏下每行是一个按钮,读标题和右边那句。
+ */
+@Composable
+internal fun SavedCard(
+    tasks: List<RecommendedTask>, onPick: (RecommendedTask) -> Unit, onManage: () -> Unit, onClose: () -> Unit, height: Dp = Dp.Unspecified,
+) {
+    val c = MikaTheme.colors
+    CardFrame(height, fixed = false) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MikaLogo(28.dp, corner = 14.dp)
+            Text(tr(R.string.recommendations_title), Modifier.weight(1f), style = Title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            IconButton(MikaIcons.Close, CardCopy.COLLAPSE, onClose)
+        }
+        if (tasks.isEmpty()) {
+            Text(tr(R.string.capsule_arc_saved_empty), Modifier.padding(top = 10.dp), style = Body, color = c.ink2)
+            Box(Modifier.padding(top = 12.dp).testTag("capsule-saved-add")) { Action(tr(R.string.capsule_arc_saved_add), ButtonKind.Tonal, onManage) }
+        } else Column(Modifier.testTag("capsule-saved").padding(top = 6.dp).weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            tasks.forEachIndexed { i, task ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.hair))
+                val fill = CapsuleLauncher.savedAction(task) == SavedAction.Fill
+                Row(
+                    // clickable 把一行的字合成一个按钮
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MikaShapes.Chip).clickable(role = Role.Button) { onPick(task) }
+                        .padding(horizontal = 4.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(task.title, Modifier.weight(1f), style = Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        tr(if (fill) R.string.capsule_arc_saved_fill else R.string.capsule_arc_saved_send),
+                        style = Sub, color = if (fill) c.accent else c.ink3, maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }

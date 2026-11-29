@@ -110,14 +110,10 @@ class CapsuleController(
     internal var inputUi by mutableStateOf(CardInputUi())
     /** 截到一屏时加一:一颗上闪一下。 */
     internal var flash by mutableIntStateOf(0)
-    /**
-     * 点开胶囊后的扇形(见 [openArc]):开着没有,此刻的按钮(从上到下),它们在扇形窗口里的位置,
-     * 扇形里此刻是哪一页([ArcPage.Saved] 是常用任务的小列表)。
-     */
+    /** 点开胶囊后的扇形(见 [openArc]):开着没有,此刻的按钮(从上到下),它们在扇形窗口里的位置。 */
     internal var arcOpen by mutableStateOf(false)
     internal var arcItems by mutableStateOf<List<ArcItem>>(emptyList())
     internal var arcFrame by mutableStateOf<ArcFrame?>(null)
-    internal var arcPage by mutableStateOf(ArcPage.Fan)
     /** 扇形正在收起:按钮缩回胶囊里,胶囊已经回来,放完([arcClosed])才把扇形窗口藏起来;这时扇形里的按钮点了不算。 */
     internal var arcClosing by mutableStateOf(false)
     /** 展开扇形前胶囊那个窗口多大:扇形窗口把这块也盖住(见 [ArcFrame.cover])。 */
@@ -129,12 +125,21 @@ class CapsuleController(
     internal var follow: String? = null
     /** 空闲卡片接着的最近那段对话(点开空闲图标时读一次)。 */
     internal var idle: CardView.Chat? = null
+    /**
+     * 扇形入口指定的聊天卡片(见 [launchTarget]:有任务在进行时是新对话):展开着时卡片就是它,不经 [CapsuleCards.of] 挑。
+     * 收起([resetCard])、在里面开始说了([startIn] 之后卡片跟着 [follow] 看回答)、胶囊变成急事时清掉。
+     */
+    internal var pinned: CardView.Chat? = null
+    /** 卡片里此刻是常用任务的小列表(扇形里点了「常用任务」,见 [SavedCard]);和 [quitConfirm] 一样替掉卡片内容。 */
+    internal var savedList by mutableStateOf(false)
     /** 卡片标题栏的电源按钮点过:卡片里换成「完全退出」的确认,不马上退。 */
     internal var quitConfirm by mutableStateOf(false)
 
     /** 长按说话;[talkIdle] 是空闲图标上开始说时去读的最近那段对话(说完发给它)。 */
     internal val talk = CapsuleTalk(context, { (context.applicationContext as MikaApp).voice }, scope, ::spoken)
     internal var talkIdle: Deferred<CardView.Chat>? = null
+    /** 从扇形「说话」开始的这一段说完发去哪(见 [beginTalk]);长按说话、读屏的「说话」时为 null,照旧按卡片挑。 */
+    internal var talkInto by mutableStateOf<CardView.Chat?>(null)
     /** 胶囊上临时闪的一句(已发出、没听清、用不了);到时自己消失。 */
     internal var note by mutableStateOf<CapsuleNote?>(null)
     internal var noteJob: Job? = null
@@ -523,11 +528,7 @@ class CapsuleController(
             collapse()
         }
         override fun teach() {
-            val hint = inputUi.draft.trim().takeIf { it.isNotEmpty() }
-            val intent = com.wangzan101.mika.task.TaskService.openAppIntent(context)
-                .putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_OPEN_TEACH, true)
-            if (hint != null) intent.putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_TEACH_GOAL, hint)
-            runCatching { context.startActivity(intent) }
+            openTeach(inputUi.draft.trim().takeIf { it.isNotEmpty() })
             collapse()
         }
         override fun voiceChat() {

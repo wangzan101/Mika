@@ -18,4 +18,9 @@
         <item quantity="many">Ver lembretes · %1$d</item>
         <item quantity="other">Ver lembretes · %1$d</item>
     </plurals>
+    <string name="capsule_arc_saved_send">Enviar já</string>
+    <string name="capsule_arc_saved_fill">Preencher e enviar</string>
+    <string name="capsule_arc_saved_empty">Ainda não há tarefas salvas</string>
+    <string name="capsule_arc_saved_add">Adicionar no Mika</string>
+    <string name="capsule_arc_talk_foot">Envia quando você parar de falar · toque na cápsula para enviar já</string>
 </resources>

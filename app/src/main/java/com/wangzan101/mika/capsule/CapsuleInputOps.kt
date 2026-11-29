@@ -106,7 +106,11 @@ internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: St
         }
         CardInputKind.Answer -> run?.let { TaskService.answer(context, text, it.key) }
         CardInputKind.Continue -> run?.let { startIn(it.conversationId, text) }
-        CardInputKind.Start -> startIn(conversationId ?: ConversationStore.shared(context).newConversation(), text)
+        CardInputKind.Start -> {
+            startIn(conversationId ?: ConversationStore.shared(context).newConversation(), text)
+            // 扇形入口指定的那张用完了:卡片接着 [follow] 看回答
+            pinned = null
+        }
     }
 }
 
@@ -128,19 +132,20 @@ internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: C
  * 读屏的「发送屏幕」操作:展开 [expand] 会打开的那张卡片,把此刻的屏幕挂到现有输入框的预览上。
  * 这里只截屏和填 [PendingScreen],不保存进对话、不提交;用户检查预览后按现有发送键,才由 [send] 调 [deliver]。
  * 那张卡片没有输入框(要你接管、同意)时没有地方预览,就和 [expand] 一样只展开。
+ * 扇形的「问这一屏」给了 [into]:就是那张聊天卡片(有任务在进行时是新对话,见 [launchTarget]),不再按 [CapsuleCards.of] 挑。
  */
-internal fun CapsuleController.previewScreen() {
+internal fun CapsuleController.previewScreen(into: CardView.Chat? = null) {
     val v = view ?: return
     if (capturing) return
     scope.launch {
-        if (v.kind == CapsuleKind.Idle || v.kind == CapsuleKind.Notice) idle = loadIdle()
-        val target = CapsuleCards.of(model.cardRuns(), follow, idle)
+        if (into == null && (v.kind == CapsuleKind.Idle || v.kind == CapsuleKind.Notice)) idle = loadIdle()
+        val target = into ?: CapsuleCards.of(model.cardRuns(), follow, idle)
         val kind = target?.let(CapsuleCards::input)?.kind
         if (target == null || kind == null) {
             expand()
             return@launch
         }
-        CapsuleCards.conversationOf(target)?.let { follow = it }
+        if (into != null) pinned = into else CapsuleCards.conversationOf(target)?.let { follow = it }
         open()
         refresh()
         val shot = captureScreen() ?: return@launch

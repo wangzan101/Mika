@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
@@ -13,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.TransformOrigin
+import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.task.ConfirmationNotifier
@@ -23,7 +25,7 @@ import com.wangzan101.mika.ui.theme.animationsOff
 import kotlinx.coroutines.delay
 
 // 胶囊:卡片、语音面板与胶囊本体的界面
-/** 卡片窗口里:展开时是卡片,收起时窗口先显式隐藏、内容随后清空。标题栏的电源按钮点过时换成退出的确认。
+/** 卡片窗口里:展开时是卡片,收起时窗口先显式隐藏、内容随后清空。标题栏的电源按钮点过时换成退出的确认,扇形里点了「常用任务」时是那个小列表。
  * 非标准档时整张卡换 [Density.zoomed] 的密度渲染:宽、字、间距等比缩放;高度上限仍按真实屏幕高换算(在 Provider 里 toDp)。 */
 @Composable
 internal fun CapsuleController.CardOverlay() {
@@ -40,7 +42,17 @@ internal fun CapsuleController.CardOverlay() {
                 syncWindowVisibility()
             }) {
                 if (quitConfirm) QuitCard(actions, height)
-                else CapsuleCard(
+                else if (savedList) {
+                    val tasks by (context.applicationContext as MikaApp).recommendedTasks.tasks.collectAsState()
+                    SavedCard(
+                        tasks, onPick = { task -> pinned?.let { pickSaved(task, it) } },
+                        onManage = {
+                            open(null)
+                            collapse()
+                        },
+                        onClose = ::collapse, height = height,
+                    )
+                } else CapsuleCard(
                     c, preview, zoomed, actions, { elapsed(it) }, input = inputUi, thread = thread, height = height, onHandle = ::onHandle,
                     queuedCount = CapsuleCards.conversationOf(c)?.let { id ->
                         followUps.count { it.conversationId == id && !it.claimed && it.source == com.wangzan101.mika.task.QueuedSource.Explicit }
@@ -60,7 +72,7 @@ internal fun CapsuleController.VoicePanelOverlay() {
     val top = placedY + room()
     val bottom = placedY + (window?.height ?: 0) - room()
     MikaTheme(reduceMotion = animationsOff(context)) {
-        CapsuleVoicePanel(talk, top, bottom.coerceAtLeast(top), a?.insetTop ?: 0, a?.insetBottom ?: 0)
+        CapsuleVoicePanel(talk, top, bottom.coerceAtLeast(top), a?.insetTop ?: 0, a?.insetBottom ?: 0, tapSends = talkInto != null)
     }
 }
 

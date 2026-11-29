@@ -17,4 +17,9 @@
         <item quantity="one">Hatırlatmaları gör · %1$d</item>
         <item quantity="other">Hatırlatmaları gör · %1$d</item>
     </plurals>
+    <string name="capsule_arc_saved_send">Hemen gönder</string>
+    <string name="capsule_arc_saved_fill">Doldurup gönder</string>
+    <string name="capsule_arc_saved_empty">Henüz kayıtlı görev yok</string>
+    <string name="capsule_arc_saved_add">Mika\'da ekle</string>
+    <string name="capsule_arc_talk_foot">Konuşmayı bitirince gönderilir · hemen göndermek için kapsüle dokunun</string>
 </resources>

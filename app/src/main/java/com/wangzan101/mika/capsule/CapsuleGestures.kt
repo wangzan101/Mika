@@ -14,7 +14,7 @@ import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
 // 胶囊:点按、展开收起与卡片动作
 /**
  * 点一颗或胶囊(真实触摸和读屏的点按一样,不等双击):闪着一句时只处理那句(说要打开 Mika 就打开,否则收掉);
- * 扇形开着时收起;能出扇形时马上展开扇形,有急事、App 已交到你手上时照旧直接展开卡片。
+ * 从扇形「说话」开始、还在听时马上发出;扇形开着时收起;能出扇形时马上展开扇形,有急事、App 已交到你手上时照旧直接展开卡片。
  */
 internal fun CapsuleController.tapCapsule() {
     val n = note
@@ -25,6 +25,11 @@ internal fun CapsuleController.tapCapsule() {
     }
     if (capturing) return
     val v = view ?: return
+    // 没有手指按着的那种说话(扇形「说话」、读屏的「说话」):点胶囊就是「发出」,不等它自己听完
+    if (talk.active && !talk.byTouch && !talk.released) {
+        toggleTalk()
+        return
+    }
     when {
         // 防御性的:扇形开着时一颗的窗口藏着、扇形窗口盖住它那块(见 [ArcFrame.cover]),真实触摸点不到这里;
         // 别的途径(读屏)走到这里时照样收起。正在收起时一颗已经回来、点它就是重新展开
@@ -37,6 +42,9 @@ internal fun CapsuleController.tapCapsule() {
 /** 展开卡片(空闲图标是空闲卡片)。每次展开都按用户此刻在哪个对话重读一次空闲卡片,不拿上次那份。 */
 internal fun CapsuleController.expand() {
     val v = view ?: return
+    // 展开的是此刻该看的那件(进度、结果、急事),不是扇形入口上次指定的那张
+    pinned = null
+    savedList = false
     // 值得提醒:点开时把挑出来的几条通知写进今天的提醒对话(Mika 的一条消息,不调模型),那个对话成为当前对话;
     // 再和空闲时一样展开卡片,卡片接着的就是它。没写成(出了错)也照常展开。发送屏幕、长按说话和空闲时一样
     if (v.kind == CapsuleKind.Notice) {
@@ -63,8 +71,12 @@ internal fun CapsuleController.expand() {
     }
 }
 
-/** 展开卡片:先记下此刻那一颗的方位,卡片从那边长出来。 */
+/**
+ * 展开卡片:先记下此刻那一颗的方位,卡片从那边长出来。扇形和卡片不同时开着:扇形还在(包括正在收起)时直接收起,
+ * 不留收起动效那 180ms 的扇形窗口压在卡片上、吞掉点在重叠处的那一下。
+ */
 internal fun CapsuleController.open() {
+    if (arcOpen) closeArc(instant = true)
     if (!expanded) anchorY = placedY + (window?.height ?: 0) / 2
     expanded = true
     closing = false
@@ -77,6 +89,13 @@ internal fun CapsuleController.open(conversationId: String?) {
         .onFailure { Log.w(TAG, "could not open Mika from capsule", it) }
 }
 
+/** 打开 Mika 的「教 Mika」;[hint] 是带过去的目标(卡片输入框里没发出的字),没有时不带。 */
+internal fun CapsuleController.openTeach(hint: String? = null) {
+    val intent = TaskService.openAppIntent(context).putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_OPEN_TEACH, true)
+    if (hint != null) intent.putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_TEACH_GOAL, hint)
+    runCatching { context.startActivity(intent) }.onFailure { Log.w(TAG, "could not open teaching from capsule", it) }
+}
+
 /** 点在窗口外面:先关掉放大的画面,再收起卡片。 */
 internal fun CapsuleController.outside() {
     when {
@@ -87,6 +106,8 @@ internal fun CapsuleController.outside() {
 
 internal fun CapsuleController.freshChat(fresh: Boolean) {
     idle = idle?.copy(fresh = fresh)
+    // 扇形入口指定的那张(接着用户此刻的对话)也能换成新对话、再换回来
+    pinned = pinned?.copy(fresh = fresh)
     refresh()
 }
 

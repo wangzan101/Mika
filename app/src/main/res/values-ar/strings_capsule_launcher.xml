@@ -21,4 +21,9 @@
         <item quantity="many">عرض التذكيرات · %1$d</item>
         <item quantity="other">عرض التذكيرات · %1$d</item>
     </plurals>
+    <string name="capsule_arc_saved_send">أرسل الآن</string>
+    <string name="capsule_arc_saved_fill">املأ ثم أرسل</string>
+    <string name="capsule_arc_saved_empty">لا توجد مهام محفوظة بعد</string>
+    <string name="capsule_arc_saved_add">أضف في Mika</string>
+    <string name="capsule_arc_talk_foot">يُرسل عند انتهائك من الكلام · انقر على الكبسولة للإرسال الآن</string>
 </resources>

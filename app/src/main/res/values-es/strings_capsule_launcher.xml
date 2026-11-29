@@ -18,4 +18,9 @@
         <item quantity="many">Ver avisos · %1$d</item>
         <item quantity="other">Ver avisos · %1$d</item>
     </plurals>
+    <string name="capsule_arc_saved_send">Enviar ya</string>
+    <string name="capsule_arc_saved_fill">Completar y enviar</string>
+    <string name="capsule_arc_saved_empty">Aún no hay tareas guardadas</string>
+    <string name="capsule_arc_saved_add">Añadir en Mika</string>
+    <string name="capsule_arc_talk_foot">Se envía al terminar de hablar · toca la cápsula para enviar ya</string>
 </resources>

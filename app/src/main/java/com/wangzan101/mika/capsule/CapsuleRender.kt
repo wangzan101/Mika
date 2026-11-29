@@ -23,7 +23,6 @@ internal fun CapsuleController.render(s: Snapshot) {
         arcOpen = false
         arcClosing = false
         arcFoot = null
-        arcPage = ArcPage.Fan
         windowOn = null
     }
     val inputs = CapsuleInputs(
@@ -44,7 +43,12 @@ internal fun CapsuleController.render(s: Snapshot) {
     view = shown
     // 扇形开着时变成急事(或 App 交到你手上):扇形直接收起(不放动效),胶囊马上照现在的样子出来
     if (CapsuleLauncher.closesOnChange(arcOpen, shown.kind)) closeArc(instant = true)
-    card = if (expanded) CapsuleCards.of(model.cardRuns(), follow, idle, s.kept) else null
+    // 变成急事:入口指定的那张让开,卡片照常挑出那件事(急事排在最前)
+    if (shown.kind.needsYou) {
+        pinned = null
+        savedList = false
+    }
+    card = if (expanded) pinned ?: CapsuleCards.of(model.cardRuns(), follow, idle, s.kept) else null
     if (expanded && card == null) resetCard()
     updateThread(card as? CardView.Chat, s.runs)
     // 换成了没有输入框的内容(例如变成要你同意):输入框收起,焦点还给下面的 App
@@ -132,6 +136,7 @@ internal fun CapsuleController.forget(id: String) {
     model.forget(id)
     if (follow == id) follow = null
     if (idle?.conversationId == id) idle = if (expanded) CardView.Chat(null) else null
+    if (pinned?.conversationId == id) pinned = CardView.Chat(null)
     refresh()
 }
 
@@ -153,6 +158,7 @@ internal fun CapsuleController.hide(clearLastLook: Boolean = false) {
     edgeHidden = false
     talk.abort()
     talkIdle = null
+    talkInto = null
     noteJob?.cancel()
     note = null
     window?.close()
@@ -166,7 +172,6 @@ internal fun CapsuleController.hide(clearLastLook: Boolean = false) {
     arcOpen = false
     arcClosing = false
     arcFoot = null
-    arcPage = ArcPage.Fan
     windowOn = null
     view = null
     resetCard()
@@ -180,6 +185,8 @@ internal fun CapsuleController.resetCard() {
     cardOut = false
     syncWindowVisibility()
     follow = null
+    pinned = null
+    savedList = false
     zoomed = false
     quitConfirm = false
     cardHandle = null

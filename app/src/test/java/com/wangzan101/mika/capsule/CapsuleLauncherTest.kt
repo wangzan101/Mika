@@ -127,4 +127,22 @@ class CapsuleLauncherTest {
         assertEquals(lastChat, CapsuleLauncher.target(listOf(done), lastChat))
         assertEquals(lastChat, CapsuleLauncher.target(emptyList(), lastChat))
     }
+
+    @Test fun savedTaskWithoutBlanksIsSentStraightAway() {
+        assertEquals(SavedAction.Send, CapsuleLauncher.savedAction(RecommendedTask("t", "查快递", "查快递", fillIn = false)))
+        // 标了要填、提示词里却没有待填的空:没有可填的,照样直接发(和对话页一样)
+        assertEquals(SavedAction.Send, CapsuleLauncher.savedAction(RecommendedTask("t", "查快递", "查快递", fillIn = true)))
+    }
+
+    @Test fun savedTaskWithBlanksOpensTheCardToFill() {
+        assertEquals(SavedAction.Fill, CapsuleLauncher.savedAction(RecommendedTask("t", "查快递", "查快递 {{单号}}", fillIn = true)))
+    }
+
+    @Test fun typingDuringARunStartsANewConversation() {
+        val chat = CardView.Chat("c1", current = true)
+        val running = CardRun(CapsuleRun(key = "r1", conversationId = "c1", state = TaskState.Idle), CapsuleKind.Running, "正在做")
+        // 任务就在用户此刻的对话里跑着:打字也另开一个,不插进那件事
+        assertEquals(null, CapsuleLauncher.target(listOf(running), chat).target)
+        assertEquals("c1", CapsuleLauncher.target(emptyList(), chat).target)
+    }
 }

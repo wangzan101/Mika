@@ -15,11 +15,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntRect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wangzan101.mika.ChineseUi
+import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.ui.theme.MikaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +30,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.ceil
 
-/** 扇形的样子:读屏下按从上到下读出每个入口,点空白处只收起,状态入口读出全文。只画 [ArcContent],不碰控制器。 */
+/**
+ * 扇形的样子:读屏下按从上到下读出每个入口,点空白处只收起,状态入口读出全文。只画 [ArcContent],不碰控制器。
+ * 点了「常用任务」后卡片里的小列表([SavedCard]):每行写明点了会怎样,没有时给去 Mika 里添加的入口。
+ */
 @RunWith(AndroidJUnit4::class)
 class CapsuleArcTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -135,5 +140,31 @@ class CapsuleArcTest {
         compose.onAllNodesWithContentDescription("看进度 · 订周六的票").assertCountEquals(1)
         compose.onNodeWithContentDescription("看进度 · 订周六的票").performClick()
         assertEquals(ArcItem.Status(CapsuleKind.Running, "订周六的票"), picked.single())
+    }
+
+    @Test fun savedListSaysWhatEachRowDoes() {
+        val tasks = listOf(RecommendedTask("a", "记一下这一屏", "记一下这一屏"), RecommendedTask("b", "查快递", "查快递 {{单号}}", fillIn = true))
+        val chosen = mutableListOf<RecommendedTask>()
+        compose.setContent {
+            MikaTheme(dark = false, reduceMotion = true) { SavedCard(tasks, onPick = { chosen += it }, onManage = {}, onClose = { closed++ }) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("直接发").assertExists()
+        // 一行的字合成一个按钮:点右边那句也是点这一行
+        compose.onNodeWithText("先填再发").performClick()
+        assertEquals("b", chosen.single().id)
+        compose.onNodeWithContentDescription("收起").performClick()
+        assertEquals(1, closed)
+    }
+
+    @Test fun emptySavedListLinksToMika() {
+        var managed = 0
+        compose.setContent {
+            MikaTheme(dark = false, reduceMotion = true) { SavedCard(emptyList(), onPick = {}, onManage = { managed++ }, onClose = {}) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("还没有常用任务").assertExists()
+        compose.onNodeWithText("去 Mika 里添加").performClick()
+        assertEquals(1, managed)
     }
 }

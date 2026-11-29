@@ -16,4 +16,9 @@
     <plurals name="capsule_arc_notices">
         <item quantity="other">Xem nhắc nhở · %1$d</item>
     </plurals>
+    <string name="capsule_arc_saved_send">Gửi ngay</string>
+    <string name="capsule_arc_saved_fill">Điền rồi gửi</string>
+    <string name="capsule_arc_saved_empty">Chưa có tác vụ đã lưu</string>
+    <string name="capsule_arc_saved_add">Thêm trong Mika</string>
+    <string name="capsule_arc_talk_foot">Tự gửi khi bạn nói xong · chạm vào viên nang để gửi ngay</string>
 </resources>

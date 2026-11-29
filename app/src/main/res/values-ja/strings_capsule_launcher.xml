@@ -16,4 +16,9 @@
     <plurals name="capsule_arc_notices">
         <item quantity="other">通知を見る · %1$d 件</item>
     </plurals>
+    <string name="capsule_arc_saved_send">そのまま送信</string>
+    <string name="capsule_arc_saved_fill">入力してから送信</string>
+    <string name="capsule_arc_saved_empty">保存したタスクはまだありません</string>
+    <string name="capsule_arc_saved_add">Mika で追加</string>
+    <string name="capsule_arc_talk_foot">話し終わると自動で送信・カプセルをタップするとすぐ送信</string>
 </resources>

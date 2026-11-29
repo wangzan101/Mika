@@ -335,9 +335,10 @@ private const val DIM = 0.28f
  * 按住胶囊说话时整屏的那一层(不接触摸):背后稍微压暗,面板贴着胶囊([anchorTop]..[anchorBottom],屏幕纵坐标)那一边,
  * 放得下就在胶囊上面,否则在下面;两个落点在面板外侧(离胶囊更远),手指拖过去。
  * [insetTop]/[insetBottom] 是状态栏、底部手势条占的高度。两个圆排好版后把屏幕上的位置报给 [talk]。
+ * [tapSends]:这一段是从扇形「说话」开始的(没有手指按着),底下那句说「说完自动发出,点胶囊马上发出」。
  */
 @Composable
-internal fun CapsuleVoicePanel(talk: CapsuleTalk, anchorTop: Int, anchorBottom: Int, insetTop: Int, insetBottom: Int) {
+internal fun CapsuleVoicePanel(talk: CapsuleTalk, anchorTop: Int, anchorBottom: Int, insetTop: Int, insetBottom: Int, tapSends: Boolean = false) {
     if (!talk.active) return
     val c = MikaTheme.colors
     val state by talk.hold.state.collectAsState()
@@ -355,7 +356,7 @@ internal fun CapsuleVoicePanel(talk: CapsuleTalk, anchorTop: Int, anchorBottom: 
                 talk.cancelAt = cancel.onScreen()
                 talk.editAt = edit.onScreen()
             }
-            Panel(talk, state, below)
+            Panel(talk, state, below, tapSends)
         },
         modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)).testTag("capsule-voice"),
     ) { measurables, cons ->
@@ -431,7 +432,7 @@ private fun Target(icon: ImageVector, label: String, hot: Boolean, bad: Boolean,
 
 /** 面板:顶上在录的点、说给谁、用的哪个转文字、用时;中间实时的字;波形;底下松开会怎样。 */
 @Composable
-private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean) {
+private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean, tapSends: Boolean) {
     val c = MikaTheme.colors
     val listening = state as? HoldToTalk.State.Listening
     val converting = talk.released || state is HoldToTalk.State.Converting
@@ -491,6 +492,7 @@ private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean) {
         // 在转时中间已经写着「转文字…」,底下不再重复
         if (converting) return@Column
         val foot = when {
+            !talk.byTouch && tapSends -> stringResource(R.string.capsule_arc_talk_foot)
             !talk.byTouch -> stringResource(R.string.capsule_voice_foot_a11y)
             cancel -> stringResource(R.string.capsule_voice_foot_cancel)
             edit -> stringResource(R.string.capsule_voice_foot_edit)

@@ -6,16 +6,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import com.wangzan101.mika.MikaApp
+import com.wangzan101.mika.chat.ui.ChatCopy
+import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.cap.phone.a11y.OverlayPlacement
 import com.wangzan101.mika.capsule.CapsuleController.Companion.BALL_DP
 import com.wangzan101.mika.capsule.CapsuleController.Companion.EDGE_MARGIN_DP
+import com.wangzan101.mika.capsule.CapsuleController.Companion.NOTE_SENT_MS
 import com.wangzan101.mika.ui.theme.animationsOff
 import kotlin.math.ceil
+import kotlinx.coroutines.launch
 
 // 胶囊:扇形入口的开、关、摆窗口
-
-/** 扇形里此刻是哪一页:[Fan] 是一圈入口,[Saved] 是点了「常用任务」后的小列表。 */
-internal enum class ArcPage { Fan, Saved }
 
 /**
  * 扇形那一块窗口里按钮摆在哪(像素):[spots] 是各按钮的中心,x 是离窗口**外侧**(靠胶囊停的那条边;停右边是窗口右边)的距离,
@@ -66,16 +67,22 @@ internal data class ArcFrame(
  * 点胶囊展开扇形:按胶囊此刻的样子拼按钮(状态入口用胶囊此刻说的那件事的标题),沿胶囊停的那条边摆好那一块窗口再显示;
  * 胶囊同时让开,它占的那块记下来([arcFoot]),扇形窗口把它也盖住。摆不出来(还没排版、服务刚断开)时照旧展开卡片,这一下不落空。
  * 收起动效还没放完([arcClosing])时再展开:不用重新拼,按钮从此刻的大小长回去。
+ * 扇形和卡片不同时开着:卡片开着时不展开(真实触摸点不到这里,读屏走到这里不算);卡片正在缩回时点胶囊,卡片直接收起再展开扇形。
  */
 internal fun CapsuleController.openArc() {
     if (view == null) return
+    if (expanded) {
+        if (!closing) return
+        resetCard()
+        refresh()
+        if (view == null) return
+    }
     if (arcOpen && arcClosing) {
         arcClosing = false
         syncWindowVisibility()
         wake()
         return
     }
-    arcPage = ArcPage.Fan
     arcFoot = window?.let { IntSize(it.width, it.height) }?.takeIf { it.width > 0 && it.height > 0 }
     if (!layoutArc()) {
         expand()
@@ -109,7 +116,6 @@ internal fun CapsuleController.arcClosed() {
     if (!arcOpen || !arcClosing) return
     arcOpen = false
     arcClosing = false
-    arcPage = ArcPage.Fan
     arcFoot = null
     syncWindowVisibility()
     wake()
@@ -125,10 +131,7 @@ internal fun CapsuleController.layoutArc(): Boolean {
     val w = arcWindow ?: return false
     val screen = windowOn?.overlays()?.area() ?: return false
     val a = area() ?: return false
-    val items = CapsuleLauncher.items(
-        v, statusTitle(v), flags.capsuleSlots(),
-        (context.applicationContext as MikaApp).recommendedTasks.tasks.value, canTalk = canTalk(),
-    )
+    val items = CapsuleLauncher.items(v, statusTitle(v), flags.capsuleSlots(), savedTasks(), canTalk = canTalk())
     val room = room()
     val density = context.resources.displayMetrics.density
     val side = dock.side
@@ -158,15 +161,104 @@ internal fun CapsuleController.statusTitle(v: CapsuleView.Shown): String? {
     return goal.replace(Regex("\\s+"), " ").trim().takeIf { it.isNotEmpty() }
 }
 
-/** 点了扇形里的一个入口:先收起扇形(收起动效放着时点的不算),再去那个入口该去的地方。 */
+/**
+ * 常用任务(和对话页同一份):还没读过时先读一次,文件还没有时和对话页一样用内置示例初始化。进程刚被拉起、还没开过 Mika 时,
+ * 换进固定四格的那条、常用任务的列表也拿得到。读过以后直接返回。
+ */
+internal fun CapsuleController.savedTasks(): List<RecommendedTask> {
+    val app = context.applicationContext as MikaApp
+    val store = app.recommendedTasks
+    store.ensureLoaded(seed = { ChatCopy.recommendationSeeds() }, retired = { ChatCopy.retiredRecommendationSeeds(app) })
+    return store.tasks.value
+}
+
+/** 固定四格发给哪个对话([CapsuleLauncher.target]):先按用户此刻在哪个对话重读空闲卡片;有任务在进行时是新对话。 */
+internal suspend fun CapsuleController.launchTarget(): CardView.Chat {
+    val chat = loadIdle()
+    idle = chat
+    return CapsuleLauncher.target(model.cardRuns(), chat)
+}
+
+/**
+ * 点了扇形里的一个入口:先收起扇形(收起动效放着时点的不算),再去那个入口该去的地方。固定四格发给 [launchTarget] 挑的那个对话:
+ * 有任务在进行时另开新对话,不插进、不打断那件事,那件事只从状态入口进。
+ * 去卡片的(状态入口、问这一屏、打字、新对话、常用任务、要先填的那条)直接收起不放动效:收起那 180ms 扇形窗口还压在卡片上面,
+ * 会吞掉点在重叠处的那一下;问这一屏截屏前扇形也得已经不在屏幕上。去别处的(说话、直接发的那条、语音通话、教 Mika、打开 Mika、隐藏)照常放收起动效。
+ */
 internal fun CapsuleController.onArcItem(item: ArcItem) {
     if (!arcOpen || arcClosing) return
-    closeArc()
+    val slot = (item as? ArcItem.Slot)?.slot
+    // 换进固定四格的那条常用任务;拼按钮之后又删掉了的,点了只收起
+    val saved = slot?.takeIf { it.entry == LaunchEntry.Saved }?.let { s -> savedTasks().firstOrNull { it.id == s.taskId } }
+    val toCard = when (slot?.entry) {
+        null -> item is ArcItem.Status
+        LaunchEntry.AskScreen, LaunchEntry.Type, LaunchEntry.NewChat, LaunchEntry.Favorites -> true
+        LaunchEntry.Saved -> saved != null && CapsuleLauncher.savedAction(saved) == SavedAction.Fill
+        LaunchEntry.Talk, LaunchEntry.VoiceCall, LaunchEntry.Teach, LaunchEntry.OpenMika -> false
+    }
+    closeArc(instant = toCard)
     when (item) {
         // 状态入口:就是现在点胶囊会展开的那张卡片(进度、结果、后台网页、提醒)
         is ArcItem.Status -> expand()
         ArcItem.Hide -> actions.hideCapsule()
-        // 【临时,Task 5 换掉】固定四格各自的去处(问这一屏、说话、打字、常用任务……)还没接:先照旧展开卡片,点了不落空
-        is ArcItem.Slot -> expand()
+        is ArcItem.Slot -> when (item.slot.entry) {
+            // 截屏放进卡片预览,等你说要问什么(截之前浮层照旧藏起来)
+            LaunchEntry.AskScreen -> scope.launch { previewScreen(into = launchTarget()) }
+            // 点一下开始听,说完自动发出
+            LaunchEntry.Talk -> scope.launch { beginTalk(byTouch = false, into = launchTarget()) }
+            LaunchEntry.Type -> scope.launch { typeInto(launchTarget()) }
+            LaunchEntry.NewChat -> typeInto(CardView.Chat(null, fresh = true))
+            LaunchEntry.Favorites -> scope.launch { showSaved(launchTarget()) }
+            LaunchEntry.Saved -> saved?.let { task -> scope.launch { pickSaved(task, launchTarget()) } }
+            LaunchEntry.VoiceCall -> actions.voiceChat()
+            LaunchEntry.Teach -> openTeach()
+            LaunchEntry.OpenMika -> open(null)
+        }
+    }
+}
+
+/** 「打字」「新对话」:展开 [chat] 那张聊天卡片(从不是后台网页那张),输入框直接拿到焦点。 */
+internal fun CapsuleController.typeInto(chat: CardView.Chat) {
+    if (view == null) return
+    pinned = chat
+    open()
+    refresh()
+    // 这一下变成了急事、卡片换成了那件事(没有输入框):不抢下面 App 的键盘
+    if (card?.let(CapsuleCards::input) != null) openInput()
+}
+
+/** 「常用任务」:展开卡片,里面是常用任务的小列表([SavedCard]);点一行发进 [chat] 或在 [chat] 那张卡片里先填。 */
+internal fun CapsuleController.showSaved(chat: CardView.Chat) {
+    if (view == null) return
+    savedTasks()
+    pinned = chat
+    savedList = true
+    open()
+    refresh()
+}
+
+/**
+ * 点了一条常用任务(列表里的一行,或换进固定四格的那一条):没待填的直接发进 [chat],胶囊上闪「已发出:…」,列表开着就收起;
+ * 有待填的在 [chat] 那张聊天卡片里填:提示词放进输入框,键盘弹出,填好自己发。暂停了 Mika、在教 Mika 时不发,提示一句。
+ */
+internal fun CapsuleController.pickSaved(task: RecommendedTask, chat: CardView.Chat) {
+    if (view == null) return
+    when (CapsuleLauncher.savedAction(task)) {
+        SavedAction.Send -> {
+            if (sendBlocked()) return
+            // 列表跟着卡片缩回去(收起时还是列表,不换成刚发出的那件)
+            collapse()
+            submit(chat, CardInputKind.Start, task.prompt, chat.target)
+            showNote(CapsuleVoice.sent(CardInputKind.Start, task.title), CapsuleKind.Done, opensMika = false, NOTE_SENT_MS)
+            refresh()
+        }
+        SavedAction.Fill -> {
+            savedList = false
+            pinned = chat
+            open()
+            inputUi = inputUi.copy(draft = task.prompt)
+            refresh()
+            if (card?.let(CapsuleCards::input) != null) openInput()
+        }
     }
 }

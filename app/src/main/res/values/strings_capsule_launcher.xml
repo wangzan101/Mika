@@ -17,4 +17,9 @@
         <item quantity="one">See reminders · %1$d</item>
         <item quantity="other">See reminders · %1$d</item>
     </plurals>
+    <string name="capsule_arc_saved_send">Send now</string>
+    <string name="capsule_arc_saved_fill">Fill in first</string>
+    <string name="capsule_arc_saved_empty">No saved tasks yet</string>
+    <string name="capsule_arc_saved_add">Add some in Mika</string>
+    <string name="capsule_arc_talk_foot">Sends when you stop talking · tap the capsule to send now</string>
 </resources>

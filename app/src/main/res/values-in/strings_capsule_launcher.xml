@@ -16,4 +16,9 @@
     <plurals name="capsule_arc_notices">
         <item quantity="other">Lihat pengingat · %1$d</item>
     </plurals>
+    <string name="capsule_arc_saved_send">Kirim langsung</string>
+    <string name="capsule_arc_saved_fill">Isi dulu lalu kirim</string>
+    <string name="capsule_arc_saved_empty">Belum ada tugas tersimpan</string>
+    <string name="capsule_arc_saved_add">Tambahkan di Mika</string>
+    <string name="capsule_arc_talk_foot">Terkirim saat Anda selesai bicara · ketuk kapsul untuk kirim sekarang</string>
 </resources>

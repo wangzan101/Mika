@@ -16,4 +16,9 @@
     <plurals name="capsule_arc_notices">
         <item quantity="other">알림 보기 · %1$d개</item>
     </plurals>
+    <string name="capsule_arc_saved_send">바로 보내기</string>
+    <string name="capsule_arc_saved_fill">채운 뒤 보내기</string>
+    <string name="capsule_arc_saved_empty">저장한 작업이 아직 없어요</string>
+    <string name="capsule_arc_saved_add">Mika에서 추가</string>
+    <string name="capsule_arc_talk_foot">말을 마치면 자동으로 보내요 · 캡슐을 탭하면 바로 보내요</string>
 </resources>

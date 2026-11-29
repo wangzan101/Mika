@@ -5,9 +5,13 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
 import com.wangzan101.mika.settings.RecommendedTask
+import com.wangzan101.mika.settings.TaskTemplate
 
 /** 点开胶囊后扇形里能放进固定四格的入口;[Saved] 是某一条常用任务(编号在 [LaunchSlot.taskId])。 */
 enum class LaunchEntry { AskScreen, Talk, Type, Favorites, NewChat, VoiceCall, Teach, OpenMika, Saved }
+
+/** 点了一条常用任务:[Send] 直接发出,[Fill] 先在卡片里填好待填的空再发。 */
+enum class SavedAction { Send, Fill }
 
 /** 固定四格里的一格:[entry] 是 [LaunchEntry.Saved] 时 [taskId] 是那条常用任务的编号,其余为 null。 */
 data class LaunchSlot(val entry: LaunchEntry, val taskId: String? = null)
@@ -98,6 +102,10 @@ object CapsuleLauncher {
     /** 固定四格发给哪个对话:有任务还没结束时开新对话,不插进那件事;否则是空闲卡片接着的那个([idle])。 */
     fun target(runs: List<CardRun>, idle: CardView.Chat): CardView.Chat =
         if (runs.any { it.kind.active }) CardView.Chat(null, fresh = true) else idle
+
+    /** 一条常用任务点了怎么办:标了要填([RecommendedTask.fillIn])、提示词里也真有待填的空才先填,否则直接发(和对话页挑法一样)。 */
+    fun savedAction(task: RecommendedTask): SavedAction =
+        if (task.fillIn && TaskTemplate.fields(task.prompt).isNotEmpty()) SavedAction.Fill else SavedAction.Send
 
     private fun label(entry: LaunchEntry): String = when (entry) {
         LaunchEntry.AskScreen -> tr(R.string.capsule_arc_ask_screen)

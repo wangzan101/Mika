@@ -19,4 +19,9 @@
         <item quantity="many">Напоминания · %1$d</item>
         <item quantity="other">Напоминания · %1$d</item>
     </plurals>
+    <string name="capsule_arc_saved_send">Отправить сразу</string>
+    <string name="capsule_arc_saved_fill">Заполнить и отправить</string>
+    <string name="capsule_arc_saved_empty">Сохранённых задач пока нет</string>
+    <string name="capsule_arc_saved_add">Добавить в Mika</string>
+    <string name="capsule_arc_talk_foot">Отправится, когда вы замолчите · нажмите на капсулу, чтобы отправить сразу</string>
 </resources>

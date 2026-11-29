@@ -16,4 +16,9 @@
     <plurals name="capsule_arc_notices">
         <item quantity="other">看提醒 · %1$d 則</item>
     </plurals>
+    <string name="capsule_arc_saved_send">直接發</string>
+    <string name="capsule_arc_saved_fill">先填再發</string>
+    <string name="capsule_arc_saved_empty">還沒有常用任務</string>
+    <string name="capsule_arc_saved_add">去 Mika 裡新增</string>
+    <string name="capsule_arc_talk_foot">說完自動發出，點膠囊馬上發出</string>
 </resources>

@@ -422,13 +422,16 @@ class AgentLoop(
     }
 
     internal suspend fun loop(raw: String, rawPrior: List<Turn>, inbox: RunInbox?): TaskState {
+        openingMarks = mutableListOf("start" to now())
         val opening = prepareOpening(raw, rawPrior)
+        openingMark("opening")
         val task = opening.task
         // 开局预先展开:上一轮用过的组,和这次的话一定用得上的(见 ToolDispatcher.preload)
         tools.preload(task, opening.priorTurns.lastOrNull()?.groups.orEmpty()).forEach { emit(RunEvent.State(now(), "tools_preloaded", it)) }
         val offer = ToolOffer()
         val allToolNames = offer.recordPromptVersion()
         offer.refresh()
+        openingMark("tools")
         val guards = OperationGuards(maxSteps)
         val recorder = ActionRecorder(sink, clock, saveScreen = { id, png -> sink.media(id, png) })
         val executor = ActionExecutor(tools, guards, confirmations, gate = ::awaitGate, recorder = recorder, offScreen = tools.offScreenGuard(), approvals = approvals,
@@ -503,6 +506,7 @@ class AgentLoop(
 
         suspend fun run(): TaskState {
             replayOpening()
+            openingMark("replay")
             for (step in 1..maxSteps) {
                 val end = runStep(step)
                 if (end != null) return end
@@ -532,6 +536,7 @@ class AgentLoop(
             offer.refresh()
             var asked = now()
             tools.manualControl?.awaitAutomatic()
+            reportOpening()
             val controlVersion = tools.manualControl?.version
             val routed = try {
                 routedOrRedirect(inbox, history, offer.current, track, step, { asked = it }, previewFor(step))
@@ -836,6 +841,8 @@ class AgentLoop(
     companion object {
         const val STEER_MARKER = "<user_interjection>"
         const val DEFAULT_MAX_STEPS = 60
+        /** 开局各段耗时(毫秒)的运行事件名,见 [reportOpening]。 */
+        const val OPENING_STATE = "opening_ms"
         /** 正常任务没有固定步数截止；显式步数预算只用于评测和指定上限的子任务。 */
         const val UNLIMITED_STEPS = Int.MAX_VALUE
         /** 核查期间界面上这一步的说明。 */
@@ -856,6 +863,17 @@ class AgentLoop(
     }
 
     internal fun now() = clock()
+
+    // 开局各段的时刻:第一次问模型之前一次性记成 opening_ms(每段毫秒数),之后清空
+    internal var openingMarks = mutableListOf<Pair<String, Long>>()
+    internal fun openingMark(name: String) { if (openingMarks.isNotEmpty()) openingMarks += name to now() }
+    internal fun reportOpening() {
+        if (openingMarks.size < 2) return
+        openingMark("ask")
+        val detail = openingMarks.zipWithNext { (_, a), (name, b) -> "$name=${b - a}" }.joinToString(",")
+        openingMarks = mutableListOf()
+        emit(RunEvent.State(now(), OPENING_STATE, detail))
+    }
 
     internal fun detail(s: String) = RunEvent.clip(Redactor.text(s))
 

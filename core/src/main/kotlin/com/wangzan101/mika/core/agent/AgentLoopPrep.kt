@@ -70,8 +70,11 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
 internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory {
     val installed = try { installedApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     val labels = installed.toMap()
+    openingMark("apps")
     val matched = knowledge?.matchTask(opening.task, Int.MAX_VALUE, installed).orEmpty()
+    openingMark("knowledge")
     stages?.prepare(latestWords, installed, matched)
+    openingMark("stages")
     val index = if (skills != null && recommendSkills) GuideRecommender.index(skills, opening.task) else null
     val start = ctx.start(
         opening.task, priorTurns = opening.context?.let { (it.parts.single() as Part.Text).text }?.let { prior ->
@@ -87,6 +90,7 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
         taskImages = opening.screen?.images.orEmpty(), screens = opening.screen?.details.orEmpty(),
     )
     val history = start.messages.toMutableList()
+    openingMark("context")
     // 带了「从通知里得来的」那一段:记一笔(只记长度)。给了就算,不看最后放没放得下
     observed?.let { emit(RunEvent.State(now(), ObservedContext.RUN_STATE, it.length.toString())) }
     start.knowledge.filter { it.trial }.forEach { emit(RunEvent.State(now(), "knowledge_trial_used", it.name)) }

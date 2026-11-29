@@ -53,9 +53,9 @@
     <string name="settings_keep_on">Mantener la pantalla encendida</string>
     <string name="settings_mute">Silenciar la app en uso</string>
     <string name="settings_pace">Ritmo de manejo</string>
-    <string name="settings_pace_fast">Rápido</string>
+    <string name="settings_pace_fast">Rápido (predeterminado)</string>
     <string name="settings_pace_fast_detail">Sin pausas entre pasos; el texto se rellena de golpe</string>
-    <string name="settings_pace_standard">Estándar (predeterminado)</string>
+    <string name="settings_pace_standard">Estándar</string>
     <string name="settings_pace_standard_detail">Escribe como una persona y hace pausas breves entre pasos; más lento en apps que bloquean el uso rápido</string>
     <string name="settings_pace_human">Como una persona</string>
     <string name="settings_pace_human_detail">Lento en todas las apps, leyendo cada pantalla antes de seguir</string>

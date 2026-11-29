@@ -62,9 +62,9 @@
     <string name="settings_keep_on">روشن نگه داشتن صفحه</string>
     <string name="settings_mute">بی‌صدا کردن برنامهٔ در حال استفاده</string>
     <string name="settings_pace">سرعت انجام کار</string>
-    <string name="settings_pace_fast">سریع</string>
+    <string name="settings_pace_fast">سریع (پیش‌فرض)</string>
     <string name="settings_pace_fast_detail">بدون مکث بین مراحل؛ متن یک‌جا وارد می‌شود</string>
-    <string name="settings_pace_standard">معمولی (پیش‌فرض)</string>
+    <string name="settings_pace_standard">معمولی</string>
     <string name="settings_pace_standard_detail">مانند انسان تایپ می‌کند و بین مراحل کمی مکث دارد؛ در برنامه‌هایی که استفادهٔ سریع را محدود می‌کنند کندتر است</string>
     <string name="settings_pace_human">شبیه انسان</string>
     <string name="settings_pace_human_detail">در همهٔ برنامه‌ها آهسته عمل می‌کند و پیش از ادامه هر صفحه را می‌خواند</string>

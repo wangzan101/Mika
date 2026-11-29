@@ -55,9 +55,9 @@
     <string name="settings_keep_on">Не выключать экран</string>
     <string name="settings_mute">Отключать звук используемого приложения</string>
     <string name="settings_pace">Темп работы</string>
-    <string name="settings_pace_fast">Быстрый</string>
+    <string name="settings_pace_fast">Быстрый (по умолчанию)</string>
     <string name="settings_pace_fast_detail">Без пауз между шагами; текст вводится сразу</string>
-    <string name="settings_pace_standard">Стандартный (по умолчанию)</string>
+    <string name="settings_pace_standard">Стандартный</string>
     <string name="settings_pace_standard_detail">Печатает как человек и ненадолго останавливается между шагами; медленнее в приложениях, которые блокируют быструю работу</string>
     <string name="settings_pace_human">Как человек</string>
     <string name="settings_pace_human_detail">Медленно в каждом приложении, перед следующим шагом читает каждый экран</string>

@@ -49,9 +49,9 @@
     <string name="settings_keep_on">Giữ màn hình bật</string>
     <string name="settings_mute">Tắt tiếng ứng dụng đang dùng</string>
     <string name="settings_pace">Nhịp độ thao tác</string>
-    <string name="settings_pace_fast">Nhanh</string>
+    <string name="settings_pace_fast">Nhanh (mặc định)</string>
     <string name="settings_pace_fast_detail">Không tạm dừng giữa các bước; văn bản được điền cùng lúc</string>
-    <string name="settings_pace_standard">Tiêu chuẩn (mặc định)</string>
+    <string name="settings_pace_standard">Tiêu chuẩn</string>
     <string name="settings_pace_standard_detail">Gõ như người và tạm dừng ngắn giữa các bước; chậm hơn trong các ứng dụng chặn dùng nhanh</string>
     <string name="settings_pace_human">Giống người</string>
     <string name="settings_pace_human_detail">Chậm trong mọi ứng dụng, đọc từng màn hình trước khi tiếp tục</string>

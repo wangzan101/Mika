@@ -36,7 +36,7 @@ fun interface AppKindLookup {
  * 1. 话里出现了某个已装 App 的完整显示名;
  * 2. 话里出现了某一类的说法([AppKind]):系统登记的这一类 App,加上显示名本身就是这一类说法的 App(如说「备忘录」,手机上叫「笔记」)。
  *
- * 规矩:长的名字优先(「微信读书」里的「微信」不算);紧跟在另一个 App 名字后面的不算(「小红书笔记」说的是小红书);
+ * 规矩:长的名字优先(「微信读书」里的「微信」不算);种类说法紧跟在某个 App 名字后面(中间至多夹「里的」这类字)的不算(「小红书笔记」说的是小红书);
  * 英文词要单词边界;过于泛的显示名(「设置」「相机」这类)不按显示名算,交给种类那一层。
  */
 object AppCandidates {
@@ -63,25 +63,38 @@ object AppCandidates {
         val named = labels.filter { it.second.trim().lowercase() !in GENERIC_LABELS }
         // 所有可能算数的片段:已装 App 的名字、别处(知识条目)认得的名字、种类说法
         val raw = mutableListOf<Span>()
-        named.forEach { (pkg, label) -> occurrences(t, label.trim().lowercase()).forEach { raw += Span(it, it + label.trim().length, label.trim(), pkg, null) } }
+        // 片段的长度按转小写后的写法算(个别字母转小写后变长,如土耳其语的 İ)
+        named.forEach { (pkg, label) ->
+            val term = label.trim().lowercase()
+            occurrences(t, term).forEach { raw += Span(it, it + term.length, label.trim(), pkg, null) }
+        }
         otherNames.map { it.trim().lowercase() }.filter { it.length >= 2 }.distinct()
             .forEach { n -> occurrences(t, n).forEach { raw += Span(it, it + n.length, null, null, null) } }
-        AppKind.entries.forEach { k -> k.words.forEach { w -> occurrences(t, w.lowercase()).forEach { raw += Span(it, it + w.length, null, null, k) } } }
+        AppKind.entries.forEach { k -> k.words.forEach { w -> w.lowercase().let { term -> occurrences(t, term).forEach { raw += Span(it, it + term.length, null, null, k) } } } }
         // 长的优先;同长时具体的 App 名字先于种类说法
         val accepted = mutableListOf<Span>()
         for (s in raw.sortedWith(compareBy({ -(it.end - it.start) }, { it.pkg == null }, { it.start }))) {
             if (accepted.any { it.start < s.end && s.start < it.end }) continue
             accepted += s
         }
-        // 紧跟在另一个名字后面的(「小红书笔记」)是那个 App 里的东西
-        val kept = accepted.filter { s -> accepted.none { it !== s && it.end == s.start && it.kind == null } }
+        // 种类说法紧跟在一个 App 名字后面(「小红书笔记」「小红书里的笔记」)说的是那个 App 里的东西;
+        // 两个 App 名字挨着(「淘宝京东比价」)各算各的
+        val kept = accepted.filter { s ->
+            s.kind == null || accepted.none { it.kind == null && it.end <= s.start && t.substring(it.end, s.start).let { gap -> gap.length <= 2 && gap.all { c -> c in INSIDE } } }
+        }
 
         val out = LinkedHashMap<String, Candidate>()
         kept.filter { it.pkg != null }.sortedBy { it.start }
             .forEach { out.putIfAbsent(it.pkg!!, Candidate(it.label!!, it.pkg, null)) }
         val byPkg = installed.toMap()
         for (kind in kept.mapNotNull { it.kind }.distinct()) {
-            val system = runCatching { lookup?.holders(kind).orEmpty() }.getOrDefault(emptyList()).filter { it in byPkg }
+            val system = try {
+                lookup?.holders(kind).orEmpty()
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }.filter { it in byPkg }
             val byName = labels.filter { (_, l) -> kind.words.any { w -> l.trim().lowercase().contains(w.lowercase()) } }.map { it.first }
             val pkgs = (system + byName).distinct()
             if (pkgs.isEmpty() || pkgs.size > MAX_PER_KIND) continue
@@ -113,6 +126,9 @@ object AppCandidates {
             from = i + 1
         }
     }
+
+    /** 「某 App 里的」那几个字:夹在 App 名字和种类说法中间时,种类说法仍是那个 App 里的东西。 */
+    private const val INSIDE = "里的中内上"
 
     private fun Char.isAsciiAlnum() = this in 'a'..'z' || this in '0'..'9'
 

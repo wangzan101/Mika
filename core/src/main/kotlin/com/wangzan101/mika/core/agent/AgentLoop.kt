@@ -538,8 +538,9 @@ class AgentLoop(
             _state.value = TaskState.Running(step, note, progress = progress.state(step))
             offer.refresh()
             var asked = now()
-            tools.manualControl?.awaitAutomatic()
+            // 开局耗时在等用户交还控制之前记:手动接管的时间不算进开局
             reportOpening()
+            tools.manualControl?.awaitAutomatic()
             val controlVersion = tools.manualControl?.version
             val routed = try {
                 routedOrRedirect(inbox, history, offer.current, track, step, { asked = it }, previewFor(step))

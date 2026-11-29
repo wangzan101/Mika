@@ -61,6 +61,15 @@ class AppCandidatesTest {
         assertEquals(listOf("com.xingin.xhs"), pkgs("发一条小红书笔记"))
         // 别处认得的名字(知识条目)也算:没装也不把后面的说法当成种类
         assertEquals(emptyList<String>(), pkgs("看看豆瓣笔记", others = listOf("豆瓣")))
+        // 中间夹「里的」也是那个 App 里的东西
+        assertEquals(listOf("com.xingin.xhs"), pkgs("打开小红书里的笔记看看"))
+        // 中间夹的是别的字,种类说法照算
+        assertEquals(listOf("com.tencent.mm", "com.hihonor.calculator"), pkgs("打开微信和计算器"))
+    }
+
+    /** 两个 App 名字挨着说,各算各的。 */
+    @Test fun adjacentAppNamesBothCount() = runTest {
+        assertEquals(listOf("com.xingin.xhs", "com.tencent.mm"), pkgs("小红书微信都看一下"))
     }
 
     /** 一类有好几个(相机)全列出,交给模型挑;多于上限就不给。 */

@@ -106,13 +106,17 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
                 val shot = screen.snapshot()
                 val names = shot.elements.map { it.name }
                 if (Checks.screenShows(names, text)) return true
-                // 列表里只显示了前一截:点进去看全文,看完退回列表,每一项至多点一次
+                // 列表里只显示了前一截:点进去看全文,看完退回列表,每一项至多点一次;总时限照样算
                 val cut = Checks.truncatedAt(names, text).map { shot.elements[it] }.firstOrNull { it.name !in opened }
-                if (cut != null && opened.size < MAX_OPENED) {
+                if (cut != null && opened.size < MAX_OPENED && System.currentTimeMillis() <= end) {
                     opened += cut.name
-                    if (screen.tapRef(cut.ref, shot.snapshotId) is ActionResult.Ok && insideShows(screen, text)) return true
-                    screen.back()
-                    delay(800)
+                    if (screen.tapRef(cut.ref, shot.snapshotId) !is ActionResult.Ok) continue
+                    if (insideShows(screen, text)) return true
+                    // 只有真换了一页才退回;点了没反应时按返回会退出这个 App
+                    if (screen.snapshot().elements.map { it.name } != names) {
+                        screen.back()
+                        delay(800)
+                    }
                     continue
                 }
                 if (System.currentTimeMillis() > end) return false

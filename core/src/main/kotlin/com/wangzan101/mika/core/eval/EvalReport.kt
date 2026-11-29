@@ -70,13 +70,13 @@ object EvalReport {
         sb.appendLine("| 模型等待占比 | ${percent(scores.sumOf { it.second.modelMs }, wallT)} |")
         sb.appendLine("| 工具执行占比 | ${percent(scores.sumOf { it.second.toolMs }, wallT)} |")
         val waitT = scores.sumOf { it.second.waitMs }
-        // 等界面的时间要工具上报;一条都没有就是没量到,不写 0%
-        sb.appendLine("| 其中等界面占比 | ${if (waitT == 0L) "(暂无数据)" else percent(waitT, wallT)} |")
-        // 各步耗时拆开(见 StepTiming):等界面稳定、为节奏停、一段一段打字、读控件树、截图、认字、动作本身;旧记录没有就不写
+        // 为节奏有意停的时间(各调用的 waitMs:动作前的停留、对外动作的间隔);一条都没有就是没量到,不写 0%
+        sb.appendLine("| 其中节奏停留占比 | ${if (waitT == 0L) "(暂无数据)" else percent(waitT, wallT)} |")
+        // 各步耗时拆开(见 StepTiming):等界面稳定、一段一段打字、读控件树、截图、认字、动作本身;旧记录没有就不写
+        // (为节奏停的就是上一行)
         val stepT = scores.mapNotNull { it.second.metrics }
-        if (stepT.any { it.settleMs + it.typeMs + it.paceMs > 0 }) {
+        if (stepT.any { it.settleMs + it.typeMs > 0 }) {
             sb.appendLine("| 其中等界面稳定占比 | ${percent(stepT.sumOf { it.settleMs }, wallT)} |")
-            sb.appendLine("| 其中节奏停留占比 | ${percent(stepT.sumOf { it.paceMs }, wallT)} |")
             sb.appendLine("| 其中打字占比 | ${percent(stepT.sumOf { it.typeMs }, wallT)} |")
         }
         if (stepT.any { it.readMs + it.shotMs + it.ocrMs + it.gestureMs > 0 }) {

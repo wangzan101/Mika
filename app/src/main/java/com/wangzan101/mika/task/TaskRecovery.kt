@@ -223,10 +223,15 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
     }
 
     /**
-     * 启动时调用:有遗留改动就等内置助手连上后恢复;等不到就留到下次。
+     * 启动时调用:有遗留改动就等内置助手连上后恢复;等不到就留到下次(系统动画本进程能写时不等助手)。
      * 等助手时不占锁,免得新任务跟着等;拿到锁后再确认一次还有没有遗留。
      */
     suspend fun recover() {
+        if (!pending()) return
+        // 系统动画不靠助手:本进程有 WRITE_SECURE_SETTINGS 就先还原(手机重启后助手往往不在)
+        lock.withLock {
+            if (live.isEmpty()) withContext(Dispatchers.IO) { runCatching { animations(null).restore() } }
+        }
         if (!pending()) return
         val connection = sharedShell.acquire()
         try {
@@ -262,7 +267,10 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
          */
         fun userAnimatorScale(context: Context): Float? {
             val saved = PrefsMarker(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE), ANIMATIONS).load() ?: return null
-            return saved[android.provider.Settings.Global.ANIMATOR_DURATION_SCALE]?.toFloatOrNull() ?: 1f
+            val key = android.provider.Settings.Global.ANIMATOR_DURATION_SCALE
+            // 这一项已经还原(只剩别的项没还原)时按系统当前值
+            if (key !in saved) return null
+            return saved[key]?.toFloatOrNull() ?: 1f
         }
 
         fun of(context: Context): TaskRecovery = (context.applicationContext as? Owner)?.taskRecovery

@@ -33,7 +33,7 @@ data class Observed(
     val modelMs: Long = 0,
     /** 工具执行总时长(各 ToolResult.durationMs 之和)。 */
     val toolMs: Long = 0,
-    /** 其中等界面稳定的部分(各 ToolResult.waitMs 之和)。 */
+    /** 其中为节奏有意停的部分(各 ToolResult.waitMs 之和:动作前的停留、对外动作的间隔);等界面稳定的时间见 RunMetrics.settleMs。 */
     val waitMs: Long = 0,
     /** 回放走完的路线数 / 中途交还给模型的路线数。 */
     val replayHits: Int = 0,

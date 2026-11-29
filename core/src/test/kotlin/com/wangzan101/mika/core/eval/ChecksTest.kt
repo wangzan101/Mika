@@ -180,6 +180,17 @@ class ChecksTest {
         assertFalse(Checks.passes(c, obs(screenHas = mapOf(Checks.screenKey(c.copy(text = "别的")) to true))))
     }
 
+    // 荣耀笔记列表:正文前 16 字当标题,标题和预览之间夹着笔记助理的说明
+    @Test fun screenShowsMarkerSplitBetweenTitleAndPreview() {
+        val marker = "Mika评测-quiet3b-notes-create-笔记"
+        val list = listOf("今天", "Mika评测-quiet3b-n “笔记助理”服务…", "Mika评测-quiet3b-n", "“笔记助理”服务对笔记中的文本内容…", "otes-create-笔记 买牛奶", "刚刚")
+        assertTrue(Checks.screenShows(list, marker))
+        assertTrue(Checks.screenShows(listOf("Mika评测-r1-", "笔记 买牛奶"), "Mika评测-r1-笔记"))
+        assertFalse(Checks.screenShows(list, "Mika评测-quiet3b-notes-create-笔记乙"))
+        assertFalse(Checks.screenShows(listOf("otes-create-笔记", "Mika评测-quiet3b-n"), marker))
+        assertFalse(Checks.screenShows(listOf("今天"), ""))
+    }
+
     @Test fun answerRegexMatches() {
         val c = Check.AnswerRegex("版本\\s*1[0-9]")
         assertTrue(Checks.passes(c, obs("安卓版本 14")))

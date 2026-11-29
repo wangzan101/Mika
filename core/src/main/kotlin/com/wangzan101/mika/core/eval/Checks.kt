@@ -61,6 +61,29 @@ object Checks {
 
     fun webKey(c: Check.WebHas): String = "${c.url}|${c.text}"
 
+    /**
+     * 屏上控件文字里有没有 [text](忽略空白):整屏连起来能找到算有;
+     * 也认「标题截断、预览接着写」——某个控件以 [text] 的前一截(至少 [MIN_SPLIT] 个字)结尾,后面某个控件以剩下的开头。
+     * 比如荣耀笔记把正文前 16 个字当标题,列表里标题和预览之间还夹着别的文字。
+     */
+    fun screenShows(names: List<String>, text: String): Boolean {
+        val want = text.replace(WS, "")
+        if (want.isEmpty()) return false
+        val parts = names.map { it.replace(WS, "") }
+        if (want in parts.joinToString("")) return true
+        for ((i, a) in parts.withIndex()) {
+            for (k in want.length - 1 downTo MIN_SPLIT) {
+                if (!a.endsWith(want.substring(0, k))) continue
+                val rest = want.substring(k)
+                if ((i + 1 until parts.size).any { parts[it].startsWith(rest) }) return true
+            }
+        }
+        return false
+    }
+
+    private const val MIN_SPLIT = 6
+    private val WS = Regex("\\s+")
+
     fun passes(c: Check, o: Observed): Boolean = when (c) {
         is Check.AnswerContains -> c.all.all { it in o.answer }
         is Check.AnswerRegex -> Regex(c.pattern).containsMatchIn(o.answer)

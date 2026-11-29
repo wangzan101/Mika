@@ -8,6 +8,7 @@ import com.wangzan101.mika.cap.phone.a11y.AndroidScreen
 import com.wangzan101.mika.cap.phone.a11y.DeviceSupport
 import com.wangzan101.mika.core.eval.APP_CAPABILITIES
 import com.wangzan101.mika.core.eval.AppCapabilities
+import com.wangzan101.mika.core.eval.Checks
 import com.wangzan101.mika.core.eval.PROBE_ALLOWLIST
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.cap.phone.display.AgentDisplay
@@ -99,11 +100,9 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
                 require('\'' !in deepLink && '\n' !in deepLink) { "bad deep link" }
                 sh("am start --display ${display.displayId} -a android.intent.action.VIEW -d '$deepLink' -p $pkg")
             }
-            val want = text.replace(WS, "")
             val end = System.currentTimeMillis() + SCREEN_WAIT_MS
             while (true) {
-                val seen = screen.snapshot().elements.joinToString("") { it.name }.replace(WS, "")
-                if (want in seen) return true
+                if (Checks.screenShows(screen.snapshot().elements.map { it.name }, text)) return true
                 if (System.currentTimeMillis() > end) return false
                 delay(500)
             }

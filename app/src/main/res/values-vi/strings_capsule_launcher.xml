@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_arc_ask_screen">Hỏi về màn hình này</string>
+    <string name="capsule_arc_talk">Nói</string>
+    <string name="capsule_arc_type">Gõ</string>
+    <string name="capsule_arc_hide">Ẩn</string>
+    <string name="capsule_arc_new_chat">Cuộc trò chuyện mới</string>
+    <string name="capsule_arc_voice_call">Gọi thoại</string>
+    <string name="capsule_arc_teach">Dạy Mika</string>
+    <string name="capsule_arc_open_mika">Mở Mika</string>
+    <string name="capsule_arc_progress">Xem tiến độ · %1$s</string>
+    <string name="capsule_arc_result">Xem kết quả · %1$s · %2$s</string>
+    <string name="capsule_arc_kept_page">Xem trang chạy nền</string>
+    <plurals name="capsule_arc_notices">
+        <item quantity="other">Xem nhắc nhở · %1$d</item>
+    </plurals>
+</resources>

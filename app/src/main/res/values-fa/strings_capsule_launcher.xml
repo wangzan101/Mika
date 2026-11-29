@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_arc_ask_screen">پرسیدن درباره این صفحه</string>
+    <string name="capsule_arc_talk">صحبت</string>
+    <string name="capsule_arc_type">تایپ</string>
+    <string name="capsule_arc_hide">پنهان کردن</string>
+    <string name="capsule_arc_new_chat">گفتگوی جدید</string>
+    <string name="capsule_arc_voice_call">تماس صوتی</string>
+    <string name="capsule_arc_teach">آموزش به میکا</string>
+    <string name="capsule_arc_open_mika">باز کردن میکا</string>
+    <string name="capsule_arc_progress">دیدن پیشرفت · %1$s</string>
+    <string name="capsule_arc_result">دیدن نتیجه · %1$s · %2$s</string>
+    <string name="capsule_arc_kept_page">دیدن صفحه پس‌زمینه</string>
+    <plurals name="capsule_arc_notices">
+        <item quantity="one">دیدن یادآوری‌ها · %1$d</item>
+        <item quantity="other">دیدن یادآوری‌ها · %1$d</item>
+    </plurals>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_arc_ask_screen">Preguntar sobre esta pantalla</string>
+    <string name="capsule_arc_talk">Hablar</string>
+    <string name="capsule_arc_type">Escribir</string>
+    <string name="capsule_arc_hide">Ocultar</string>
+    <string name="capsule_arc_new_chat">Nuevo chat</string>
+    <string name="capsule_arc_voice_call">Llamada de voz</string>
+    <string name="capsule_arc_teach">Enseñar a Mika</string>
+    <string name="capsule_arc_open_mika">Abrir Mika</string>
+    <string name="capsule_arc_progress">Ver progreso · %1$s</string>
+    <string name="capsule_arc_result">Ver resultado · %1$s · %2$s</string>
+    <string name="capsule_arc_kept_page">Ver página en segundo plano</string>
+    <plurals name="capsule_arc_notices">
+        <item quantity="one">Ver avisos · %1$d</item>
+        <item quantity="many">Ver avisos · %1$d</item>
+        <item quantity="other">Ver avisos · %1$d</item>
+    </plurals>
+</resources>

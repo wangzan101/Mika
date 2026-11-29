@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_arc_ask_screen">この画面について聞く</string>
+    <string name="capsule_arc_talk">話す</string>
+    <string name="capsule_arc_type">入力する</string>
+    <string name="capsule_arc_hide">隠す</string>
+    <string name="capsule_arc_new_chat">新しい会話</string>
+    <string name="capsule_arc_voice_call">音声通話</string>
+    <string name="capsule_arc_teach">Mika に教える</string>
+    <string name="capsule_arc_open_mika">Mika を開く</string>
+    <string name="capsule_arc_progress">進捗を見る · %1$s</string>
+    <string name="capsule_arc_result">結果を見る · %1$s · %2$s</string>
+    <string name="capsule_arc_kept_page">バックグラウンドのページを見る</string>
+    <plurals name="capsule_arc_notices">
+        <item quantity="other">通知を見る · %1$d 件</item>
+    </plurals>
+</resources>

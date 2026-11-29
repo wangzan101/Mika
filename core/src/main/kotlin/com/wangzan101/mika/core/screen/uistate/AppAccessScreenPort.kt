@@ -98,6 +98,8 @@ class AppAccessScreenPort(
     override suspend fun skipScan(thorough: Boolean) = checked { inner.skipScan(thorough) }
     override suspend fun pageContent(cap: Int) = checked { inner.pageContent(cap) }
     override suspend fun clickSkip(key: Int) = checked { inner.clickSkip(key) }
+    override fun uiChanges() = inner.uiChanges()
+    override suspend fun tapSkip(x: Int, y: Int) = checked { inner.tapSkip(x, y) }
     override suspend fun isProtected() = checked { inner.isProtected() }
     override suspend fun checkScreen() = checked { inner.checkScreen() }
 

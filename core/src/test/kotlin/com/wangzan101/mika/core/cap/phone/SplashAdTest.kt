@@ -9,6 +9,7 @@ import com.wangzan101.mika.core.screen.uistate.SkipScan
 import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import com.wangzan101.mika.core.tool.FakeScreen
 import com.wangzan101.mika.core.tool.execute
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -62,6 +63,7 @@ class SplashAdTest {
         override suspend fun clickSkip(key: Int): Boolean { clicks += key; if (clickWorks) done = true; return true }
         override suspend fun readVisibleText() = if (done) null else ocr
         override suspend fun tapXY(x: Int, y: Int): ActionResult { taps += "$x $y"; done = true; return ActionResult.Ok() }
+        override suspend fun tapSkip(x: Int, y: Int): Boolean { tapXY(x, y); return true }
     }
 
     private suspend fun launch(s: ScreenPort) = toolDispatcher(s).execute(Part.ToolCall("l", "phone_launch_app", """{"package":"com.shop"}"""))
@@ -96,5 +98,16 @@ class SplashAdTest {
         SplashAdSkipper.watch(this, s, "com.shop") { seen += it }.join()
         assertEquals(listOf(7), s.clicks)
         assertEquals(1, seen.size)
+    }
+
+    @Test fun aUiChangeWakesTheNextLookupEarly() = runTest {
+        val changes = kotlinx.coroutines.flow.MutableSharedFlow<Unit>()
+        val wake = SplashAdSkipper.Waker(backgroundScope, changes)
+        val start = testScheduler.currentTime
+        backgroundScope.launch { kotlinx.coroutines.delay(60); changes.emit(Unit) }
+        wake.next(1_000)
+        // 60 毫秒时界面变了就醒,不等满一秒(醒来后可能再补一小段最短间隔)
+        assertTrue(testScheduler.currentTime - start <= 60 + SplashAdSkipper.MIN_GAP_MS)
+        wake.close()
     }
 }

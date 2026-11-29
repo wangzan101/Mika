@@ -11,7 +11,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -70,12 +73,15 @@ object SplashAd {
 }
 
 /**
- * 打开 [pkg] 之后跑一遍:每 [POLL_MS] 定向查一次(便宜,不读整棵树),出了「跳过」就点,接连有第二个也点;
+ * 打开 [pkg] 之后跑一遍:界面一变就定向查一次(便宜,不读整棵树;没变化时每 [POLL_MS] 也查),出了「跳过」就点,接连有第二个也点;
  * 已经是正常页面、或等够了就停。没有定向查找的端口直接返回。
  * 识字(一秒多)放在旁边跑,不挡着查找和点击。
  */
 object SplashAdSkipper {
+    /** 没等到界面变化时最多隔这么久也查一次(App 刚启动白屏时几乎不发事件,这时查一次只要几毫秒)。 */
     const val POLL_MS = 100L
+    /** 两次查找至少隔这么久:启动时事件一阵一阵地来,每次都查会占着 App 的主线程。 */
+    const val MIN_GAP_MS = 40L
     /** 打开后(或点过之后)多久没出广告就放行;页面一满(正常页)立刻放行,所以这只在开屏还空着时才会等满。 */
     const val APPEAR_MS = 4_000L
     const val AFTER_TAP_MS = 1_200L
@@ -87,8 +93,11 @@ object SplashAdSkipper {
     const val MAX_MS = 5_000L
     /** 看到正常页面之后再看这么久。 */
     const val LINGER_MS = 600L
-    /** 数整页控件最多等这么久。 */
-    const val COUNT_BUDGET_MS = 500L
+    /**
+     * 数整页控件最多等这么久,数不完就当页面大(正常页)。数的时候不查「跳过」:放到旁边数会和查找抢 App 的主线程,
+     * 查找一次从几十毫秒拖到一秒多(真机试过),所以宁可在这里短暂停一下。
+     */
+    const val COUNT_BUDGET_MS = 250L
     /** 每隔几轮查一次全部的字和控件 id,其余几轮只查最常见的。 */
     const val THOROUGH_EVERY = 3
     /** 点完等界面有反应最多这么久;同一处还在就改用手势再点一次。 */
@@ -112,31 +121,55 @@ object SplashAdSkipper {
         suspend fun clickSkip(key: Int): Boolean
         suspend fun tap(x: Int, y: Int)
         suspend fun settle(ms: Long)
+        /** 界面变了的信号。 */
+        fun changes(): Flow<Unit>
+    }
+
+    /**
+     * 等下一次该查的时候:界面一变就醒(离上次查不到 [MIN_GAP_MS] 时补足),一直没变最多等 [maxMs]。
+     * 从建好起一直听着,查找期间来的变化也不会漏。
+     */
+    class Waker(scope: CoroutineScope, changes: Flow<Unit>) {
+        private val ch = Channel<Unit>(Channel.CONFLATED)
+        private val job = scope.launch(start = CoroutineStart.UNDISPATCHED) { changes.collect { ch.trySend(Unit) } }
+        private val clock = kotlin.time.TimeSource.Monotonic
+        private var last = clock.markNow()
+
+        suspend fun next(maxMs: Long) {
+            withTimeoutOrNull(maxMs) { ch.receive() }
+            val since = last.elapsedNow().inWholeMilliseconds
+            if (since < MIN_GAP_MS) delay(MIN_GAP_MS - since)
+            last = clock.markNow()
+        }
+
+        fun close() = job.cancel()
     }
 
     fun port(screen: ScreenPort) = object : Port {
         override suspend fun skipScan(thorough: Boolean) = screen.skipScan(thorough)
         override suspend fun clickSkip(key: Int) = screen.clickSkip(key)
-        override suspend fun tap(x: Int, y: Int) { screen.tapXY(x, y) }
+        override suspend fun tap(x: Int, y: Int) { screen.tapSkip(x, y) }
         override suspend fun settle(ms: Long) { screen.awaitChange(ms) }
+        override fun changes() = screen.uiChanges()
     }
 
     fun watch(scope: CoroutineScope, screen: ScreenPort, pkg: String, onTap: (SplashAd.Target) -> Unit = {}): Job =
         watch(scope, port(screen), pkg, WATCH_MS, onTap)
 
     /**
-     * 在 [scope] 里盯 [ms]:只做便宜的定向查找,出了「跳过」就点,点了调 [onTap]。
+     * 在 [scope] 里盯 [ms]:界面一变就做一次便宜的定向查找,出了「跳过」就点,点了调 [onTap]。
      * 换成别的 App、屏没了、点够了就停。在 Mika 的屏上时模型可能也在操作,广告盖在页面上它本来也点不了别处。
      */
     fun watch(scope: CoroutineScope, port: Port, pkg: String, ms: Long, onTap: (SplashAd.Target) -> Unit = {}): Job = scope.launch {
         val clock = kotlin.time.TimeSource.Monotonic.markNow()
         var round = 0
         val tapped = mutableListOf<SplashAd.Target>()
-        while (clock.elapsedNow().inWholeMilliseconds < ms && tapped.size < WATCH_TAPS) {
+        val wake = Waker(this, port.changes())
+        try { while (clock.elapsedNow().inWholeMilliseconds < ms && tapped.size < WATCH_TAPS) {
             val scan = port.skipScan(thorough = round++ % THOROUGH_EVERY == 0) ?: break
             if (scan.packageName != null && scan.packageName != pkg) break
             val node = SplashAd.pick(scan, pkg)
-            if (node == null) { delay(WATCH_POLL_MS); continue }
+            if (node == null) { wake.next(WATCH_POLL_MS); continue }
             val t = SplashAd.Target(node.centerX, node.centerY, node.text.ifBlank { node.id.orEmpty() }, "watch")
             // 第一次走无障碍点击,同一处第二次改用真手势
             if (tapped.none { it.x == t.x && it.y == t.y }) {
@@ -145,7 +178,7 @@ object SplashAdSkipper {
             tapped += t
             onTap(t)
             port.settle(TAP_SETTLE_MS)
-        }
+        } } finally { wake.close() }
     }
 
     suspend fun run(screen: ScreenPort, pkg: String, log: ((String) -> Unit)? = null): Result {
@@ -170,6 +203,7 @@ object SplashAdSkipper {
         var sparseSince: Long? = null
         var round = 0
         var loadedAt: Long? = null
+        val wake = Waker(side, screen.uiChanges())
         while (tapped.size < MAX_TAPS && now() < MAX_MS && now() < waitUntil) {
             val at = now()
             val scan = screen.skipScan(thorough = round++ % THOROUGH_EVERY == 0) ?: return Result(tapped)
@@ -203,7 +237,7 @@ object SplashAdSkipper {
                     // 识字要等画面静下来,开屏在动时能等几十秒:到点就放弃
                     ocr = side.async { withTimeoutOrNull(OCR_TIMEOUT_MS) { screen.readVisibleText() } }
                 }
-                if (target == null) { delay(POLL_MS); continue }
+                if (target == null) { wake.next(POLL_MS); continue }
             }
             val t = target ?: continue
             val before = tapped.count { it.x == t.x && it.y == t.y }
@@ -211,8 +245,8 @@ object SplashAdSkipper {
             if (before >= 2) break
             // 第一次走无障碍点击(最快),同一处第二次改用真手势
             if (node != null && before == 0) {
-                if (!screen.clickSkip(node.key)) screen.tapXY(t.x, t.y)
-            } else screen.tapXY(t.x, t.y)
+                if (!screen.clickSkip(node.key)) screen.tapSkip(t.x, t.y)
+            } else screen.tapSkip(t.x, t.y)
             tapped += t
             log?.invoke("tap $t at ${now()}")
             ocr?.cancel()

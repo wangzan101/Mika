@@ -145,7 +145,9 @@ internal fun CapsuleController.layoutArc(): Boolean {
     val foot = arcFoot ?: IntSize(dp(BALL_DP), dp(BALL_DP))
     val keep = if (side == DockSide.Right) IntRect(a.right - foot.width, placedY, a.right, placedY + foot.height)
         else IntRect(a.left, placedY, a.left + foot.width, placedY + foot.height)
-    val spots = ArcLayout.spots(items.size, side, cx, cy, top = a.top + room, bottom = a.bottom - room, density = density)
+    // 下边也让开系统手势区:最下面的隐藏按钮不落在上滑回桌面的那一带(点它容易变成回桌面)
+    val bottom = minOf(a.bottom - room, screen.height - screen.gestureBottom)
+    val spots = ArcLayout.spots(items.size, side, cx, cy, top = a.top + room, bottom = bottom, density = density)
     val margin = dp(EDGE_MARGIN_DP)
     val inner = if (side == DockSide.Right) screen.insetLeft + margin else screen.width - screen.insetRight - margin
     val half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt()

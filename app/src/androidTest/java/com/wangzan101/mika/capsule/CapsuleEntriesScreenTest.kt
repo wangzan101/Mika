@@ -65,6 +65,14 @@ class CapsuleEntriesScreenTest {
         assertEquals(listOf("打字", "问这一屏", "说话", "常用任务"), (0..3).map(::rowText))
     }
 
+    @Test fun deletedSavedTaskSaysWhatTheArcShowsInstead() {
+        // 第三格换进来的常用任务已经删了:扇形里用第一个还不在四格里的默认入口(问这一屏)代替,这一行照实写
+        flags.setCapsuleSlots(listOf(LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Saved, "gone-for-test"), LaunchSlot(LaunchEntry.Favorites)))
+        show()
+        assertEquals("已删除的常用任务", rowText(2))
+        compose.onNodeWithText("扇形里暂时用「问这一屏」代替，点这里换一个").assertExists()
+    }
+
     @Test fun swappingASlotSavesIt() {
         show()
         compose.onNodeWithTag("capsule-entry-0").performClick()

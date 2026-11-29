@@ -32,7 +32,7 @@
     <string name="capsule_entries_fixed_foot">Başka bir kısayolla değiştirmek için bir satıra dokunun. Sıralamak için tutamacı sürükleyin.</string>
     <string name="capsule_entries_swap">“%1$s” yerine</string>
     <string name="capsule_entries_deleted">Silinmiş kayıtlı görev</string>
-    <string name="capsule_entries_deleted_detail">Şimdilik yerine varsayılan bir kısayol görünür. Başkasını seçmek için dokunun.</string>
+    <string name="capsule_entries_deleted_detail">Şimdilik yerine “%1$s” görünür. Başkasını seçmek için dokunun.</string>
     <string name="capsule_entries_hold_to_talk">Konuşmak için kapsülü basılı tutun</string>
     <string name="capsule_entries_hold_to_talk_foot">Kapalıyken kapsülü basılı tutmak hiçbir şey yapmaz. Kısayollardaki “Konuş” çalışmaya devam eder.</string>
 </resources>

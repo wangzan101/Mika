@@ -31,7 +31,7 @@
     <string name="capsule_entries_fixed_foot">Chạm vào một hàng để thay bằng lối tắt khác. Kéo tay cầm để sắp xếp lại.</string>
     <string name="capsule_entries_swap">Thay “%1$s” bằng</string>
     <string name="capsule_entries_deleted">Tác vụ đã lưu đã bị xóa</string>
-    <string name="capsule_entries_deleted_detail">Tạm thời hiển thị lối tắt mặc định. Chạm để chọn cái khác.</string>
+    <string name="capsule_entries_deleted_detail">Tạm thời hiển thị “%1$s” ở đây. Chạm để chọn cái khác.</string>
     <string name="capsule_entries_hold_to_talk">Giữ viên nang để nói</string>
     <string name="capsule_entries_hold_to_talk_foot">Khi tắt, giữ viên nang sẽ không làm gì. “Nói” trong lối tắt vẫn dùng được.</string>
 </resources>

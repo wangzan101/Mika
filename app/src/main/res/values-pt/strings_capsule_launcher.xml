@@ -33,7 +33,7 @@
     <string name="capsule_entries_fixed_foot">Toque em uma linha para trocá-la por outro atalho. Arraste a alça para reordenar.</string>
     <string name="capsule_entries_swap">Trocar “%1$s” por</string>
     <string name="capsule_entries_deleted">Tarefa salva excluída</string>
-    <string name="capsule_entries_deleted_detail">Por enquanto um atalho padrão aparece no lugar. Toque para escolher outro.</string>
+    <string name="capsule_entries_deleted_detail">Por enquanto “%1$s” aparece no lugar. Toque para escolher outro.</string>
     <string name="capsule_entries_hold_to_talk">Segurar a cápsula para falar</string>
     <string name="capsule_entries_hold_to_talk_foot">Desativado, segurar a cápsula não faz nada. “Falar” nos atalhos continua funcionando.</string>
 </resources>

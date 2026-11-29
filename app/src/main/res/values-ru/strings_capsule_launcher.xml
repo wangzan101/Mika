@@ -34,7 +34,7 @@
     <string name="capsule_entries_fixed_foot">Нажмите на строку, чтобы заменить ярлык. Перетащите маркер, чтобы изменить порядок.</string>
     <string name="capsule_entries_swap">Заменить «%1$s» на</string>
     <string name="capsule_entries_deleted">Удалённая сохранённая задача</string>
-    <string name="capsule_entries_deleted_detail">Пока вместо неё показывается ярлык по умолчанию. Нажмите, чтобы выбрать другой.</string>
+    <string name="capsule_entries_deleted_detail">Пока вместо неё показывается «%1$s». Нажмите, чтобы выбрать другой.</string>
     <string name="capsule_entries_hold_to_talk">Удерживать капсулу, чтобы сказать</string>
     <string name="capsule_entries_hold_to_talk_foot">Если выключено, удержание капсулы ничего не делает. «Сказать» в ярлыках работает как прежде.</string>
 </resources>

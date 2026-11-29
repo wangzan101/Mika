@@ -84,22 +84,59 @@ class CapsuleLauncherTest {
         val saved = listOf(RecommendedTask("t1", "查快递", "帮我查快递"))
         val items = CapsuleLauncher.items(idle, null, mine, saved, canTalk = true)
         val got = items.filterIsInstance<ArcItem.Slot>()
-        assertEquals(LaunchSlot(LaunchEntry.Type), got[2].slot)
+        // 删了的那格:第一个还不在四格里的默认入口
+        assertEquals(LaunchSlot(LaunchEntry.AskScreen), got[2].slot)
         // 还在的那条用任务标题
         assertEquals(ArcItem.Slot(LaunchSlot(LaunchEntry.Saved, "t1"), "查快递"), got[1])
-        // 换回来的那格和别格撞了(第二格默认是说话,第一格已经是说话):只留一个
-        val clash = listOf(LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Saved, "gone"), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.OpenMika))
-        assertEquals(listOf(LaunchEntry.Talk, LaunchEntry.Type, LaunchEntry.OpenMika), slots(CapsuleLauncher.items(idle, null, clash, saved, canTalk = true)).map { it.entry })
+        assertEquals(4, got.size)
+    }
+
+    @Test fun deletedSavedTaskNeverDropsAnEntry() {
+        // 这个位置的默认入口(打字)已经在别格:不撞、不少一格,换成还没用上的问这一屏
+        val mine = listOf(LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Saved, "gone"), LaunchSlot(LaunchEntry.Favorites))
+        assertEquals(
+            listOf(LaunchEntry.Type, LaunchEntry.Talk, LaunchEntry.AskScreen, LaunchEntry.Favorites),
+            slots(CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = true)).map { it.entry },
+        )
+        // 删了两条:各自换一个,彼此也不撞
+        val two = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Saved, "a"), LaunchSlot(LaunchEntry.Saved, "b"), LaunchSlot(LaunchEntry.Type))
+        assertEquals(
+            listOf(LaunchEntry.AskScreen, LaunchEntry.Talk, LaunchEntry.Favorites, LaunchEntry.Type),
+            slots(CapsuleLauncher.items(idle, null, two, emptyList(), canTalk = true)).map { it.entry },
+        )
+    }
+
+    @Test fun deletedSavedTaskUsesAnExtraOnceEveryDefaultIsTaken() {
+        // 没开语音时说话用不了:另外三个默认入口都在别格,换成第一个还没用上的其他入口(新对话)
+        val mine = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites), LaunchSlot(LaunchEntry.Saved, "gone"))
+        assertEquals(listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites), LaunchSlot(LaunchEntry.NewChat)),
+            CapsuleLauncher.resolve(mine, emptyList(), canTalk = false))
+        assertEquals(4, slots(CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = false)).size)
+        // 默认入口都占了、新对话也在别格:接着往后找(语音通话)
+        val more = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Saved, "gone"))
+        val noTalk = listOf(LaunchSlot(LaunchEntry.Favorites)) + more.drop(1)
+        assertEquals(LaunchSlot(LaunchEntry.Talk), CapsuleLauncher.resolve(more, emptyList(), canTalk = true)[3])
+        assertEquals(LaunchSlot(LaunchEntry.Favorites), CapsuleLauncher.resolve(more, emptyList(), canTalk = false)[3])
+        assertEquals(LaunchSlot(LaunchEntry.AskScreen), CapsuleLauncher.resolve(noTalk, emptyList(), canTalk = false)[3])
+        val full = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Favorites), LaunchSlot(LaunchEntry.Saved, "gone"))
+        assertEquals(LaunchSlot(LaunchEntry.Type), CapsuleLauncher.resolve(full, emptyList(), canTalk = false)[3])
+        val extras = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites), LaunchSlot(LaunchEntry.Saved, "gone"))
+        val withNewChat = listOf(LaunchSlot(LaunchEntry.Saved, "gone"), LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites))
+        assertEquals(LaunchSlot(LaunchEntry.NewChat), CapsuleLauncher.resolve(extras, emptyList(), canTalk = false)[3])
+        assertEquals(LaunchSlot(LaunchEntry.NewChat), CapsuleLauncher.resolve(withNewChat, emptyList(), canTalk = false)[0])
     }
 
     @Test fun talkIsDroppedWhenVoiceIsOff() {
         val items = CapsuleLauncher.items(idle, null, CapsuleLauncher.DEFAULT, emptyList(), canTalk = false)
         assertTrue(slots(items).none { it.entry == LaunchEntry.Talk })
         assertEquals(4, items.size)
-        // 换来的「说话」也去掉:第二格的常用任务删了,换回默认的说话
+        // 删了的那格不换成用不了的说话
         val mine = listOf(LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Saved, "gone"), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.OpenMika))
         val swapped = CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = false)
-        assertEquals(listOf(LaunchEntry.NewChat, LaunchEntry.Type, LaunchEntry.OpenMika), slots(swapped).map { it.entry })
+        assertEquals(listOf(LaunchEntry.NewChat, LaunchEntry.AskScreen, LaunchEntry.Type, LaunchEntry.OpenMika), slots(swapped).map { it.entry })
+        val noAsk = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Saved, "gone"), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.OpenMika))
+        assertEquals(listOf(LaunchEntry.AskScreen, LaunchEntry.Favorites, LaunchEntry.Type, LaunchEntry.OpenMika),
+            slots(CapsuleLauncher.items(idle, null, noAsk, emptyList(), canTalk = false)).map { it.entry })
     }
 
     @Test fun statusLabelReadsTheState() {

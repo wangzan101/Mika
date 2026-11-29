@@ -37,6 +37,7 @@ import com.wangzan101.mika.ui.components.focusHighlightTarget
 import com.wangzan101.mika.ui.components.rememberReorderableRowsState
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
+import com.wangzan101.mika.voice.SpeechChoice
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -57,6 +58,9 @@ fun CapsuleEntriesScreen(onBack: () -> Unit) {
     val saved by remember(store) { store?.tasks ?: MutableStateFlow(emptyList()) }.collectAsState()
     val slots by remember(flags) { flags.capsuleSlotsChanges() }.collectAsState(flags.capsuleSlots())
     val holdToTalk by remember(flags) { flags.capsuleHoldToTalkChanges() }.collectAsState(flags.capsuleHoldToTalk())
+    // 没开语音时扇形里没有「说话」,删了的那格也不换成它(和扇形同一套,见 CapsuleLauncher.resolve)
+    val speech by remember { (context.applicationContext as? MikaApp)?.speech?.choice ?: MutableStateFlow(SpeechChoice.Off) }.collectAsState()
+    val shown = CapsuleLauncher.resolve(slots, saved, canTalk = speech != SpeechChoice.Off)
     var swapping by remember { mutableStateOf<Int?>(null) }
     val scroll = rememberScrollState()
     val reorder = rememberReorderableRowsState(
@@ -91,7 +95,9 @@ fun CapsuleEntriesScreen(onBack: () -> Unit) {
                         val task = savedTask(slot, saved)
                         ListRow(
                             launchIcon(slot.entry), slotLabel(slot, task),
-                            subtitle = if (slot.entry == LaunchEntry.Saved && task == null) stringResource(R.string.capsule_entries_deleted_detail) else null,
+                            // 删了的那条:写明扇形里此刻用哪个入口代替
+                            subtitle = shown.getOrNull(index)?.takeIf { slot.entry == LaunchEntry.Saved && task == null && it != slot }
+                                ?.let { stringResource(R.string.capsule_entries_deleted_detail, slotLabel(it, savedTask(it, saved))) },
                             first = first, titleMaxLines = 1,
                             onClick = { if (!reorder.busy) swapping = index },
                             modifier = Modifier.testTag("capsule-entry-$index"),

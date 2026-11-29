@@ -31,7 +31,7 @@
     <string name="capsule_entries_fixed_foot">点一行换成别的入口；按住把手上下拖动，调整顺序。</string>
     <string name="capsule_entries_swap">把「%1$s」换成</string>
     <string name="capsule_entries_deleted">已删除的常用任务</string>
-    <string name="capsule_entries_deleted_detail">扇形里暂时用默认入口代替，点这里换一个</string>
+    <string name="capsule_entries_deleted_detail">扇形里暂时用「%1$s」代替，点这里换一个</string>
     <string name="capsule_entries_hold_to_talk">长按胶囊直接说话</string>
     <string name="capsule_entries_hold_to_talk_foot">关掉后长按胶囊什么都不做；扇形里的「说话」照常能用。</string>
 </resources>

@@ -33,7 +33,7 @@
     <string name="capsule_entries_fixed_foot">Toca una fila para cambiarla por otro acceso. Arrastra el control para reordenar.</string>
     <string name="capsule_entries_swap">Cambiar “%1$s” por</string>
     <string name="capsule_entries_deleted">Tarea guardada eliminada</string>
-    <string name="capsule_entries_deleted_detail">Por ahora se muestra un acceso predeterminado. Toca para elegir otro.</string>
+    <string name="capsule_entries_deleted_detail">Por ahora se muestra «%1$s» en su lugar. Toca para elegir otro.</string>
     <string name="capsule_entries_hold_to_talk">Mantén pulsada la cápsula para hablar</string>
     <string name="capsule_entries_hold_to_talk_foot">Si está desactivado, mantener pulsada la cápsula no hace nada. “Hablar” en los accesos sigue funcionando.</string>
 </resources>

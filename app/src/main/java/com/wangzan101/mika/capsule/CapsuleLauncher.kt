@@ -80,19 +80,31 @@ object CapsuleLauncher {
     fun opensArc(kind: CapsuleKind): Boolean = !kind.needsYou && kind != CapsuleKind.HandedOver
 
     /**
-     * 此刻扇形里的按钮:状态入口([CapsuleKind.Idle] 时没有;[CapsuleKind.Notice] 时带上还没看的条数)+ 四格 + 隐藏。
-     * 某格的常用任务已经删了,换回这个位置的默认那一格;[canTalk] 为 false(没开语音)时「说话」去掉,包括换回来的。
-     * 换回来的那格和别格撞了只留一个。
+     * 此刻扇形里的按钮:状态入口([CapsuleKind.Idle] 时没有;[CapsuleKind.Notice] 时带上还没看的条数)+ 四格([resolve]) + 隐藏。
+     * [canTalk] 为 false(没开语音)时「说话」去掉。
      */
     fun items(view: CapsuleView.Shown, statusTitle: String?, slots: List<LaunchSlot>, saved: List<RecommendedTask>, canTalk: Boolean): List<ArcItem> {
         val status = if (view.kind == CapsuleKind.Idle) null
         else ArcItem.Status(view.kind, statusTitle, if (view.kind == CapsuleKind.Notice) view.count else 0)
-        val four = slots.mapIndexedNotNull { i, slot ->
+        val four = resolve(slots, saved, canTalk).mapNotNull { slot ->
             if (slot.entry != LaunchEntry.Saved) ArcItem.Slot(slot, label(slot.entry))
             else saved.firstOrNull { it.id == slot.taskId }?.let { ArcItem.Slot(slot, it.title) }
-                ?: DEFAULT.getOrNull(i)?.let { ArcItem.Slot(it, label(it.entry)) }
-        }.distinctBy { it.slot }.filter { canTalk || it.slot.entry != LaunchEntry.Talk }
+        }.filter { canTalk || it.slot.entry != LaunchEntry.Talk }
         return listOfNotNull(status) + four + ArcItem.Hide
+    }
+
+    /**
+     * 四格此刻实际是什么(和 [slots] 一样长):换进来的常用任务已经删了的那格,换成第一个还不在四格里的默认入口([DEFAULT]),
+     * 默认的都在了再用其他入口([EXTRA]),不和别格撞、不少一格;[canTalk] 为 false 时不换成用不了的「说话」。
+     * 设置页那一行写明换成了什么,也按这个算。
+     */
+    fun resolve(slots: List<LaunchSlot>, saved: List<RecommendedTask>, canTalk: Boolean): List<LaunchSlot> {
+        fun gone(slot: LaunchSlot) = slot.entry == LaunchEntry.Saved && saved.none { it.id == slot.taskId }
+        val taken = slots.filterNot(::gone).toMutableSet()
+        return slots.map { slot ->
+            if (!gone(slot)) slot
+            else (DEFAULT + EXTRA).firstOrNull { it !in taken && (canTalk || it.entry != LaunchEntry.Talk) }?.also { taken += it } ?: slot
+        }
     }
 
     /** 状态入口旁的字:看进度、看结果(带办好了 / 没办成 / 停了)、看后台网页、看提醒几条。拿不到任务名(空白)时不带那一段。 */

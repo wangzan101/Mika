@@ -32,7 +32,7 @@
     <string name="capsule_entries_fixed_foot">Tap a row to swap it for another shortcut. Drag the handle to reorder.</string>
     <string name="capsule_entries_swap">Replace “%1$s” with</string>
     <string name="capsule_entries_deleted">Deleted saved task</string>
-    <string name="capsule_entries_deleted_detail">A default shortcut fills in for now. Tap to pick another.</string>
+    <string name="capsule_entries_deleted_detail">Shortcuts shows “%1$s” here for now. Tap to pick another.</string>
     <string name="capsule_entries_hold_to_talk">Hold capsule to talk</string>
     <string name="capsule_entries_hold_to_talk_foot">When off, holding the capsule does nothing. Talk in the shortcuts still works.</string>
 </resources>

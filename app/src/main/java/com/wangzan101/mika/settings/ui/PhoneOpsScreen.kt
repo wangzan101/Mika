@@ -185,6 +185,8 @@ fun PhoneOpsScreen(
             }
             FooterNote(stringResource(R.string.phone_shizuku_footer))
 
+            PhoneDataSection()
+
             GroupLabel(stringResource(R.string.phone_channel))
             GroupCard {
                 ListRow(MikaIcons.Link, PhoneSetupCopy.REPAIR, first = true, onClick = onRepair) {

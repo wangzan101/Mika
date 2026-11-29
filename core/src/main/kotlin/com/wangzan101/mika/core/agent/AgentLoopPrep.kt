@@ -59,7 +59,7 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     // 产品路径用 Auto:记忆总量装得下就全量注入(不漏检索),装不下才退回检索
     val block = memory?.takeIf { it.reloadIfNeeded() }?.let {
         MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
-            mode = MemoryContext.Mode.Auto)
+            mode = MemoryContext.Mode.Auto, contextTokens = model.capabilities.contextTokens)
     }
     if (block?.message != null) {
         usedMemory = block.usedIds

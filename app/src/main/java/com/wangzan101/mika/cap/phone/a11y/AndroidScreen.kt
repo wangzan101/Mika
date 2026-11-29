@@ -227,6 +227,9 @@ class AndroidScreen(
     internal val opening = AppOpening(this)
 
     override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = opening.openApp(packageName, cold)
+    private val handoff = UserAppHandoff(this)
+    override suspend fun takeUserApp(): ActionResult = handoff.adopt()
+    override suspend fun presentToUser(): ActionResult = handoff.present()
     override suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean): ActionResult = opening.openAppCopy(packageName, userId, cold)
     override suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait = opening.awaitAppFree(packageName, userId, timeoutMs)
     override suspend fun shareText(packageName: String, text: String): ActionResult = opening.shareText(packageName, text)

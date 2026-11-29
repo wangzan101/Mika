@@ -395,6 +395,9 @@ class ToolDispatcher internal constructor(
             trust = com.wangzan101.mika.core.screen.observation.Trust.Untrusted))
     }
 
+    /** 任务结束:各能力放掉任务期间起的东西。 */
+    fun taskEnded() = capabilities.forEach { it.onTaskEnd(ctx) }
+
     fun noteUserAnswer(prompt: String, answer: String) {
         evidenceLog.observe(Observation(ObsKind.UserSaid, "问用户「${prompt.take(200)}」,用户答:$answer", source = CORE_SOURCE))
         capabilities.forEach { it.onUserAnswered(ctx) }

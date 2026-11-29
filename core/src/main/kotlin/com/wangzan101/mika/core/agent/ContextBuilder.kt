@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.learn.memory.MemoryContext
 import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeEntry
 import com.wangzan101.mika.core.learn.knowledge.SiteCommandFile
@@ -77,7 +78,17 @@ data class ContextBudget(
     val maxKnowledge: Int = 3,
     /** 裁到不足这么多 token 的正文不值得给,整份不给。 */
     val minKeep: Int = 150,
-)
+) {
+    companion object {
+        /** 窗口大时记忆全量注入放得更多([MemoryContext.fullBudget]);多出来的那部分加到任务层和总额上,别挤掉 App 知识。不会小于默认值。 */
+        fun forWindow(contextTokens: Int?): ContextBudget {
+            val extra = MemoryContext.fullBudget(contextTokens) - MemoryContext.FULL_MAX_TOKENS
+            val base = ContextBudget()
+            if (extra <= 0) return base
+            return base.copy(total = base.total + extra, layers = base.layers + (ContextLayer.Task to base.layers.getValue(ContextLayer.Task) + extra))
+        }
+    }
+}
 
 /**
  * 除用户原话以外发给模型的上下文,都由这里生成:同一个外壳(种类、来源、可信度),同一套预算。

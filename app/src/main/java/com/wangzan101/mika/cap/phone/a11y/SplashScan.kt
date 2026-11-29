@@ -39,20 +39,29 @@ internal class SplashScan(
         return pkg to roots.filter { it.packageName?.toString() == pkg }
     }
 
-    suspend fun scan(thorough: Boolean): SkipScan? = withContext(Dispatchers.IO) {
+    /** [ids]:记住的这个 App 的按钮 id(完整名),最先查;看得见的命中了,这轮就不再查字和通用 id。 */
+    suspend fun scan(thorough: Boolean, ids: List<String> = emptyList()): SkipScan? = withContext(Dispatchers.IO) {
         val all = windows() ?: return@withContext null
         val (w, h) = size()
         val (pkg, mine) = roots(all)
-        val hits = LinkedHashSet<AccessibilityNodeInfo>()
-        if (pkg != null) for (root in mine) {
-            TEXTS.forEach { hits += root.findAccessibilityNodeInfosByText(it).orEmpty() }
-            if (thorough) {
-                MORE_TEXTS.forEach { hits += root.findAccessibilityNodeInfosByText(it).orEmpty() }
-                IDS.forEach { hits += root.findAccessibilityNodeInfosByViewId("$pkg:id/$it").orEmpty() }
+        var visible = emptyList<AccessibilityNodeInfo>()
+        if (pkg != null && ids.isNotEmpty()) {
+            val known = LinkedHashSet<AccessibilityNodeInfo>()
+            for (root in mine) ids.forEach { known += root.findAccessibilityNodeInfosByViewId(it).orEmpty() }
+            visible = known.filter { it.isVisibleToUser }
+        }
+        if (visible.isEmpty()) {
+            val hits = LinkedHashSet<AccessibilityNodeInfo>()
+            if (pkg != null) for (root in mine) {
+                TEXTS.forEach { hits += root.findAccessibilityNodeInfosByText(it).orEmpty() }
+                if (thorough) {
+                    MORE_TEXTS.forEach { hits += root.findAccessibilityNodeInfosByText(it).orEmpty() }
+                    IDS.map { "$pkg:id/$it" }.filter { it !in ids }.forEach { hits += root.findAccessibilityNodeInfosByViewId(it).orEmpty() }
+                }
             }
+            visible = hits.filter { it.isVisibleToUser }
         }
         val rect = Rect()
-        val visible = hits.filter { it.isVisibleToUser }
         found.clear()
         val nodes = visible.mapIndexed { i, n ->
             n.getBoundsInScreen(rect)

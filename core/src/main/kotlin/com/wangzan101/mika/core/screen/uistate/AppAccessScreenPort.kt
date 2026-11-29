@@ -95,7 +95,8 @@ class AppAccessScreenPort(
     override suspend fun screenshotPng() = checked { inner.screenshotPng() }
     override suspend fun readVisibleText() = checked { inner.readVisibleText() }
     override suspend fun frameGrid() = checked { inner.frameGrid() }
-    override suspend fun skipScan(thorough: Boolean) = checked { inner.skipScan(thorough) }
+    override suspend fun skipScan(thorough: Boolean, ids: List<String>) = checked { inner.skipScan(thorough, ids) }
+    override val splashMemory get() = inner.splashMemory
     override suspend fun pageContent(cap: Int) = checked { inner.pageContent(cap) }
     override suspend fun clickSkip(key: Int) = checked { inner.clickSkip(key) }
     override fun uiChanges() = inner.uiChanges()

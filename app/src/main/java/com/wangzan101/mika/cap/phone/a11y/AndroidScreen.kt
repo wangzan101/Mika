@@ -152,7 +152,8 @@ class AndroidScreen(
     override suspend fun readVisibleText(): List<VisibleTextLine>? = capture.readVisibleText()
     override suspend fun frameGrid(): FrameGrid? = capture.frameGrid()
     private val splash = SplashScan(this)
-    override suspend fun skipScan(thorough: Boolean): com.wangzan101.mika.core.screen.uistate.SkipScan? = splash.scan(thorough)
+    override suspend fun skipScan(thorough: Boolean, ids: List<String>): com.wangzan101.mika.core.screen.uistate.SkipScan? = splash.scan(thorough, ids)
+    override val splashMemory: com.wangzan101.mika.core.screen.uistate.SplashMemory get() = SplashButtons.of(a11y)
     override suspend fun clickSkip(key: Int): Boolean = splash.click(key)
     override suspend fun pageContent(cap: Int): Int? = splash.content(cap)
     override suspend fun tapSkip(x: Int, y: Int): Boolean = withContext(Dispatchers.IO) { hasDisplay && tapAt(x, y) }

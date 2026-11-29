@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.cap.phone
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import com.wangzan101.mika.core.screen.uistate.SkipNode
 import com.wangzan101.mika.core.screen.uistate.SkipScan
+import com.wangzan101.mika.core.screen.uistate.SplashMemory
 import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -117,7 +118,8 @@ object SplashAdSkipper {
 
     /** 盯广告要的那几样:定向查找、点控件、按坐标点、点完等一下。Mika 的屏和用户自己的屏各有一份。 */
     interface Port {
-        suspend fun skipScan(thorough: Boolean): SkipScan?
+        suspend fun skipScan(thorough: Boolean, ids: List<String>): SkipScan?
+        val memory: SplashMemory
         suspend fun clickSkip(key: Int): Boolean
         suspend fun tap(x: Int, y: Int)
         suspend fun settle(ms: Long)
@@ -145,8 +147,29 @@ object SplashAdSkipper {
         fun close() = job.cancel()
     }
 
+    /**
+     * 记住点掉过的按钮:打开时取出这个 App 记住的 id 交给每轮查找;点了带 id 的按钮之后,下一次查找还在同一个 App、
+     * 那个 id 不见了,就算点掉了,记下来。点完跳去别的 App(点到了广告)不记。
+     */
+    internal class Recall(private val memory: SplashMemory, private val pkg: String) {
+        private val known = memory.ids(pkg)
+        private var pending: String? = null
+
+        /** 这一轮要先查的 id:记住的,加上刚点过、还没核实的那个(不查它就看不出它还在不在)。 */
+        fun ids(): List<String> = pending?.let { (known + it).distinct() } ?: known
+
+        fun tapped(node: SkipNode?) { pending = node?.id?.takeIf { it.contains(":id/") } }
+
+        fun seen(scan: SkipScan) {
+            val id = pending ?: return
+            pending = null
+            if (scan.packageName == pkg && scan.nodes.none { it.id == id }) memory.remember(pkg, id)
+        }
+    }
+
     fun port(screen: ScreenPort) = object : Port {
-        override suspend fun skipScan(thorough: Boolean) = screen.skipScan(thorough)
+        override suspend fun skipScan(thorough: Boolean, ids: List<String>) = screen.skipScan(thorough, ids)
+        override val memory get() = screen.splashMemory
         override suspend fun clickSkip(key: Int) = screen.clickSkip(key)
         override suspend fun tap(x: Int, y: Int) { screen.tapSkip(x, y) }
         override suspend fun settle(ms: Long) { screen.awaitChange(ms) }
@@ -165,8 +188,10 @@ object SplashAdSkipper {
         var round = 0
         val tapped = mutableListOf<SplashAd.Target>()
         val wake = Waker(this, port.changes())
+        val recall = Recall(port.memory, pkg)
         try { while (clock.elapsedNow().inWholeMilliseconds < ms && tapped.size < WATCH_TAPS) {
-            val scan = port.skipScan(thorough = round++ % THOROUGH_EVERY == 0) ?: break
+            val scan = port.skipScan(thorough = round++ % THOROUGH_EVERY == 0, ids = recall.ids()) ?: break
+            recall.seen(scan)
             if (scan.packageName != null && scan.packageName != pkg) break
             val node = SplashAd.pick(scan, pkg)
             if (node == null) { wake.next(WATCH_POLL_MS); continue }
@@ -175,6 +200,7 @@ object SplashAdSkipper {
             if (tapped.none { it.x == t.x && it.y == t.y }) {
                 if (!port.clickSkip(node.key)) port.tap(t.x, t.y)
             } else port.tap(t.x, t.y)
+            recall.tapped(node)
             tapped += t
             onTap(t)
             port.settle(TAP_SETTLE_MS)
@@ -204,10 +230,12 @@ object SplashAdSkipper {
         var round = 0
         var loadedAt: Long? = null
         val wake = Waker(side, screen.uiChanges())
+        val recall = Recall(screen.splashMemory, pkg)
         while (tapped.size < MAX_TAPS && now() < MAX_MS && now() < waitUntil) {
             val at = now()
-            val scan = screen.skipScan(thorough = round++ % THOROUGH_EVERY == 0) ?: return Result(tapped)
-            log?.invoke("t=$at scanMs=${now() - at} pkg=${scan.packageName} n=$n hits=${scan.nodes.map { it.text.ifBlank { it.id.orEmpty() } }}")
+            val scan = screen.skipScan(thorough = round++ % THOROUGH_EVERY == 0, ids = recall.ids()) ?: return Result(tapped)
+            recall.seen(scan)
+            log?.invoke("t=$at scanMs=${now() - at} pkg=${scan.packageName} n=$n ids=${recall.ids().size} hits=${scan.nodes.map { it.text + "#" + it.id?.substringAfterLast('/') }}")
             val sameApp = scan.packageName == null || scan.packageName == pkg
             // 点过之后跳去了别的 App(广告落地页),不再看
             if (!sameApp && tapped.isNotEmpty()) break
@@ -247,6 +275,7 @@ object SplashAdSkipper {
             if (node != null && before == 0) {
                 if (!screen.clickSkip(node.key)) screen.tapSkip(t.x, t.y)
             } else screen.tapSkip(t.x, t.y)
+            recall.tapped(node)
             tapped += t
             log?.invoke("tap $t at ${now()}")
             ocr?.cancel()

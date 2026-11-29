@@ -51,7 +51,8 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
     )
 
     private val port = object : SplashAdSkipper.Port {
-        override suspend fun skipScan(thorough: Boolean): SkipScan? = scan.scan(thorough)
+        override suspend fun skipScan(thorough: Boolean, ids: List<String>): SkipScan? = scan.scan(thorough, ids)
+        override val memory = SplashButtons.of(service)
         override suspend fun clickSkip(key: Int) = scan.click(key)
         override suspend fun tap(x: Int, y: Int) { this@MainSplashSkip.tap(x, y) }
         override suspend fun settle(ms: Long) = delay(ms)

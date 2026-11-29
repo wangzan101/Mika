@@ -139,6 +139,20 @@ data class SkipScan(val packageName: String?, val nodes: List<SkipNode>, val wid
 /** 一个命中的控件:[bounds] 0–999,[centerX]/[centerY] 像素;[key] 交回 [ScreenPort.clickSkip]。 */
 data class SkipNode(val key: Int, val text: String, val id: String?, val bounds: List<Int>, val centerX: Int, val centerY: Int)
 
+/**
+ * 记住每个 App 点掉过的开屏「跳过」按钮的控件 id(完整的 `包名:id/名字`),下次打开先按它查,一次就命中。
+ * 只是程序用的小表,不进 App 知识和提示词;最近点中的排前面。
+ */
+interface SplashMemory {
+    fun ids(pkg: String): List<String>
+    fun remember(pkg: String, id: String)
+
+    object None : SplashMemory {
+        override fun ids(pkg: String) = emptyList<String>()
+        override fun remember(pkg: String, id: String) {}
+    }
+}
+
 /** 本机 OCR 从当前屏幕图像读出的文字行，边界采用与无障碍元素相同的 0–999 坐标；[confidence] 是识别给的 0–1 置信度，没有为 null。 */
 data class VisibleTextLine(val text: String, val bounds: List<Int>, val confidence: Float? = null)
 
@@ -355,9 +369,13 @@ interface ScreenPort {
 
     /**
      * 开屏广告的定向查找:让系统在 App 进程里按「跳过 / skip」等字和常见广告控件 id 找,只传回命中的几个,不读整棵树(大页面也快)。
-     * [thorough] 为 false 时只查最常见的字(每查一样都要 App 答一次,刚启动时它正忙)。不支持的端口为 null。
+     * [thorough] 为 false 时只查最常见的字(每查一样都要 App 答一次,刚启动时它正忙)。
+     * [ids] 是记住的按钮 id(见 [SplashMemory]),每轮最先查,命中了这轮就不再查字。不支持的端口为 null。
      */
-    suspend fun skipScan(thorough: Boolean = true): SkipScan? = null
+    suspend fun skipScan(thorough: Boolean = true, ids: List<String> = emptyList()): SkipScan? = null
+
+    /** 这台手机上记住的各 App 跳过按钮;不支持的端口什么都不记。 */
+    val splashMemory: SplashMemory get() = SplashMemory.None
 
     /** 最上面 App 窗口里有字或可点的控件数,数到 [cap] 就停:分「开屏页 / 正常页」用。大页面要逐个取节点,慢(秒级),别放在要快的路径上。 */
     suspend fun pageContent(cap: Int): Int? = null

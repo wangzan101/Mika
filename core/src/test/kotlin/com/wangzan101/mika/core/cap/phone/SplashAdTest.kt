@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import com.wangzan101.mika.core.screen.uistate.SkipNode
 import com.wangzan101.mika.core.screen.uistate.SkipScan
+import com.wangzan101.mika.core.screen.uistate.SplashMemory
 import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import com.wangzan101.mika.core.tool.FakeScreen
 import com.wangzan101.mika.core.tool.execute
@@ -47,15 +48,25 @@ class SplashAdTest {
     }
 
     /** 开屏先是 logo,再出广告,点掉之后到首页。[clickWorks] 为 false 时无障碍点击不认,只能手势点。 */
-    private class SplashScreen(private val frames: MutableList<Frame>, private val ocr: List<VisibleTextLine>? = null, private val clickWorks: Boolean = true) :
+    private class Memory : SplashMemory {
+        val saved = mutableMapOf<String, List<String>>()
+        override fun ids(pkg: String) = saved[pkg].orEmpty()
+        override fun remember(pkg: String, id: String) { saved[pkg] = (listOf(id) + ids(pkg)).distinct() }
+    }
+
+    private class SplashScreen(private val frames: MutableList<Frame>, private val ocr: List<VisibleTextLine>? = null, private val clickWorks: Boolean = true,
+        override val splashMemory: SplashMemory = SplashMemory.None) :
         ScreenPort by FakeScreen() {
+        /** 每轮查找带来的记住的 id。 */
+        val asked = mutableListOf<List<String>>()
         val clicks = mutableListOf<Int>()
         val taps = mutableListOf<String>()
         var done = false
         val home = Frame(SkipScan("com.shop", emptyList(), 1080, 2400), 40)
         private var cur = frames.first()
         override suspend fun openApp(packageName: String, cold: Boolean) = ActionResult.Ok()
-        override suspend fun skipScan(thorough: Boolean): SkipScan {
+        override suspend fun skipScan(thorough: Boolean, ids: List<String>): SkipScan {
+            asked += ids
             cur = if (done) home else if (frames.size > 1) frames.removeAt(0) else frames.first()
             return cur.scan
         }
@@ -98,6 +109,29 @@ class SplashAdTest {
         SplashAdSkipper.watch(this, s, "com.shop") { seen += it }.join()
         assertEquals(listOf(7), s.clicks)
         assertEquals(1, seen.size)
+    }
+
+    @Test fun aSkipButtonThatWorkedIsRememberedAndAskedForFirstNextTime() = runTest {
+        val memory = Memory()
+        val id = "com.shop:id/tt_splash_skip_btn"
+        launch(SplashScreen(mutableListOf(frame(), frame(node("", id = id))), splashMemory = memory))
+        assertEquals(listOf(id), memory.ids("com.shop"))
+        val next = SplashScreen(mutableListOf(frame(node("", id = id))), splashMemory = memory)
+        launch(next)
+        assertEquals(listOf(id), next.asked.first())
+    }
+
+    @Test fun aTapThatLandsInAnotherAppIsNotRemembered() = runTest {
+        val memory = Memory()
+        val s = SplashScreen(mutableListOf(frame(node("跳过", id = "com.shop:id/ad_banner"))), splashMemory = memory)
+        // 点完到了别的 App(点到的是广告本身)
+        launch(object : ScreenPort by s {
+            var tapped = false
+            override suspend fun clickSkip(key: Int): Boolean { tapped = true; return true }
+            override suspend fun skipScan(thorough: Boolean, ids: List<String>) =
+                if (tapped) SkipScan("com.landing", emptyList(), 1080, 2400) else s.skipScan(thorough, ids)
+        })
+        assertTrue(memory.saved.isEmpty())
     }
 
     @Test fun aUiChangeWakesTheNextLookupEarly() = runTest {

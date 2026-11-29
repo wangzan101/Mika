@@ -21,4 +21,17 @@
     <string name="capsule_arc_saved_empty">保存したタスクはまだありません</string>
     <string name="capsule_arc_saved_add">Mika で追加</string>
     <string name="capsule_arc_talk_foot">話し終わると自動で送信・カプセルをタップするとすぐ送信</string>
+    <string name="capsule_entries_title">カプセルのショートカット</string>
+    <string name="capsule_entries_auto">自動で表示</string>
+    <string name="capsule_entries_status">進捗を見る / 結果を見る</string>
+    <string name="capsule_entries_status_detail">タスクの実行中や完了直後に一番上に表示</string>
+    <string name="capsule_entries_hide_detail">常に一番下</string>
+    <string name="capsule_entries_auto_foot">この2つは Mika が状況に応じて表示します。入れ替えや削除はできません。</string>
+    <string name="capsule_entries_fixed">4つのショートカット</string>
+    <string name="capsule_entries_fixed_foot">行をタップすると別のショートカットに入れ替えます。ハンドルをドラッグして順序を変更します。</string>
+    <string name="capsule_entries_swap">「%1$s」を入れ替え</string>
+    <string name="capsule_entries_deleted">削除された保存したタスク</string>
+    <string name="capsule_entries_deleted_detail">今はデフォルトのショートカットが代わりに表示されます。タップして選び直してください</string>
+    <string name="capsule_entries_hold_to_talk">カプセルを長押しして話す</string>
+    <string name="capsule_entries_hold_to_talk_foot">オフにすると、カプセルを長押ししても何も起きません。ショートカットの「話す」はそのまま使えます。</string>
 </resources>

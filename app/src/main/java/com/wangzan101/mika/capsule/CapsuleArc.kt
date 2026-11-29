@@ -236,18 +236,21 @@ private fun arcIcon(item: ArcItem): ImageVector = when (item) {
         CapsuleKind.Notice -> MikaIcons.Bell
         else -> MikaIcons.Spark
     }
-    is ArcItem.Slot -> when (item.slot.entry) {
-        LaunchEntry.AskScreen -> MikaIcons.Camera
-        LaunchEntry.Talk -> MikaIcons.Mic
-        LaunchEntry.Type -> MikaIcons.Keyboard
-        LaunchEntry.Favorites -> MikaIcons.Star
-        LaunchEntry.NewChat -> MikaIcons.New
-        LaunchEntry.VoiceCall -> MikaIcons.Handset
-        LaunchEntry.Teach -> MikaIcons.Hand
-        LaunchEntry.OpenMika -> MikaIcons.External
-        LaunchEntry.Saved -> MikaIcons.Bookmark
-    }
+    is ArcItem.Slot -> launchIcon(item.slot.entry)
     ArcItem.Hide -> MikaIcons.EyeOff
+}
+
+/** 固定四格里一个入口的图标(扇形、设置页共用)。 */
+internal fun launchIcon(entry: LaunchEntry): ImageVector = when (entry) {
+    LaunchEntry.AskScreen -> MikaIcons.Camera
+    LaunchEntry.Talk -> MikaIcons.Mic
+    LaunchEntry.Type -> MikaIcons.Keyboard
+    LaunchEntry.Favorites -> MikaIcons.Star
+    LaunchEntry.NewChat -> MikaIcons.New
+    LaunchEntry.VoiceCall -> MikaIcons.Handset
+    LaunchEntry.Teach -> MikaIcons.Hand
+    LaunchEntry.OpenMika -> MikaIcons.External
+    LaunchEntry.Saved -> MikaIcons.Bookmark
 }
 
 private val ArcText = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)

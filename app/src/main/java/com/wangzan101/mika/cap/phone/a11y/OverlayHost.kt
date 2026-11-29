@@ -82,6 +82,8 @@ interface OverlayHold {
     fun end(rawX: Float, rawY: Float)
     /** 系统把这串触摸收走了(例如窗口被拆、来电):这次长按不算数。 */
     fun cancel()
+    /** 长按成立时轻震一下;只是把长按吞掉、什么都不做的接收方给 false,不震。 */
+    val haptic: Boolean get() = true
 }
 
 /**
@@ -553,7 +555,7 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
         val h = hold ?: return
         if (!tracking || dragging || gesture.timeout() != HoldGesture.Kind.Hold) return
         holding = true
-        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (h.haptic) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         val now = SystemClock.uptimeMillis()
         val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
         ownCancel = true

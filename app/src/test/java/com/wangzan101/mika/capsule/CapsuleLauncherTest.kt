@@ -167,4 +167,49 @@ class CapsuleLauncherTest {
         fill.fields.indices.forEach { fill = fill.with(it, "x") }
         assertEquals(null, fill.text)
     }
+
+    @Test fun candidatesSkipWhatIsAlreadyInTheFour() {
+        val saved = listOf(RecommendedTask("t1", "查快递", "查快递"), RecommendedTask("t2", "订外卖", "订外卖"))
+        val mine = listOf(LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Saved, "t2"), LaunchSlot(LaunchEntry.Favorites))
+        // 新对话、语音通话、教 Mika、打开 Mika、每条常用任务、默认四个里不在四格的;已在四格里的都不列
+        assertEquals(
+            listOf(
+                LaunchSlot(LaunchEntry.VoiceCall), LaunchSlot(LaunchEntry.Teach), LaunchSlot(LaunchEntry.OpenMika),
+                LaunchSlot(LaunchEntry.Saved, "t1"), LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Talk),
+            ),
+            CapsuleLauncher.candidates(mine, saved),
+        )
+    }
+
+    @Test fun replacingASlotNeverMakesADuplicate() {
+        val four = CapsuleLauncher.DEFAULT
+        assertEquals(
+            listOf(LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites)),
+            CapsuleLauncher.replace(four, 0, LaunchSlot(LaunchEntry.NewChat)),
+        )
+        // 换成别格已有的、越界:原样不动,存下的总是四个不重复的
+        assertEquals(four, CapsuleLauncher.replace(four, 0, LaunchSlot(LaunchEntry.Talk)))
+        assertEquals(four, CapsuleLauncher.replace(four, 4, LaunchSlot(LaunchEntry.NewChat)))
+        assertEquals(four, CapsuleLauncher.replace(four, -1, LaunchSlot(LaunchEntry.NewChat)))
+    }
+
+    @Test fun reorderFollowsTheDraggedKeys() {
+        val four = listOf(LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Saved, "t1"), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Favorites))
+        val keys = four.map(CapsuleLauncher::key)
+        assertEquals(listOf("Type", "Saved:t1", "Talk", "Favorites"), keys)
+        assertEquals(listOf(four[1], four[0], four[2], four[3]), CapsuleLauncher.reorder(four, listOf(keys[1], keys[0], keys[2], keys[3])))
+        // 不是这四格的一种排法(少了、多了、认不出):原样不动
+        assertEquals(four, CapsuleLauncher.reorder(four, keys.take(3)))
+        assertEquals(four, CapsuleLauncher.reorder(four, listOf(keys[0], keys[0], keys[2], keys[3])))
+        assertEquals(four, CapsuleLauncher.reorder(four, listOf("NewChat", keys[1], keys[2], keys[3])))
+    }
+
+    @Test fun holdToTalkOffMakesLongPressDoNothing() {
+        assertEquals(CapsuleLongPress.Talk, CapsuleLauncher.longPress(canTalk = true, holdToTalk = true))
+        // 关了「长按胶囊直接说话」:长按什么都不做(不说话,也不当成点了一下展开扇形)
+        assertEquals(CapsuleLongPress.Ignore, CapsuleLauncher.longPress(canTalk = true, holdToTalk = false))
+        // 本来就说不了话(语音输入不用、那一条、藏在边上):照旧是点按
+        assertEquals(CapsuleLongPress.Tap, CapsuleLauncher.longPress(canTalk = false, holdToTalk = true))
+        assertEquals(CapsuleLongPress.Tap, CapsuleLauncher.longPress(canTalk = false, holdToTalk = false))
+    }
 }

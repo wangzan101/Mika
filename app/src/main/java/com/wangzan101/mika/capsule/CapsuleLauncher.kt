@@ -31,6 +31,9 @@ private fun shownFields(task: RecommendedTask) = TaskTemplate.fields(task.prompt
 /** 固定四格里的一格:[entry] 是 [LaunchEntry.Saved] 时 [taskId] 是那条常用任务的编号,其余为 null。 */
 data class LaunchSlot(val entry: LaunchEntry, val taskId: String? = null)
 
+/** 长按胶囊做什么:[Talk] 按住说话;[Ignore] 什么都不做(关了「长按胶囊直接说话」);[Tap] 照旧当成点了一下(本来就说不了话时)。 */
+enum class CapsuleLongPress { Talk, Ignore, Tap }
+
 /** 扇形里的一个按钮,从上到下:状态入口(有事时才有)、固定四格、隐藏。 */
 sealed interface ArcItem {
     /** 胶囊此刻说的那件事:[title] 是那件事的标题,[count] 只在 [CapsuleKind.Notice] 时有(还没看的提醒条数)。文字见 [CapsuleLauncher.statusLabel]。 */
@@ -122,7 +125,41 @@ object CapsuleLauncher {
     fun savedAction(task: RecommendedTask): SavedAction =
         if (task.fillIn && TaskTemplate.fields(task.prompt).isNotEmpty()) SavedAction.Fill else SavedAction.Send
 
-    private fun label(entry: LaunchEntry): String = when (entry) {
+    /** 能换进固定四格、又不在默认四个里的入口(常用任务另算,见 [candidates])。 */
+    private val EXTRA = listOf(LaunchEntry.NewChat, LaunchEntry.VoiceCall, LaunchEntry.Teach, LaunchEntry.OpenMika).map { LaunchSlot(it) }
+
+    /**
+     * 设置里点了一格时能换成什么:新对话、语音通话、教 Mika、打开 Mika、每条常用任务([saved])、默认四个里此刻不在四格的。
+     * 已在四格里的(包括点的这一格自己)不列,换上去不会和别格撞。
+     */
+    fun candidates(slots: List<LaunchSlot>, saved: List<RecommendedTask>): List<LaunchSlot> =
+        (EXTRA + saved.map { LaunchSlot(LaunchEntry.Saved, it.id) } + DEFAULT).filter { it !in slots }.distinct()
+
+    /** 第 [index] 格换成 [slot]。[slot] 已在别格、[index] 不在四格里时原样返回:存下的总是四个不重复的(否则 [parse] 会整份回默认)。 */
+    fun replace(slots: List<LaunchSlot>, index: Int, slot: LaunchSlot): List<LaunchSlot> {
+        if (index !in slots.indices || slots.withIndex().any { (i, s) -> i != index && s == slot }) return slots
+        return slots.toMutableList().also { it[index] = slot }
+    }
+
+    /** 一格在设置列表里的编号(拖动排序用),和存下的写法一样,例如 `Type`、`Saved:<编号>`;四格不重复,编号也不重复。 */
+    fun key(slot: LaunchSlot): String = format(listOf(slot))
+
+    /** 按拖完的顺序 [keys](见 [key])重排四格;[keys] 不是这四格的一种排法时原样返回。 */
+    fun reorder(slots: List<LaunchSlot>, keys: List<String>): List<LaunchSlot> {
+        val byKey = slots.associateBy(::key)
+        if (keys.size != slots.size || keys.toSet() != byKey.keys) return slots
+        return keys.map(byKey::getValue)
+    }
+
+    /** 长按胶囊做什么:说不了话([canTalk] 为 false)时照旧是点按;能说话时看「长按胶囊直接说话」开没开([holdToTalk]),关了什么都不做。 */
+    fun longPress(canTalk: Boolean, holdToTalk: Boolean): CapsuleLongPress = when {
+        !canTalk -> CapsuleLongPress.Tap
+        holdToTalk -> CapsuleLongPress.Talk
+        else -> CapsuleLongPress.Ignore
+    }
+
+    /** 固定四格里一个入口的名字(设置页、扇形共用);[LaunchEntry.Saved] 要用那条常用任务的标题,这里只给个兜底。 */
+    fun label(entry: LaunchEntry): String = when (entry) {
         LaunchEntry.AskScreen -> tr(R.string.capsule_arc_ask_screen)
         LaunchEntry.Talk -> tr(R.string.capsule_arc_talk)
         LaunchEntry.Type -> tr(R.string.capsule_arc_type)

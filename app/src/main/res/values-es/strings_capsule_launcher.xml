@@ -23,4 +23,17 @@
     <string name="capsule_arc_saved_empty">Aún no hay tareas guardadas</string>
     <string name="capsule_arc_saved_add">Añadir en Mika</string>
     <string name="capsule_arc_talk_foot">Se envía al terminar de hablar · toca la cápsula para enviar ya</string>
+    <string name="capsule_entries_title">Accesos de la cápsula</string>
+    <string name="capsule_entries_auto">Aparecen solos</string>
+    <string name="capsule_entries_status">Ver progreso / Ver resultado</string>
+    <string name="capsule_entries_status_detail">Arriba mientras una tarea está en curso o recién terminada</string>
+    <string name="capsule_entries_hide_detail">Siempre abajo</string>
+    <string name="capsule_entries_auto_foot">Mika coloca estos dos por su cuenta. No se pueden cambiar ni quitar.</string>
+    <string name="capsule_entries_fixed">Tus cuatro accesos</string>
+    <string name="capsule_entries_fixed_foot">Toca una fila para cambiarla por otro acceso. Arrastra el control para reordenar.</string>
+    <string name="capsule_entries_swap">Cambiar “%1$s” por</string>
+    <string name="capsule_entries_deleted">Tarea guardada eliminada</string>
+    <string name="capsule_entries_deleted_detail">Por ahora se muestra un acceso predeterminado. Toca para elegir otro.</string>
+    <string name="capsule_entries_hold_to_talk">Mantén pulsada la cápsula para hablar</string>
+    <string name="capsule_entries_hold_to_talk_foot">Si está desactivado, mantener pulsada la cápsula no hace nada. “Hablar” en los accesos sigue funcionando.</string>
 </resources>

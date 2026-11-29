@@ -22,4 +22,17 @@
     <string name="capsule_arc_saved_empty">Henüz kayıtlı görev yok</string>
     <string name="capsule_arc_saved_add">Mika\'da ekle</string>
     <string name="capsule_arc_talk_foot">Konuşmayı bitirince gönderilir · hemen göndermek için kapsüle dokunun</string>
+    <string name="capsule_entries_title">Kapsül kısayolları</string>
+    <string name="capsule_entries_auto">Kendiliğinden görünür</string>
+    <string name="capsule_entries_status">İlerlemeyi gör / Sonucu gör</string>
+    <string name="capsule_entries_status_detail">Bir görev sürerken veya yeni bittiğinde en üstte</string>
+    <string name="capsule_entries_hide_detail">Her zaman en altta</string>
+    <string name="capsule_entries_auto_foot">Bu ikisini Mika kendisi yerleştirir. Değiştirilemez veya kaldırılamaz.</string>
+    <string name="capsule_entries_fixed">Dört kısayolunuz</string>
+    <string name="capsule_entries_fixed_foot">Başka bir kısayolla değiştirmek için bir satıra dokunun. Sıralamak için tutamacı sürükleyin.</string>
+    <string name="capsule_entries_swap">“%1$s” yerine</string>
+    <string name="capsule_entries_deleted">Silinmiş kayıtlı görev</string>
+    <string name="capsule_entries_deleted_detail">Şimdilik yerine varsayılan bir kısayol görünür. Başkasını seçmek için dokunun.</string>
+    <string name="capsule_entries_hold_to_talk">Konuşmak için kapsülü basılı tutun</string>
+    <string name="capsule_entries_hold_to_talk_foot">Kapalıyken kapsülü basılı tutmak hiçbir şey yapmaz. Kısayollardaki “Konuş” çalışmaya devam eder.</string>
 </resources>

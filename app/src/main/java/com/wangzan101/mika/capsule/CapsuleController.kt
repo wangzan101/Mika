@@ -265,6 +265,10 @@ class CapsuleController(
                 com.wangzan101.mika.proactive.NoticeHintList.unseenCount(context),
             ) { s, _, kept, notices -> s.copy(kept = kept, notices = notices) }.collect(::render)
         }
+        // 「长按胶囊直接说话」开关变了:长按马上按新的来(见 [applyDrag])
+        scope.launch { flags.capsuleHoldToTalkChanges().collect { applyDrag() } }
+        // 设置里换了、排了固定四格:扇形开着时按新的四格重拼(正在收起时不动,让它缩完)
+        scope.launch { flags.capsuleSlotsChanges().collect { if (arcOpen && !arcClosing) layoutArc() } }
         // 说话面板出来时铺满整屏(压暗背后),收起时显式收掉(见 [syncPanelWindow])
         scope.launch { snapshotFlow { talk.active }.collect { syncPanelWindow() } }
         // 排队条:卡片按自己的对话显示还有几件
@@ -479,6 +483,15 @@ class CapsuleController(
         override fun cancel() {
             if (talk.byTouch) talk.abort()
         }
+    }
+
+    /** 关了「长按胶囊直接说话」时的长按:截下来什么都不做,不震、不说话,也不当成点了一下。 */
+    internal val ignoreHold = object : OverlayHold {
+        override fun start(rawX: Float, rawY: Float) = Unit
+        override fun move(rawX: Float, rawY: Float) = Unit
+        override fun end(rawX: Float, rawY: Float) = Unit
+        override fun cancel() = Unit
+        override val haptic = false
     }
 
     internal val actions = object : CardActions {

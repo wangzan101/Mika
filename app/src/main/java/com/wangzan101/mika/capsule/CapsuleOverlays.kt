@@ -39,6 +39,8 @@ internal fun CapsuleController.CardOverlay() {
             val height = if (cardHeight > 0) with(LocalDensity.current) { cardHeight.toDp() } else Dp.Unspecified
             OverlayMotion(open = !closing, origin = ::cardOrigin, onClosed = ::closed, onOpened = {
                 cardOut = true
+                // 从扇形入口来的:卡片出来了,胶囊不用再特意让开(卡片开着时本来就让开)
+                launching = false
                 syncWindowVisibility()
             }) {
                 val fill = savedFill
@@ -89,6 +91,8 @@ internal fun CapsuleController.CapsuleOverlay() {
     if (card != null && cardOut && !closing) return
     // 扇形开着:一颗让开(窗口同时显式隐藏),扇形一开始收起就从边上冒出来,按钮缩回它那里
     if (arcOpen && !arcClosing) return
+    // 点了扇形里去卡片的入口、卡片还没出来:接着让开(窗口同时显式隐藏),不先回来再被卡片顶走
+    if (launching) return
     val n = note
     val v = if (n == null || shown.kind == CapsuleKind.HandedOver) shown
         else shown.copy(kind = n.kind, text = n.text, detail = null, count = 0, needCount = 0, pill = true, widthEpoch = -n.id)

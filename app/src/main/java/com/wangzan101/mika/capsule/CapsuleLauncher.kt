@@ -118,8 +118,14 @@ object CapsuleLauncher {
     fun closesOnChange(open: Boolean, kind: CapsuleKind): Boolean = open && !opensArc(kind)
 
     /** 固定四格发给哪个对话:有任务还没结束时开新对话,不插进那件事;否则是空闲卡片接着的那个([idle])。 */
-    fun target(runs: List<CardRun>, idle: CardView.Chat): CardView.Chat =
-        if (runs.any { it.kind.active }) CardView.Chat(null, fresh = true) else idle
+    fun target(runs: List<CardRun>, idle: CardView.Chat): CardView.Chat = busyTarget(runs) ?: idle
+
+    /** 不用读盘就知道发给谁:有任务还没结束时就是新对话(见 [target]);否则为 null,得先读空闲卡片接着的那个。 */
+    fun busyTarget(runs: List<CardRun>): CardView.Chat? =
+        if (runs.any { it.kind.active }) CardView.Chat(null, fresh = true) else null
+
+    /** 点了入口、等完读盘时这一下还算不算:胶囊没了([kind] 为 null)、变成了急事或交到你手上(不出扇形的样子)就不算了。 */
+    fun keepsLaunch(kind: CapsuleKind?): Boolean = kind != null && opensArc(kind)
 
     /** 一条常用任务点了怎么办:标了要填([RecommendedTask.fillIn])、提示词里也真有待填的空才先填,否则直接发(和对话页挑法一样)。 */
     fun savedAction(task: RecommendedTask): SavedAction =

@@ -44,4 +44,21 @@ class CapsuleWindowVisibilityTest {
             capsuleWindowVisibility(expanded = true, cardOut = false, closing = false, arcOpen = true, arcClosing = true),
         )
     }
+
+    @Test fun capsuleStaysHiddenFromAnEntryTapUntilTheCardIsOut() {
+        // 点了去卡片的入口:扇形已经收起,卡片还没出来(在读盘、在排版),胶囊不回来闪一下
+        assertEquals(
+            CapsuleWindowVisibility(capsule = false, card = false),
+            capsuleWindowVisibility(expanded = false, cardOut = false, closing = false, arcOpen = false, launching = true),
+        )
+        assertEquals(
+            CapsuleWindowVisibility(capsule = false, card = true),
+            capsuleWindowVisibility(expanded = true, cardOut = false, closing = false, arcOpen = false, launching = true),
+        )
+        // 卡片出来以后照常;往回缩时胶囊照常回来
+        assertEquals(
+            CapsuleWindowVisibility(capsule = true, card = true),
+            capsuleWindowVisibility(expanded = true, cardOut = true, closing = true, arcOpen = false, launching = false),
+        )
+    }
 }

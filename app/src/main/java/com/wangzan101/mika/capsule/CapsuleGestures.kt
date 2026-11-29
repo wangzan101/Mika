@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import com.wangzan101.mika.task.TaskRun
 import com.wangzan101.mika.task.TaskService
 import com.wangzan101.mika.ui.theme.animationsOff
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
 
@@ -23,7 +24,8 @@ internal fun CapsuleController.tapCapsule() {
         if (n.opensMika) open(null)
         return
     }
-    if (capturing) return
+    // 正在截屏;点了扇形里去卡片的入口、卡片还没出来(胶囊让开着,读屏之类的途径才点得到):这一下不算
+    if (capturing || launching) return
     val v = view ?: return
     // 没有手指按着的那种说话(扇形「说话」、读屏的「说话」):点胶囊就是「发出」,不等它自己听完
     if (talk.active && !talk.byTouch && !talk.released) {
@@ -39,9 +41,12 @@ internal fun CapsuleController.tapCapsule() {
     }
 }
 
-/** 展开卡片(空闲图标是空闲卡片)。每次展开都按用户此刻在哪个对话重读一次空闲卡片,不拿上次那份。 */
-internal fun CapsuleController.expand() {
-    val v = view ?: return
+/**
+ * 展开卡片(空闲图标是空闲卡片)。每次展开都按用户此刻在哪个对话重读一次空闲卡片,不拿上次那份。
+ * 要先读盘才展开的(提醒、空闲)返回那一下的 [Job],做完时卡片已经展开;马上展开的返回 null。
+ */
+internal fun CapsuleController.expand(): Job? {
+    val v = view ?: return null
     // 展开的是此刻该看的那件(进度、结果、急事),不是扇形入口上次指定的那张
     pinned = null
     savedList = false
@@ -49,18 +54,14 @@ internal fun CapsuleController.expand() {
     // 值得提醒:点开时把挑出来的几条通知写进今天的提醒对话(Mika 的一条消息,不调模型),那个对话成为当前对话;
     // 再和空闲时一样展开卡片,卡片接着的就是它。没写成(出了错)也照常展开。发送屏幕、长按说话和空闲时一样
     if (v.kind == CapsuleKind.Notice) {
-        scope.launch {
+        return scope.launch {
             com.wangzan101.mika.proactive.NoticeHintList.openTalk(context)
             idle = loadIdle()
             open()
             refresh()
         }
-        return
     }
-    if (v.kind == CapsuleKind.Idle) {
-        openIdle()
-        return
-    }
+    if (v.kind == CapsuleKind.Idle) return openIdle()
     open()
     refresh()
     scope.launch {
@@ -70,6 +71,7 @@ internal fun CapsuleController.expand() {
             refresh()
         }
     }
+    return null
 }
 
 /**

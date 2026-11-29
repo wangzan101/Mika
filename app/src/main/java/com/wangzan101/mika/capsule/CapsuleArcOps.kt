@@ -14,6 +14,8 @@ import com.wangzan101.mika.capsule.CapsuleController.Companion.EDGE_MARGIN_DP
 import com.wangzan101.mika.capsule.CapsuleController.Companion.NOTE_SENT_MS
 import com.wangzan101.mika.ui.theme.animationsOff
 import kotlin.math.ceil
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 // 胶囊:扇形入口的开、关、摆窗口
@@ -156,9 +158,14 @@ internal fun CapsuleController.layoutArc(): Boolean {
 
 /** 状态入口带的标题:胶囊此刻说的那件事(按 [CapsuleView.Shown.runKey] 对上)的目标,压成一行;没有那件事时为 null。 */
 internal fun CapsuleController.statusTitle(v: CapsuleView.Shown): String? {
-    val key = v.runKey ?: return null
-    val goal = model.cardRuns().firstOrNull { it.run.key == key }?.run?.goal ?: return null
+    val goal = statusRun(v)?.run?.goal ?: return null
     return goal.replace(Regex("\\s+"), " ").trim().takeIf { it.isNotEmpty() }
+}
+
+/** 状态入口说的那件事:胶囊此刻说的那件(按 [CapsuleView.Shown.runKey] 对上);没有时为 null。 */
+private fun CapsuleController.statusRun(v: CapsuleView.Shown): CardRun? {
+    val key = v.runKey ?: return null
+    return model.cardRuns().firstOrNull { it.run.key == key }
 }
 
 /**
@@ -172,10 +179,15 @@ internal fun CapsuleController.savedTasks(): List<RecommendedTask> {
     return store.tasks.value
 }
 
-/** 固定四格发给哪个对话([CapsuleLauncher.target]):先按用户此刻在哪个对话重读空闲卡片;有任务在进行时是新对话。 */
-internal suspend fun CapsuleController.launchTarget(): CardView.Chat {
+/**
+ * 固定四格发给哪个对话([CapsuleLauncher.target]):有任务在进行时是新对话,不用等读盘,点了马上开;
+ * 否则先按用户此刻在哪个对话重读空闲卡片。读盘那一下胶囊没了、变成了急事([CapsuleLauncher.keepsLaunch]):这一下不算了,为 null。
+ */
+internal suspend fun CapsuleController.launchTarget(): CardView.Chat? {
+    CapsuleLauncher.busyTarget(model.cardRuns())?.let { return it }
     val chat = loadIdle()
     idle = chat
+    if (!CapsuleLauncher.keepsLaunch(view?.kind)) return null
     return CapsuleLauncher.target(model.cardRuns(), chat)
 }
 
@@ -183,7 +195,8 @@ internal suspend fun CapsuleController.launchTarget(): CardView.Chat {
  * 点了扇形里的一个入口:先收起扇形(收起动效放着时点的不算),再去那个入口该去的地方。固定四格发给 [launchTarget] 挑的那个对话:
  * 有任务在进行时另开新对话,不插进、不打断那件事,那件事只从状态入口进。
  * 去卡片的(状态入口、问这一屏、打字、新对话、常用任务、要先填的那条)直接收起不放动效:收起那 180ms 扇形窗口还压在卡片上面,
- * 会吞掉点在重叠处的那一下;问这一屏截屏前扇形也得已经不在屏幕上。去别处的(说话、直接发的那条、语音通话、教 Mika、打开 Mika、隐藏)照常放收起动效。
+ * 会吞掉点在重叠处的那一下;问这一屏截屏前扇形也得已经不在屏幕上。这几个从点下到卡片出来,胶囊一直让开([launchCard])。
+ * 去别处的(说话、直接发的那条、语音通话、教 Mika、打开 Mika、隐藏)照常放收起动效。
  */
 internal fun CapsuleController.onArcItem(item: ArcItem) {
     if (!arcOpen || arcClosing) return
@@ -196,25 +209,65 @@ internal fun CapsuleController.onArcItem(item: ArcItem) {
         LaunchEntry.Saved -> saved != null && CapsuleLauncher.savedAction(saved) == SavedAction.Fill
         LaunchEntry.Talk, LaunchEntry.VoiceCall, LaunchEntry.Teach, LaunchEntry.OpenMika -> false
     }
+    // 先立起 launching:扇形一收起胶囊就要回来,这一下它得接着让开
+    if (toCard) launching = true
     closeArc(instant = toCard)
     when (item) {
-        // 状态入口:就是现在点胶囊会展开的那张卡片(进度、结果、后台网页、提醒)
-        is ArcItem.Status -> expand()
+        // 状态入口:就是现在点胶囊会展开的那张卡片(进度、结果、后台网页、提醒),开在标签说的那件事所在的对话上:
+        // 在扇形里另发过一件(卡片跟着的换成了新对话)时,看的仍是标签上那件
+        is ArcItem.Status -> launchCard {
+            view?.let(::statusRun)?.run?.conversationId?.let { follow = it }
+            expand()?.join()
+        }
         ArcItem.Hide -> actions.hideCapsule()
         is ArcItem.Slot -> when (item.slot.entry) {
             // 截屏放进卡片预览,等你说要问什么(截之前浮层照旧藏起来)
-            LaunchEntry.AskScreen -> scope.launch { previewScreen(into = launchTarget()) }
+            LaunchEntry.AskScreen -> launchCard { launchTarget()?.let { previewScreen(into = it) } }
             // 点一下开始听,说完自动发出
-            LaunchEntry.Talk -> scope.launch { beginTalk(byTouch = false, into = launchTarget()) }
-            LaunchEntry.Type -> scope.launch { typeInto(launchTarget()) }
-            LaunchEntry.NewChat -> typeInto(CardView.Chat(null, fresh = true))
-            LaunchEntry.Favorites -> scope.launch { showSaved(launchTarget()) }
-            LaunchEntry.Saved -> saved?.let { task -> scope.launch { pickSaved(task, launchTarget()) } }
+            LaunchEntry.Talk -> scope.launch { launchTarget()?.let { beginTalk(byTouch = false, into = it) } }
+            LaunchEntry.Type -> launchCard { launchTarget()?.let(::typeInto) }
+            LaunchEntry.NewChat -> launchCard { typeInto(CardView.Chat(null, fresh = true)) }
+            LaunchEntry.Favorites -> launchCard { launchTarget()?.let(::showSaved) }
+            LaunchEntry.Saved -> saved?.let { task ->
+                if (toCard) launchCard { launchTarget()?.let { pickSaved(task, it) } }
+                else scope.launch { launchTarget()?.let { pickSaved(task, it) } }
+            }
             LaunchEntry.VoiceCall -> actions.voiceChat()
             LaunchEntry.Teach -> openTeach()
             LaunchEntry.OpenMika -> open(null)
         }
     }
+}
+
+/**
+ * 去卡片的入口:从点下到卡片出来([CardOverlay] 里 cardOut),胶囊一直让开([launching],见 [capsuleWindowVisibility]),
+ * 不先回来放一遍出现动效、再被卡片顶走;这时点胶囊也不算([tapCapsule])。[block] 做完(要读盘的等完)还没展开卡片
+ * (这一下被丢掉、没地方开)时胶囊马上回来。又点了一个入口时,前一个不要了。
+ */
+private fun CapsuleController.launchCard(block: suspend () -> Unit) {
+    launchJob?.cancel()
+    launching = true
+    syncWindowVisibility()
+    val job = scope.launch(start = CoroutineStart.LAZY) {
+        try {
+            block()
+        } finally {
+            // 被后一个顶掉的不动 launching,由后一个收尾
+            if (launchJob === coroutineContext[Job]) {
+                launchJob = null
+                if (!expanded) endLaunch()
+            }
+        }
+    }
+    launchJob = job
+    job.start()
+}
+
+/** 去卡片的这一下结束了(卡片出来了、被丢掉、卡片收起):胶囊照常显示。 */
+internal fun CapsuleController.endLaunch() {
+    if (!launching) return
+    launching = false
+    syncWindowVisibility()
 }
 
 /** 「打字」「新对话」:展开 [chat] 那张聊天卡片(从不是后台网页那张),输入框直接拿到焦点。 */
@@ -252,8 +305,8 @@ internal fun CapsuleController.pickSaved(task: RecommendedTask, chat: CardView.C
             savedFill = SavedFill(task)
             open()
             refresh()
-            // 卡片窗口能拿焦点,输入框里才打得进字(和卡片输入框打开时一样)
-            openInput()
+            // 卡片窗口能拿焦点,输入框里才打得进字(和卡片输入框打开时一样);这一下变成了急事、填写框让开了时不抢下面 App 的键盘
+            if (expanded && savedFill != null) openInput()
         }
     }
 }

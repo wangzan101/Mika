@@ -339,8 +339,21 @@ class OverlayWindow internal constructor(
      */
     fun setVisible(visible: Boolean) {
         if (!isOpen) return
+        if (!visible && frame.visibility == View.VISIBLE) hiddenAt = SystemClock.uptimeMillis()
         frame.visibility = if (visible) View.VISIBLE else View.INVISIBLE
     }
+
+    /** 窗口此刻显示着:还没拆掉,也没被 [setVisible] 藏起来。 */
+    val visible: Boolean get() = isOpen && frame.visibility == View.VISIBLE
+
+    /** 上次被 [setVisible] 藏起来的时刻([SystemClock.uptimeMillis])。 */
+    private var hiddenAt = 0L
+
+    /**
+     * 刚被 [setVisible] 藏起来,系统可能还没把它从屏幕上撤下:藏起来后的那次排版才把窗口设为隐藏,合成器下一个刷新才换上。
+     * 藏起来超过 [GONE_SETTLE_MS] 的、显示着的、拆掉了的都不算。要它真的不在屏幕上(截屏)时见 [awaitOverlaysGone]。
+     */
+    val settling: Boolean get() = isOpen && frame.visibility != View.VISIBLE && SystemClock.uptimeMillis() - hiddenAt < GONE_SETTLE_MS
 
     /**
      * 能不能接收键盘:要在浮层里打字时打开(输入法才会弹出来对着它),收起时立刻关上,把焦点还给下面的 App。
@@ -373,9 +386,7 @@ class OverlayWindow internal constructor(
                     frame.invalidate()
                 }
             }
-            repeat(GONE_FRAMES) {
-                suspendCancellableCoroutine { cont -> Choreographer.getInstance().postFrameCallback { if (cont.isActive) cont.resume(Unit) } }
-            }
+            repeat(GONE_FRAMES) { nextFrame() }
             return block()
         } finally {
             if (isOpen) content.visibility = View.VISIBLE
@@ -395,11 +406,26 @@ class OverlayWindow internal constructor(
         runCatching { host.wm().updateViewLayout(frame, params) }.onFailure { close() }
     }
 
-    private companion object {
+    internal companion object {
         /** 藏起来的那一帧交给系统后再等几个刷新:合成器在下一个刷新才换上它。 */
         const val GONE_FRAMES = 2
         const val GONE_WAIT_MS = 300L
+        /** 用 [setVisible] 藏起来过了这么久,系统一定已经把它撤下了(几个刷新就够,这里宽一些)。 */
+        const val GONE_SETTLE_MS = 200L
     }
+}
+
+private suspend fun nextFrame() {
+    suspendCancellableCoroutine { cont -> Choreographer.getInstance().postFrameCallback { if (cont.isActive) cont.resume(Unit) } }
+}
+
+/**
+ * 几个刚被 [OverlayWindow.setVisible] 藏起来的窗口([OverlayWindow.settling]),等它们真的从屏幕上下去:藏起来后那一刷新排版把窗口设为隐藏,
+ * 再等 [OverlayWindow.GONE_FRAMES] 个刷新合成器换上。一起等一次,不一个个等;都早已藏好(或显示着,由 [OverlayWindow.hiddenWhile] 管)时不等。
+ */
+suspend fun awaitOverlaysGone(windows: List<OverlayWindow?>) {
+    if (windows.none { it?.settling == true }) return
+    repeat(OverlayWindow.GONE_FRAMES + 1) { nextFrame() }
 }
 
 /**

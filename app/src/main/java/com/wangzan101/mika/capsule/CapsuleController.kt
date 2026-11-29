@@ -118,6 +118,9 @@ class CapsuleController(
     internal var arcClosing by mutableStateOf(false)
     /** 展开扇形前胶囊那个窗口多大:扇形窗口把这块也盖住(见 [ArcFrame.cover])。 */
     internal var arcFoot: IntSize? = null
+    /** 点了扇形里去卡片的入口、卡片还没出来(见 [launchCard]):胶囊一直让开,点它不算。[launchJob] 是那一下还在等的(读盘)。 */
+    internal var launching by mutableStateOf(false)
+    internal var launchJob: Job? = null
 
     /** 正在截屏(浮层藏着):这时的点按、再截都不算。 */
     internal var capturing = false
@@ -598,13 +601,16 @@ class CapsuleController(
     }
 }
 
-/** 一颗和卡片两个窗口此刻该不该显示;卡片收尾完成后无论动画停在哪一帧都不能再显示。扇形开着时一颗让开,扇形一开始收起([arcClosing])就回来。 */
+/**
+ * 一颗和卡片两个窗口此刻该不该显示;卡片收尾完成后无论动画停在哪一帧都不能再显示。扇形开着时一颗让开,扇形一开始收起([arcClosing])就回来。
+ * [launching]:点了扇形里去卡片的入口,卡片还没出来(在读盘、在排版):一颗一直让开,不先回来再被卡片顶走、看着像没点上。
+ */
 internal data class CapsuleWindowVisibility(val capsule: Boolean, val card: Boolean)
 
 internal fun capsuleWindowVisibility(
-    expanded: Boolean, cardOut: Boolean, closing: Boolean, arcOpen: Boolean, arcClosing: Boolean = false,
+    expanded: Boolean, cardOut: Boolean, closing: Boolean, arcOpen: Boolean, arcClosing: Boolean = false, launching: Boolean = false,
 ): CapsuleWindowVisibility =
-    CapsuleWindowVisibility(capsule = (!arcOpen || arcClosing) && (!expanded || !cardOut || closing), card = expanded)
+    CapsuleWindowVisibility(capsule = !launching && (!arcOpen || arcClosing) && (!expanded || !cardOut || closing), card = expanded)
 
 /** 胶囊上临时闪的一句:[kind] 定前面的标记(办好了是勾、没办成是叹号);[opensMika] 时点它打开 Mika;[id] 每句不同(胶囊按它重新定宽)。 */
 internal data class CapsuleNote(val text: String, val kind: CapsuleKind, val opensMika: Boolean, val id: Int)

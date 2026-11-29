@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.cap.phone.a11y.MainScreenCapture
 import com.wangzan101.mika.cap.phone.a11y.OverlayWindow
+import com.wangzan101.mika.cap.phone.a11y.awaitOverlaysGone
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.core.screen.user.CapturedScreen
@@ -179,8 +180,9 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
             closeInput()
             withTimeoutOrNull(IME_GONE_MS) { while (imeTop != null) delay(IME_POLL_MS) }
         }
-        // 空着的那个窗口(展开时一颗那个、收起时卡片那个)不画东西,不用等它
-        suspend fun <T> OverlayWindow.hidden(block: suspend () -> T): T = if (height > 0) hiddenWhile(block) else block()
+        // 空着的那个窗口(展开时一颗那个、收起时卡片那个)不画东西,不用等它;已经藏着的(扇形刚收起、胶囊为扇形入口让开)不用再藏,
+        // 刚藏起来的在截之前等它真的下去(见 awaitOverlaysGone)
+        suspend fun <T> OverlayWindow.hidden(block: suspend () -> T): T = if (visible && height > 0) hiddenWhile(block) else block()
         val store = (context.applicationContext as MikaApp).appAccess
         val sources = MainScreenCapture.sourcePackages(service) ?: return null
         if (context.packageName in sources || !store.current().available) return null
@@ -188,6 +190,8 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
             if (!store.current().canShare(pkg) && !com.wangzan101.mika.cap.phone.a11y.requestScreenShare(service, store, pkg, appLabel(pkg))) return null
         }
         val capture = w.hidden { c.hidden {
+            // 问这一屏不用等读盘时,扇形窗口刚藏起来可能还在屏幕上:等它下去,扇形不进截图
+            awaitOverlaysGone(listOf(arcWindow, w, c))
             if (MainScreenCapture.sourcePackages(service) != sources || sources.any { !store.current().canShare(it) }) null
             else MainScreenCapture.shoot(service)
         } } ?: return null

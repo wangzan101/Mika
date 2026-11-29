@@ -139,12 +139,23 @@ class CapsuleLauncherTest {
         assertEquals(SavedAction.Fill, CapsuleLauncher.savedAction(RecommendedTask("t", "查快递", "查快递 {{单号}}", fillIn = true)))
     }
 
-    @Test fun typingDuringARunStartsANewConversation() {
-        val chat = CardView.Chat("c1", current = true)
+    @Test fun aRunningTaskSkipsTheIdleLoad() {
         val running = CardRun(CapsuleRun(key = "r1", conversationId = "c1", state = TaskState.Idle), CapsuleKind.Running, "正在做")
-        // 任务就在用户此刻的对话里跑着:打字也另开一个,不插进那件事
-        assertEquals(null, CapsuleLauncher.target(listOf(running), chat).target)
-        assertEquals("c1", CapsuleLauncher.target(emptyList(), chat).target)
+        val done = CardRun(CapsuleRun(key = "r2", conversationId = "c2", state = TaskState.Idle), CapsuleKind.Done, "办好了")
+        // 有任务在进行:不用读盘就知道是新对话,点了马上开
+        assertEquals(CardView.Chat(null, fresh = true), CapsuleLauncher.busyTarget(listOf(done, running)))
+        // 没有在进行的:得先读空闲卡片接着的那个
+        assertEquals(null, CapsuleLauncher.busyTarget(listOf(done)))
+        assertEquals(null, CapsuleLauncher.busyTarget(emptyList()))
+    }
+
+    @Test fun launchIsDroppedWhenTheCapsuleTurnsUrgentOrGoes() {
+        // 读盘那一下胶囊变成了急事、交到你手上,或者没了:这一下不算了
+        listOf(CapsuleKind.NeedConfirm, CapsuleKind.NeedAnswer, CapsuleKind.NeedStep, CapsuleKind.NeedTakeover, CapsuleKind.HandedOver)
+            .forEach { assertFalse(it.name, CapsuleLauncher.keepsLaunch(it)) }
+        assertFalse(CapsuleLauncher.keepsLaunch(null))
+        listOf(CapsuleKind.Idle, CapsuleKind.Running, CapsuleKind.Done, CapsuleKind.Notice, CapsuleKind.KeptPage)
+            .forEach { assertTrue(it.name, CapsuleLauncher.keepsLaunch(it)) }
     }
 
     @Test fun savedFillCannotSendUntilEveryBlankIsFilled() {

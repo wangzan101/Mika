@@ -170,6 +170,8 @@ internal fun CapsuleController.hide(clearLastLook: Boolean = false) {
     panelWindow = null
     arcWindow?.close()
     arcWindow = null
+    launchJob?.cancel()
+    launchJob = null
     arcOpen = false
     arcClosing = false
     arcFoot = null
@@ -184,6 +186,7 @@ internal fun CapsuleController.resetCard() {
     expanded = false
     closing = false
     cardOut = false
+    launching = false
     syncWindowVisibility()
     follow = null
     pinned = null
@@ -200,7 +203,7 @@ internal fun CapsuleController.resetCard() {
 
 /** 几个窗口交替时显式显隐;空内容只负责排版,不承担把系统窗口旧帧撤下屏幕的职责。扇形窗口在扇形开着、收起动效放完前显示。 */
 internal fun CapsuleController.syncWindowVisibility() {
-    val visible = capsuleWindowVisibility(expanded, cardOut, closing, arcOpen, arcClosing)
+    val visible = capsuleWindowVisibility(expanded, cardOut, closing, arcOpen, arcClosing, launching)
     window?.setVisible(visible.capsule)
     cardWindow?.setVisible(visible.card)
     arcWindow?.setVisible(arcOpen)

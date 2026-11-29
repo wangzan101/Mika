@@ -14,18 +14,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.wangzan101.mika.capsule.CapsuleController.Companion.IME_SHRINK_JUMP_DP
 
 // 胶囊:空闲对话的加载、翻历史与定时淡出
 /** 点开空闲图标:先读用户此刻在哪个对话([loadIdle]),再展开(来回由 [updateThread] 读)。 */
-internal fun CapsuleController.openIdle() {
+internal fun CapsuleController.openIdle(): Job =
     scope.launch {
         idle = loadIdle()
         open()
         refresh()
     }
-}
 
 /**
  * 空闲卡片接着的那段对话:用户在 App 里所在的那个,没有记录时接着最近那个(见 [CapsuleIdle]);一个都没有时开新对话。

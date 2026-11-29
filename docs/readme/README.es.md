@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4dc4add5f2b9 -->
+<!-- translated-from: README.md @ 8a42daf89d3c -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -96,7 +96,7 @@ Después, prueba a decirle: «Pon alarmas mañana a las 9:40 y a las 10:00» o �
 |---|---|
 | **Manejar apps** | Lee listas largas e historiales de chat, toca y escribe, comparte texto con las apps; los inicios de sesión, códigos de verificación y pagos te los deja a ti |
 | **Navegar por la web** | Un navegador integrado de tipo escritorio que mantiene tus sesiones, lee páginas, descarga y sube archivos; marca su propio ritmo al pasar páginas y, si algo lo bloquea, te lo pasa |
-| **Lo que tienes en pantalla** | Toca dos veces la cápsula flotante para enviarle la pantalla que estás viendo: «¿qué le respondo?», «apúntame esto» |
+| **Lo que tienes en pantalla** | Toca la cápsula flotante y, en el abanico que se abre, toca «Preguntar sobre esta pantalla» para enviarle la pantalla que estás viendo: «¿qué le respondo?», «apúntame esto» |
 | **Horarios y condiciones** | «Recuérdamelo mañana a las 9», «haz esto todos los viernes»; se ejecuta a su hora en la conversación original |
 | **Interrúmpelo o páralo cuando quieras** | Sigue hablándole mientras trabaja para añadir o corregir cosas (mantén pulsado un mensaje que aún no haya recogido para retirarlo o editarlo); al parar te dice hasta dónde llegó, y con «sigue» retoma desde ahí |
 | **Mantén pulsado para hablar** | Mantén pulsado el cuadro de texto para dictar y corrige antes de enviar; mantén pulsada la cápsula flotante para hablar y suelta para enviarlo directamente. Usa el reconocimiento de voz del teléfono o, si no tiene, un modelo de voz de tu proveedor |

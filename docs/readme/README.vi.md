@@ -97,7 +97,7 @@ Sau đó thử nói: "Đặt báo thức lúc 9:40 và 10:00 sáng mai" hoặc "
 |---|---|
 | **Điều khiển ứng dụng** | Đọc danh sách dài và lịch sử trò chuyện, chạm và gõ, chia sẻ văn bản vào các ứng dụng; phần đăng nhập, mã xác minh và thanh toán nó để lại cho bạn |
 | **Duyệt web** | Một trình duyệt tích hợp đẳng cấp máy tính để bàn, giữ bạn luôn đăng nhập, đọc trang, tải xuống và tải lên; tự điều chỉnh nhịp khi lật trang và chuyển các trang bị chặn lại cho bạn |
-| **Màn hình bạn đang xem** | Chạm hai lần vào viên nang nổi để gửi màn hình bạn đang nhìn: "nên trả lời thế nào?", "ghi lại cái này giúp tôi" |
+| **Màn hình bạn đang xem** | Chạm vào viên nang nổi, rồi chọn **Hỏi về màn hình này** trong hình quạt vừa mở để gửi màn hình bạn đang nhìn: "nên trả lời thế nào?", "ghi lại cái này giúp tôi" |
 | **Lịch hẹn và điều kiện** | "Nhắc tôi lúc 9 giờ ngày mai", "làm việc này mỗi thứ Sáu"; chạy đúng giờ trong cuộc trò chuyện gốc |
 | **Can thiệp hoặc dừng bất cứ lúc nào** | Tiếp tục nói trong khi một tác vụ đang chạy để bổ sung hoặc sửa chữa (nhấn giữ để rút lại hoặc sửa một tin nhắn Mika chưa xử lý); sau khi dừng, nó báo đã làm đến đâu, và "tiếp tục" sẽ làm tiếp từ đó |
 | **Nhấn giữ để nói** | Nhấn giữ ô nhập trò chuyện để nói và sửa chữ trước khi gửi; nhấn giữ viên nang nổi để nói và thả ra là gửi. Dùng nhận dạng giọng nói tích hợp của điện thoại, hoặc mô hình giọng nói của một nhà cung cấp nếu điện thoại không có |

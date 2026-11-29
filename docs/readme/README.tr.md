@@ -95,7 +95,7 @@ Sonra şunu söylemeyi dene: "Yarın sabah 9:40 ve 10:00 için alarm kur" ya da 
 |---|---|
 | **Uygulamaları kullanır** | Uzun listeleri ve sohbet geçmişlerini okur, dokunur ve yazar, uygulamalara metin paylaşır; girişleri, doğrulama kodlarını ve ödemeleri sana bırakır |
 | **Web'de gezinir** | Oturumunu açık tutan, masaüstü sınıfı yerleşik bir tarayıcı: sayfaları okur, indirir ve yükler; temposunu ayarlar, engelleme sayfalarını sana bırakır |
-| **O anki ekranın** | Baktığın ekranı göndermek için yüzen kapsüle iki kez dokun: "nasıl cevap vereyim?", "bunu not al" |
+| **O anki ekranın** | Baktığın ekranı göndermek için yüzen kapsüle dokun, açılan yelpazede **Bu ekran hakkında sor**'a bas: "nasıl cevap vereyim?", "bunu not al" |
 | **Zamanlama ve koşullar** | "Yarın 9'da hatırlat", "bunu her cuma yap"; zamanı gelince aynı sohbette çalışır |
 | **İstediğin an araya gir ya da durdur** | Görev sürerken konuşmaya devam ederek ekleme ya da düzeltme yap (Mika'nın henüz almadığı bir mesajı geri çekmek veya düzenlemek için uzun bas); durdurduktan sonra nerede kaldığını bildirir, "devam et" dersen oradan sürdürür |
 | **Basılı tutup konuş** | Konuşmak için sohbet giriş alanını basılı tut ve göndermeden önce metni düzenle; yüzen kapsüle uzun basıp konuş, bırakınca gönderilir. Telefonun yerleşik konuşma tanımasını kullanır, telefonda yoksa sağlayıcının konuşma modelini |

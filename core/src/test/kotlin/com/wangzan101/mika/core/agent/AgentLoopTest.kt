@@ -103,7 +103,7 @@ class AgentLoopTest {
             sink = object : RunSink { override fun event(e: RunEvent) { events += e } }).run("看看装了什么")
         val opening = events.filterIsInstance<RunEvent.State>().filter { it.name == AgentLoop.OPENING_STATE }
         assertEquals(1, opening.size)
-        assertEquals(listOf("opening", "tools", "apps", "knowledge", "stages", "context", "replay", "ask"),
+        assertEquals(listOf("opening", "tools", "apps", "knowledge", "stages", "candidates", "context", "replay", "ask"),
             opening.single().detail.split(",").map { it.substringBefore("=") })
     }
 

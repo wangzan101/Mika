@@ -4,6 +4,7 @@ import com.wangzan101.mika.core.screen.observation.Place
 import com.wangzan101.mika.core.screen.observation.PlaceKind
 import com.wangzan101.mika.core.prompt.Feedback
 import com.wangzan101.mika.core.model.Author
+import com.wangzan101.mika.core.learn.knowledge.AppCandidates
 import com.wangzan101.mika.core.learn.knowledge.ChannelAdvisor
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeEntry
 import com.wangzan101.mika.core.learn.memory.MemoryContext
@@ -24,6 +25,7 @@ import com.wangzan101.mika.core.general.HISTORY_READ
 import com.wangzan101.mika.core.general.VIEW_USER_SCREEN
 import com.wangzan101.mika.core.agent.AgentLoop.LoopHistory
 import com.wangzan101.mika.core.agent.AgentLoop.LoopOpening
+import com.wangzan101.mika.core.agent.AgentLoop.Companion.APP_CANDIDATES_STATE
 import com.wangzan101.mika.core.agent.AgentLoop.Companion.STEER_MARKER
 
 // Agent 循环:开场与历史准备、知识注入、运行状态与插话拼接
@@ -75,6 +77,13 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     openingMark("knowledge")
     stages?.prepare(latestWords, installed, matched)
     openingMark("stages")
+    // 话里可能指的已装 App:知识条目已给过包名的不重复给
+    val candidates = AppCandidates.resolve(opening.task, installed, appKinds,
+        covered = matched.flatMap { it.packages }.toSet(),
+        otherNames = matched.flatMap { listOf(it.display, it.name) + it.aliases }).also { c ->
+        if (c.isNotEmpty()) emit(RunEvent.State(now(), APP_CANDIDATES_STATE, c.joinToString(",") { it.pkg }))
+    }
+    openingMark("candidates")
     val index = if (skills != null && recommendSkills) GuideRecommender.index(skills, opening.task) else null
     val start = ctx.start(
         opening.task, priorTurns = opening.context?.let { (it.parts.single() as Part.Text).text }?.let { prior ->
@@ -84,7 +93,7 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
         memory = listOfNotNull(ProfileContext.render(profileSnapshot), opening.memoryMessage).takeIf { it.isNotEmpty() }?.joinToString("\n\n"),
         observed = observed,
         deskNote = deskNote,
-        channel = if (knowledge != null) channelLine(matched) else null,
+        channel = listOfNotNull(if (knowledge != null) channelLine(matched) else null, AppCandidates.line(candidates)).joinToString("\n").ifEmpty { null },
         knowledge = matched, knowledgeNote = toolsNote(tools.scriptsOffered()), withLinks = flags.deepLinks,
         skillsIndex = index,
         taskImages = opening.screen?.images.orEmpty(), screens = opening.screen?.details.orEmpty(),

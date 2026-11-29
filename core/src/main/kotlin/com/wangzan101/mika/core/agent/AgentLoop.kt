@@ -23,6 +23,7 @@ import com.wangzan101.mika.core.device.access.AppAccessDenied
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.safety.gate.ConfirmationGate
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+import com.wangzan101.mika.core.learn.knowledge.AppKindLookup
 import com.wangzan101.mika.core.learn.knowledge.ChannelFacts
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeStore
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
@@ -127,6 +128,8 @@ class AgentLoop(
     sink: RunSink = RunSink.NONE,
     /** 已安装 App(包名, 显示名),只用于按任务文字挑参考资料;取不到时按空列表处理。 */
     internal val installedApps: suspend () -> List<Pair<String, String>> = { emptyList() },
+    /** 问系统这台手机上负责某一类(计算器、日历……)的是哪个 App,开局给 App 候选用(见 [AppCandidates]);为 null 时只按显示名找。 */
+    internal val appKinds: AppKindLookup? = null,
     /** 最终回答交出前、按风险才请的独立核查(见 [AnswerReview]);为 null 时只做字面核对(产品路径必须给)。 */
     internal val verifier: Verifier? = null,
     /** 付款的确认关卡；自主执行路径传 null，也不向模型提供 request_confirmation。 */
@@ -843,6 +846,8 @@ class AgentLoop(
         const val DEFAULT_MAX_STEPS = 60
         /** 开局各段耗时(毫秒)的运行事件名,见 [reportOpening]。 */
         const val OPENING_STATE = "opening_ms"
+        /** 开局给了模型的 App 候选(包名,逗号分隔),见 [AppCandidates]。 */
+        const val APP_CANDIDATES_STATE = "app_candidates"
         /** 正常任务没有固定步数截止；显式步数预算只用于评测和指定上限的子任务。 */
         const val UNLIMITED_STEPS = Int.MAX_VALUE
         /** 核查期间界面上这一步的说明。 */

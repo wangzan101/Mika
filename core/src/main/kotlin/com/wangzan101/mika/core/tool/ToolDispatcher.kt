@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.learn.knowledge.Link
+import com.wangzan101.mika.core.learn.knowledge.KnowledgeEntry
 import com.wangzan101.mika.core.screen.observation.CORE_SOURCE
 import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.Observation
@@ -481,11 +482,17 @@ class ToolDispatcher internal constructor(
 
     /** 打开链接的工具此刻会不会放行这组参数(只看链接规则与参考资料,不执行)。 */
     fun linkAllowed(action: String?, uri: String?, pkg: String?): Boolean =
-        LinkPolicy.check(action, uri, pkg) == null && (action != null || (uri to pkg) in ctx.allowedLinks)
+        LinkPolicy.check(action, uri, pkg) == null && (action != null || ctx.linkListed(uri, pkg))
 
     /** 循环把带链接的参考资料交给模型时登记这些链接。 */
     fun allowLinks(links: List<Link>) {
         links.forEach { ctx.allowedLinks += it.uri to it.packageName }
+    }
+
+    /** 同上,一整份参考资料:逐字列出的链接,加上这个 App 自家站点上的网页链接(由它的包打开)。 */
+    fun allowLinks(e: KnowledgeEntry) {
+        allowLinks(e.links)
+        e.packages.forEach { p -> e.webDomains.forEach { d -> ctx.linkSites += p to d } }
     }
 
     /** 本次任务里 memory_save / memory_edit 写下的(结果卡片显示变更并可撤销)。 */

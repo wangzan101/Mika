@@ -28,6 +28,15 @@ class BundledKnowledgeTest {
         assertEquals(r.entries, catalog.rows)
     }
 
+    @Test fun appsCarryTheirSitesDomainsForWebLinks() {
+        val yt = bundled.single { it.name == "youtube" }
+        assertEquals(listOf("youtube.com", "youtu.be"), yt.webDomains)
+        // 站点条目自己不带(网页链接只交给 App 打开)
+        assertTrue(bundled.filter { it.surface == Surface.Web }.all { it.webDomains.isEmpty() })
+        // 每个关联了站点的 App 都拿到了域名
+        bundled.filter { it.surface == Surface.Android && it.related.isNotEmpty() }.forEach { assertTrue(it.name, it.webDomains.isNotEmpty()) }
+    }
+
     @Test fun sitePaceFollowsTheSiteKnowledge() {
         assertEquals("careful", catalog.sitePace("www.zhipin.com"))
         assertEquals(null, catalog.sitePace("example.com"))

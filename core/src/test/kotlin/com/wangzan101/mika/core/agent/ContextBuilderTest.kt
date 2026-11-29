@@ -126,6 +126,16 @@ class ContextBuilderTest {
         assertFalse("someapp://" in off)
     }
 
+    @Test fun webLinksLineNamesTheAppsOwnSiteOnlyWhenAsked() {
+        val e = app("yt", pkg = "com.yt").copy(webDomains = listOf("yt.com", "y.tu"))
+        val on = ContextBuilder.bodyOf(ContextBuilder().knowledge(e, "", withLinks = true)!!)!!
+        assertTrue(on, "an https link on yt.com, y.tu" in on && "package com.yt" in on && "link_unresolved" in on)
+        val off = ContextBuilder.bodyOf(ContextBuilder().knowledge(e, "", withLinks = false)!!)!!
+        assertFalse("Web links:" in off)
+        // 没有关联站点的 App 不写这一行
+        assertFalse("Web links:" in ContextBuilder.bodyOf(ContextBuilder().knowledge(app("b"), "", withLinks = true)!!)!!)
+    }
+
     @Test fun runtimeStateFormats() {
         val b = ContextBuilder(zone = utc)
         val t0 = 1_793_000_000_000L // 2026-10-26 07:33 UTC,周一

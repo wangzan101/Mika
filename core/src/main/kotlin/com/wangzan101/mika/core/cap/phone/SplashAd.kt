@@ -93,8 +93,11 @@ object SplashAdSkipper {
     const val MAX_MS = 5_000L
     /** 看到正常页面之后再看这么久。 */
     const val LINGER_MS = 600L
-    /** 数整页控件最多等这么久。 */
-    const val COUNT_BUDGET_MS = 500L
+    /**
+     * 数整页控件最多等这么久,数不完就当页面大(正常页)。数的时候不查「跳过」:放到旁边数会和查找抢 App 的主线程,
+     * 查找一次从几十毫秒拖到一秒多(真机试过),所以宁可在这里短暂停一下。
+     */
+    const val COUNT_BUDGET_MS = 250L
     /** 每隔几轮查一次全部的字和控件 id,其余几轮只查最常见的。 */
     const val THOROUGH_EVERY = 3
     /** 点完等界面有反应最多这么久;同一处还在就改用手势再点一次。 */

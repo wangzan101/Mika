@@ -55,6 +55,7 @@ fun DuringWorkScreen(
     pocketGuard: Boolean = false, onPocketGuard: (Boolean) -> Unit = {},
     pocketCompletionLock: Boolean = false, onPocketCompletionLock: (Boolean) -> Unit = {},
     autonomous: Boolean = false, onAutonomous: (Boolean) -> Unit = {},
+    animationsOff: Boolean = true, onAnimationsOff: (Boolean) -> Unit = {},
     operatingPace: OperatingPace = OperatingPace.DEFAULT, onOperatingPace: (OperatingPace) -> Unit = {},
     onOpenAppPace: () -> Unit = {},
     selfConfig: Boolean = false, onSelfConfig: (Boolean) -> Unit = {},
@@ -119,6 +120,14 @@ fun DuringWorkScreen(
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.MUTE_TARGET),
             ) {
                 MikaSwitch(muteTarget, onMuteTarget, Modifier.testTag("work-mute-target"))
+            }
+            ListRow(
+                MikaIcons.Spark, stringResource(R.string.settings_animations_off),
+                note = stringResource(R.string.settings_animations_off_summary),
+                onClick = { onAnimationsOff(!animationsOff) },
+                modifier = Modifier.focusHighlightTarget(SettingsFocusKey.ANIMATIONS_OFF),
+            ) {
+                MikaSwitch(animationsOff, onAnimationsOff, Modifier.testTag("work-animations-off"))
             }
             ListRow(
                 MikaIcons.Clock, stringResource(R.string.settings_step_limit),

@@ -146,6 +146,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     val a11y = AccessibilityRepair.awaitService(ScreenAccessibility.instance, phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS)
         ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
+    if (FeatureFlags.get(service).animationsOffInTasks()) recovery.holdAnimations(shell)
     // 只有用过手机的任务才跟着 shell 的死活:shell 没了,虚拟屏和上面的 App 一起没了
     shellDeath = IBinder.DeathRecipient {
         shellDied = true

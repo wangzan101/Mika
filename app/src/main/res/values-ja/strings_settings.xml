@@ -48,6 +48,8 @@
     <string name="settings_live_task_updates_detail">実行中のタスクをステータスバーに表示するか選べます</string>
     <string name="settings_keep_on">画面をオンのままにする</string>
     <string name="settings_mute">使用中のアプリをミュート</string>
+    <string name="settings_animations_off">作業中はシステムのアニメーションをオフにする</string>
+    <string name="settings_animations_off_summary">画面切り替えでアニメーションを待たずに済みます。タスク終了後に元の設定へ戻します</string>
     <string name="settings_pace">操作のペース</string>
     <string name="settings_pace_fast">速い(デフォルト)</string>
     <string name="settings_pace_fast_detail">ステップの間に間を置かず、テキストは一度に入力します</string>

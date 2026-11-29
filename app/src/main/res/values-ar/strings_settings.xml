@@ -58,6 +58,8 @@
     <string name="settings_live_task_updates_detail">اختر ما إذا كنت تريد عرض المهام الجارية في شريط الحالة</string>
     <string name="settings_keep_on">إبقاء الشاشة قيد التشغيل</string>
     <string name="settings_mute">كتم التطبيق المستخدم</string>
+    <string name="settings_animations_off">إيقاف الرسوم المتحركة أثناء العمل</string>
+    <string name="settings_animations_off_summary">تتبدّل الشاشات دون انتظار الرسوم المتحركة للنظام، وتُستعاد إعداداتك عند انتهاء المهام</string>
     <string name="settings_pace">سرعة التشغيل</string>
     <string name="settings_pace_fast">سريع (افتراضي)</string>
     <string name="settings_pace_fast_detail">دون توقف بين الخطوات؛ يُملأ النص دفعة واحدة</string>

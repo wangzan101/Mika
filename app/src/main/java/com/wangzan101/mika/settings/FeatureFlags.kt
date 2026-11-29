@@ -169,6 +169,13 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(MUTE_TARGET, on).commit()
     }
 
+    /** 干活时关掉系统动画、结束后还原(见 [com.wangzan101.mika.task.AnimationHold]);默认开,用户可以关。 */
+    fun animationsOffInTasks(): Boolean = prefs.getBoolean(ANIMATIONS_OFF, true)
+
+    fun setAnimationsOffInTasks(on: Boolean) {
+        prefs.edit().putBoolean(ANIMATIONS_OFF, on).commit()
+    }
+
     /** 在 App 里操作的节奏:快(默认)、标准、像人(见 [OperatingPace])。 */
     fun operatingPace(): OperatingPace = OperatingPace.parse(prefs.getString(OPERATING_PACE, null)) ?: OperatingPace.DEFAULT
 
@@ -510,6 +517,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val EXCLUDE_FROM_RECENTS = "exclude_from_recents"
         private const val SHOW_TASK_COST = "show_task_cost"
         private const val MUTE_TARGET = "mute_target"
+        private const val ANIMATIONS_OFF = "animations_off_in_tasks"
         private const val OPERATING_PACE = "operating_pace"
         private const val APP_PACE_OVERRIDES = "app_pace_overrides"
         private const val AUTO_ARCHIVE_DAYS = "auto_archive_days"

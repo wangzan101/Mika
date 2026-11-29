@@ -48,6 +48,8 @@
     <string name="settings_live_task_updates_detail">在系统设置中选择是否在状态栏显示进行中的任务</string>
     <string name="settings_keep_on">屏幕保持常亮</string>
     <string name="settings_mute">被操作的 App 静音</string>
+    <string name="settings_animations_off">干活时关掉系统动画</string>
+    <string name="settings_animations_off_summary">切换页面不用等动画播完，快一些；任务结束后还原你原来的设置</string>
     <string name="settings_pace">操作节奏</string>
     <string name="settings_pace_fast">快（默认）</string>
     <string name="settings_pace_fast_detail">步与步之间不停，文字一次填好</string>

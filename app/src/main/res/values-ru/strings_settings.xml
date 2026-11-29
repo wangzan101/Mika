@@ -54,6 +54,8 @@
     <string name="settings_live_task_updates_detail">Выберите, показывать ли текущие задачи в строке состояния</string>
     <string name="settings_keep_on">Не выключать экран</string>
     <string name="settings_mute">Отключать звук используемого приложения</string>
+    <string name="settings_animations_off">Отключать анимации во время работы</string>
+    <string name="settings_animations_off_summary">Экраны переключаются без ожидания системных анимаций; ваши настройки восстанавливаются после задачи</string>
     <string name="settings_pace">Темп работы</string>
     <string name="settings_pace_fast">Быстрый (по умолчанию)</string>
     <string name="settings_pace_fast_detail">Без пауз между шагами; текст вводится сразу</string>

@@ -48,6 +48,8 @@
     <string name="settings_live_task_updates_detail">Chọn có hiện các tác vụ đang chạy của bạn trên thanh trạng thái hay không</string>
     <string name="settings_keep_on">Giữ màn hình bật</string>
     <string name="settings_mute">Tắt tiếng ứng dụng đang dùng</string>
+    <string name="settings_animations_off">Tắt hiệu ứng hệ thống khi làm việc</string>
+    <string name="settings_animations_off_summary">Chuyển màn hình không phải chờ hiệu ứng; cài đặt của bạn được khôi phục khi xong việc</string>
     <string name="settings_pace">Nhịp độ thao tác</string>
     <string name="settings_pace_fast">Nhanh (mặc định)</string>
     <string name="settings_pace_fast_detail">Không tạm dừng giữa các bước; văn bản được điền cùng lúc</string>

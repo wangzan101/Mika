@@ -52,6 +52,8 @@
     <string name="settings_live_task_updates_detail">Escolha se as tarefas em andamento aparecem na barra de status</string>
     <string name="settings_keep_on">Manter a tela ligada</string>
     <string name="settings_mute">Silenciar o app em uso</string>
+    <string name="settings_animations_off">Desativar animações durante o trabalho</string>
+    <string name="settings_animations_off_summary">As telas mudam sem esperar as animações do sistema; suas configurações voltam ao terminar</string>
     <string name="settings_pace">Ritmo de operação</string>
     <string name="settings_pace_fast">Rápido (recomendado)</string>
     <string name="settings_pace_fast_detail">Sem pausas entre os passos; o texto é preenchido de uma vez</string>

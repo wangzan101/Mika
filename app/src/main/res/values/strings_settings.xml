@@ -63,6 +63,8 @@
     <string name="settings_live_task_updates_detail">Choose whether to show your running tasks in the status bar</string>
     <string name="settings_keep_on">Keep screen on</string>
     <string name="settings_mute">Mute the app being used</string>
+    <string name="settings_animations_off">Turn off animations while working</string>
+    <string name="settings_animations_off_summary">Pages switch without waiting for system animations; your settings are restored when tasks end</string>
     <string name="settings_pace">Operating pace</string>
     <string name="settings_pace_fast">Fast (default)</string>
     <string name="settings_pace_fast_detail">No pauses between steps; text is filled in at once</string>

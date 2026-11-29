@@ -61,6 +61,8 @@
     <string name="settings_live_task_updates_detail">انتخاب کنید که کارهای در حال اجرا در نوار وضعیت نمایش داده شوند یا نه</string>
     <string name="settings_keep_on">روشن نگه داشتن صفحه</string>
     <string name="settings_mute">بی‌صدا کردن برنامهٔ در حال استفاده</string>
+    <string name="settings_animations_off">خاموش کردن پویانمایی‌ها هنگام کار</string>
+    <string name="settings_animations_off_summary">صفحه‌ها بدون انتظار برای پویانمایی سیستم عوض می‌شوند؛ تنظیمات شما پس از پایان کار برمی‌گردد</string>
     <string name="settings_pace">سرعت انجام کار</string>
     <string name="settings_pace_fast">سریع (پیش‌فرض)</string>
     <string name="settings_pace_fast_detail">بدون مکث بین مراحل؛ متن یک‌جا وارد می‌شود</string>

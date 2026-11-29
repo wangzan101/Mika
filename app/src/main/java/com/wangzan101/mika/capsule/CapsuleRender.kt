@@ -216,6 +216,9 @@ internal fun CapsuleController.syncWindowVisibility() {
  */
 internal fun CapsuleController.syncPanelWindow() {
     val w = panelWindow ?: return
+    // 扇形「说话」没有手指按着,面板上的「取消」要点得到:这时面板接触摸(压暗的那层也接住,不传给下面的 App);
+    // 长按说话时手指那一串在一颗上,面板仍不接
+    w.setTouchable(talkCancellable())
     if (talk.active) {
         w.setFullScreen(true)
         w.setVisible(true)

@@ -80,7 +80,10 @@ internal fun CapsuleController.VoicePanelOverlay() {
     val top = placedY + room()
     val bottom = placedY + (window?.height ?: 0) - room()
     MikaTheme(reduceMotion = animationsOff(context)) {
-        CapsuleVoicePanel(talk, top, bottom.coerceAtLeast(top), a?.insetTop ?: 0, a?.insetBottom ?: 0, tapSends = talkInto != null)
+        CapsuleVoicePanel(
+            talk, top, bottom.coerceAtLeast(top), a?.insetTop ?: 0, a?.insetBottom ?: 0, tapSends = talkInto != null,
+            onCancel = if (talkInto != null) ::cancelTalk else null,
+        )
     }
 }
 

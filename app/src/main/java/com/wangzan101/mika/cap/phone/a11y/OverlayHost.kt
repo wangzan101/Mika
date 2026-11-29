@@ -125,6 +125,9 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
         forEachGestureWindow(windows.toList()) { it.isolateInjectedGestures(isolate) }
     }
 
+    /** 正在注入手势:这时所有窗口都临时不接触摸(见 [OverlayWindow.isolateInjectedGestures])。 */
+    internal val gesturesIsolated: Boolean get() = injectedGestures.isolated
+
     /**
      * 加一个包住内容大小的浮层窗口。平时不抢焦点、点不到的地方照常交给下面的 App;
      * [onOutside] 给了时,在窗口外面按下会通知它(收起卡片用)。[touchable] 为 false 时窗口只画、不接触摸(按在上面等于按在下面的 App 上)。
@@ -260,7 +263,7 @@ class OverlayWindow internal constructor(
     private val frame: OverlayFrame,
     private val params: WindowManager.LayoutParams,
     private val owners: OverlayOwners,
-    private val touchable: Boolean,
+    private var touchable: Boolean,
 ) {
     var isOpen = true
         private set
@@ -318,7 +321,17 @@ class OverlayWindow internal constructor(
         if (isOpen) frame.onTouch = onTouch
     }
 
-    /** 注入手势期间临时不接触摸;结束时按这个窗口创建时的 [touchable] 恢复。 */
+    /**
+     * 接不接触摸:不接时只画,按在上面等于按在下面的 App 上(创建时的 [OverlayHost.open] 的 touchable)。
+     * 正在注入手势时先记下,注入完按这个恢复。
+     */
+    fun setTouchable(touchable: Boolean) {
+        if (!isOpen || this.touchable == touchable) return
+        this.touchable = touchable
+        isolateInjectedGestures(host.gesturesIsolated)
+    }
+
+    /** 注入手势期间临时不接触摸;结束时按这个窗口此刻的 [touchable] 恢复。 */
     internal fun isolateInjectedGestures(isolate: Boolean) {
         if (!isOpen) return
         val flags = if (touchable && !isolate) params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()

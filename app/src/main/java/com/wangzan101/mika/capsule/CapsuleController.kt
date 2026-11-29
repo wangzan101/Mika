@@ -273,7 +273,7 @@ class CapsuleController(
         // 设置里换了、排了固定四格:扇形开着时按新的四格重拼(正在收起时不动,让它缩完)
         scope.launch { flags.capsuleSlotsChanges().collect { if (arcOpen && !arcClosing) layoutArc() } }
         // 说话面板出来时铺满整屏(压暗背后),收起时显式收掉(见 [syncPanelWindow])
-        scope.launch { snapshotFlow { talk.active }.collect { syncPanelWindow() } }
+        scope.launch { snapshotFlow { talk.active to talkCancellable() }.collect { syncPanelWindow() } }
         // 排队条:卡片按自己的对话显示还有几件
         scope.launch { (context.applicationContext as MikaApp).followUpQueue.changes.collect { followUps = it } }
         // 停止后的交代写好(或写不成)时那一轮已改进对话:重读记下的轮次

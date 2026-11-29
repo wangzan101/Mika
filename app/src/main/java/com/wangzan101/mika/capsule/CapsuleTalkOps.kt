@@ -21,6 +21,18 @@ import com.wangzan101.mika.capsule.CapsuleController.Companion.NOTE_LONG_MS
 internal fun CapsuleController.canTalk(): Boolean = panelWindow != null && !isBar() && !edgeHidden &&
     (context.applicationContext as MikaApp).speech.choice.value != SpeechChoice.Off
 
+/** 扇形「说话」在听:没有手指按着,面板上有能点的「取消」([cancelTalk])。 */
+internal fun CapsuleController.talkCancellable(): Boolean = talk.active && !talk.byTouch && !talk.released && talkInto != null
+
+/** 扇形「说话」面板上点了「取消」:这一段丢掉,不发,也不展开卡片(和长按说话拖到取消松开一样)。 */
+internal fun CapsuleController.cancelTalk() {
+    if (!talkCancellable()) return
+    talk.finish(CapsuleVoice.Drop.Cancel)
+    talkIdle?.cancel()
+    talkIdle = null
+    talkInto = null
+}
+
 /** 读屏的「说话」:没在说就开始(没有手指,只能发出),在说就发出。 */
 internal fun CapsuleController.toggleTalk() {
     if (talk.active && !talk.byTouch && !talk.released) talk.finish(CapsuleVoice.Drop.Send)

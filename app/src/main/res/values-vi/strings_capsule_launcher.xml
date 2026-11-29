@@ -10,6 +10,8 @@
     <string name="capsule_arc_open_mika">Mở Mika</string>
     <string name="capsule_arc_progress">Xem tiến độ · %1$s</string>
     <string name="capsule_arc_result">Xem kết quả · %1$s · %2$s</string>
+    <string name="capsule_arc_progress_untitled">Xem tiến độ</string>
+    <string name="capsule_arc_result_untitled">Xem kết quả · %1$s</string>
     <string name="capsule_arc_kept_page">Xem trang chạy nền</string>
     <plurals name="capsule_arc_notices">
         <item quantity="other">Xem nhắc nhở · %1$d</item>

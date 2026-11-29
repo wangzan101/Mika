@@ -48,6 +48,13 @@ class CapsuleLauncherTest {
             .forEach { assertTrue(it.name, CapsuleLauncher.opensArc(it)) }
     }
 
+    @Test fun urgentClosesTheArc() {
+        // 扇形开着时变成急事:收起;不是急事、或扇形本来就没开:不动
+        assertTrue(CapsuleLauncher.closesOnChange(true, CapsuleKind.NeedConfirm))
+        assertFalse(CapsuleLauncher.closesOnChange(true, CapsuleKind.Running))
+        assertFalse(CapsuleLauncher.closesOnChange(false, CapsuleKind.NeedConfirm))
+    }
+
     @Test fun idleHasNoStatusItem() {
         val items = CapsuleLauncher.items(idle, null, CapsuleLauncher.DEFAULT, emptyList(), canTalk = true)
         assertEquals(5, items.size)
@@ -99,6 +106,17 @@ class CapsuleLauncherTest {
         assertEquals("看结果 · 订周六的票 · 办好了", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Done, "订周六的票")))
         assertEquals("看后台网页", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.KeptPage, null)))
         assertEquals("看提醒 · 3 条", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Notice, null, 3)))
+        assertEquals("看结果 · 订周六的票 · 没办成", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Failed, "订周六的票")))
+        assertEquals("看结果 · 订周六的票 · 已停止", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Cancelled, "订周六的票")))
+        assertEquals("看进度 · 订周六的票", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Held, "订周六的票")))
+    }
+
+    @Test fun statusLabelWithoutTitleDropsTheTitle() {
+        // 拿不到任务名(或只有空白)时不留一个空着的「 · 」
+        assertEquals("看进度", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Running, null)))
+        assertEquals("看进度", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Held, "  ")))
+        assertEquals("看结果 · 办好了", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Done, null)))
+        assertEquals("看结果 · 没办成", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Failed, "")))
     }
 
     @Test fun targetIsFreshWhileATaskIsActive() {

@@ -10,6 +10,8 @@
     <string name="capsule_arc_open_mika">Buka Mika</string>
     <string name="capsule_arc_progress">Lihat progres · %1$s</string>
     <string name="capsule_arc_result">Lihat hasil · %1$s · %2$s</string>
+    <string name="capsule_arc_progress_untitled">Lihat progres</string>
+    <string name="capsule_arc_result_untitled">Lihat hasil · %1$s</string>
     <string name="capsule_arc_kept_page">Lihat halaman latar belakang</string>
     <plurals name="capsule_arc_notices">
         <item quantity="other">Lihat pengingat · %1$d</item>

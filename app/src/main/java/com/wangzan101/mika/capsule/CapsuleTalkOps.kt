@@ -28,14 +28,13 @@ internal fun CapsuleController.toggleTalk() {
 }
 
 /**
- * 开始说:先等着的单击、双击不算了。说给谁按单击会展开的那张卡片(空闲图标上先去读最近那段对话,读到后面板顶上那句跟着换)。
+ * 开始说。说给谁按 [expand] 会展开的那张卡片(空闲图标上先去读最近那段对话,读到后面板顶上那句跟着换)。
  * 没有录音权限(胶囊弹不了权限框)、语音输入用不了时不录,胶囊上说一句,点一下打开 Mika。
  */
 internal fun CapsuleController.beginTalk(byTouch: Boolean) {
     val v = view ?: return
     // 松开后还在转时可以重新按:上一段由 talk.begin 丢掉
     if (capturing || (talk.active && !talk.released) || !canTalk()) return
-    resetTaps()
     wake()
     clearNote()
     val loading = if (v.kind == CapsuleKind.Idle || v.kind == CapsuleKind.Notice) scope.async { loadIdle() } else null
@@ -87,7 +86,7 @@ internal fun CapsuleController.spoken(drop: CapsuleVoice.Drop, state: HoldToTalk
 }
 
 /**
- * 松开直接发出:发给单击会展开的那张卡片里的对话(和双击发屏幕同一套),胶囊上闪「已插话 / 已回答 / 已发出:…」。
+ * 松开直接发出:发给 [expand] 会展开的那张卡片里的对话(和发送屏幕同一套),胶囊上闪「已插话 / 已回答 / 已发出:…」。
  * 那张卡片没有输入框(要你接管、同意)时不发,展开卡片,字先放进输入框。
  */
 internal fun CapsuleController.sendSpoken(text: String) {
@@ -113,7 +112,6 @@ internal fun CapsuleController.editSpoken(text: String) {
 }
 
 internal fun CapsuleController.showNote(text: String, kind: CapsuleKind, opensMika: Boolean, ms: Long) {
-    resetTaps()
     note = CapsuleNote(text, kind, opensMika, ++noteCount)
     wake()
     noteJob?.cancel()

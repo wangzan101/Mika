@@ -81,4 +81,24 @@ class ArcLayoutTest {
             }
         }
     }
+
+    @Test fun frameMeasuresFromTheOuterEdge() {
+        // 扇形窗口外侧那条边离最外的按钮一个半径加阴影边;停右边按离屏幕右边摆,标签最多伸到 [inner]
+        val pad = 24
+        val spots = right(5)
+        val f = ArcFrame.of(spots, DockSide.Right, 1000, 1200, screenWidth = 1080, inner = 36, half = half, pad = pad)!!
+        val outer = spots.maxOf { it.x } + half + pad
+        val top = spots.minOf { it.y } - half - pad
+        assertEquals(android.view.Gravity.TOP or android.view.Gravity.RIGHT, f.placement.gravity)
+        assertEquals(1080 - outer, f.placement.x)
+        assertEquals(top, f.placement.y)
+        assertEquals(spots.map { ArcSpot(outer - it.x, it.y - top) }, f.spots)
+        assertEquals(ArcSpot(outer - 1000, 1200 - top), f.from)
+        assertEquals(outer - 36, f.reach)
+        // 停左边镜像:按离左边摆
+        val left = ArcLayout.spots(5, DockSide.Left, 80, 1200, this.top, bottom, density)
+        val g = ArcFrame.of(left, DockSide.Left, 80, 1200, screenWidth = 1080, inner = 1044, half = half, pad = pad)!!
+        assertEquals(f.spots, g.spots)
+        assertEquals(left.minOf { it.x } - half - pad, g.placement.x)
+    }
 }

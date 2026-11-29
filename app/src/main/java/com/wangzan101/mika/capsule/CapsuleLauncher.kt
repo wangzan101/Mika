@@ -1,5 +1,6 @@
 package com.wangzan101.mika.capsule
 
+import androidx.annotation.StringRes
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
@@ -72,18 +73,27 @@ object CapsuleLauncher {
         return listOfNotNull(status) + four + ArcItem.Hide
     }
 
-    /** 状态入口旁的字:看进度、看结果(带办好了 / 没办成 / 停了)、看后台网页、看提醒几条。 */
+    /** 状态入口旁的字:看进度、看结果(带办好了 / 没办成 / 停了)、看后台网页、看提醒几条。拿不到任务名(空白)时不带那一段。 */
     fun statusLabel(item: ArcItem.Status): String {
-        val title = item.title.orEmpty()
+        val title = item.title?.takeIf { it.isNotBlank() }
+        fun progress() = if (title == null) tr(R.string.capsule_arc_progress_untitled) else tr(R.string.capsule_arc_progress, title)
+        fun result(@StringRes state: Int) = if (title == null) tr(R.string.capsule_arc_result_untitled, tr(state))
+            else tr(R.string.capsule_arc_result, title, tr(state))
         return when (item.kind) {
-            CapsuleKind.Done -> tr(R.string.capsule_arc_result, title, tr(R.string.capsule_done))
-            CapsuleKind.Failed -> tr(R.string.capsule_arc_result, title, tr(R.string.capsule_failed))
-            CapsuleKind.Cancelled -> tr(R.string.capsule_arc_result, title, tr(R.string.capsule_stopped))
+            CapsuleKind.Running, CapsuleKind.Held -> progress()
+            CapsuleKind.Done -> result(R.string.capsule_done)
+            CapsuleKind.Failed -> result(R.string.capsule_failed)
+            CapsuleKind.Cancelled -> result(R.string.capsule_stopped)
             CapsuleKind.KeptPage -> tr(R.string.capsule_arc_kept_page)
             CapsuleKind.Notice -> trPlural(R.plurals.capsule_arc_notices, item.count)
-            else -> tr(R.string.capsule_arc_progress, title)
+            // 急事、交到你手上时不出扇形([opensArc]),空闲时没有状态入口([items]):走不到这里,按看进度说
+            CapsuleKind.HandedOver, CapsuleKind.NeedTakeover, CapsuleKind.NeedConfirm, CapsuleKind.NeedAnswer,
+            CapsuleKind.NeedStep, CapsuleKind.Idle -> progress()
         }
     }
+
+    /** 扇形开着时胶囊变成了点它要直接展开卡片的样子(急事、交到你手上):扇形收起,不盖住那件事。 */
+    fun closesOnChange(open: Boolean, kind: CapsuleKind): Boolean = open && !opensArc(kind)
 
     /** 固定四格发给哪个对话:有任务还没结束时开新对话,不插进那件事;否则是空闲卡片接着的那个([idle])。 */
     fun target(runs: List<CardRun>, idle: CardView.Chat): CardView.Chat =

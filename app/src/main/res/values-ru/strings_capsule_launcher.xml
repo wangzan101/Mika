@@ -10,6 +10,8 @@
     <string name="capsule_arc_open_mika">Открыть Mika</string>
     <string name="capsule_arc_progress">Ход работы · %1$s</string>
     <string name="capsule_arc_result">Результат · %1$s · %2$s</string>
+    <string name="capsule_arc_progress_untitled">Ход работы</string>
+    <string name="capsule_arc_result_untitled">Результат · %1$s</string>
     <string name="capsule_arc_kept_page">Фоновая страница</string>
     <plurals name="capsule_arc_notices">
         <item quantity="one">Напоминания · %1$d</item>

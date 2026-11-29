@@ -10,6 +10,8 @@
     <string name="capsule_arc_open_mika">Mika 열기</string>
     <string name="capsule_arc_progress">진행 상황 보기 · %1$s</string>
     <string name="capsule_arc_result">결과 보기 · %1$s · %2$s</string>
+    <string name="capsule_arc_progress_untitled">진행 상황 보기</string>
+    <string name="capsule_arc_result_untitled">결과 보기 · %1$s</string>
     <string name="capsule_arc_kept_page">백그라운드 페이지 보기</string>
     <plurals name="capsule_arc_notices">
         <item quantity="other">알림 보기 · %1$d개</item>

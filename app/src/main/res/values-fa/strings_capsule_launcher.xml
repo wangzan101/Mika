@@ -10,6 +10,8 @@
     <string name="capsule_arc_open_mika">باز کردن میکا</string>
     <string name="capsule_arc_progress">دیدن پیشرفت · %1$s</string>
     <string name="capsule_arc_result">دیدن نتیجه · %1$s · %2$s</string>
+    <string name="capsule_arc_progress_untitled">دیدن پیشرفت</string>
+    <string name="capsule_arc_result_untitled">دیدن نتیجه · %1$s</string>
     <string name="capsule_arc_kept_page">دیدن صفحه پس‌زمینه</string>
     <plurals name="capsule_arc_notices">
         <item quantity="one">دیدن یادآوری‌ها · %1$d</item>

@@ -10,6 +10,8 @@
     <string name="capsule_arc_open_mika">Abrir o Mika</string>
     <string name="capsule_arc_progress">Ver progresso · %1$s</string>
     <string name="capsule_arc_result">Ver resultado · %1$s · %2$s</string>
+    <string name="capsule_arc_progress_untitled">Ver progresso</string>
+    <string name="capsule_arc_result_untitled">Ver resultado · %1$s</string>
     <string name="capsule_arc_kept_page">Ver página em segundo plano</string>
     <plurals name="capsule_arc_notices">
         <item quantity="one">Ver lembretes · %1$d</item>

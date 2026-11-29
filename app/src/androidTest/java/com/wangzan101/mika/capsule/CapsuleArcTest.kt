@@ -1,0 +1,89 @@
+package com.wangzan101.mika.capsule
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.wangzan101.mika.ChineseUi
+import com.wangzan101.mika.ui.theme.MikaTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.math.ceil
+
+/** 扇形的样子:读屏下按从上到下读出每个入口,点空白处只收起,状态入口读出全文。只画 [ArcContent],不碰控制器。 */
+@RunWith(AndroidJUnit4::class)
+class CapsuleArcTest {
+    @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
+
+    @get:Rule val compose = createComposeRule()
+
+    private val picked = mutableListOf<ArcItem>()
+    private var closed = 0
+    private lateinit var frame: ArcFrame
+
+    /** 胶囊停在右边、屏幕中间,按 [ArcLayout.spots] 摆好扇形再画。 */
+    private fun show(items: List<ArcItem>) {
+        compose.setContent {
+            val density = LocalDensity.current.density
+            val width = (LocalConfiguration.current.screenWidthDp * density).toInt()
+            val px = { dp: Int -> (dp * density).toInt() }
+            val cx = width - px(12 + 28)
+            val cy = px(360)
+            val spots = ArcLayout.spots(items.size, DockSide.Right, cx, cy, top = px(40), bottom = px(700), density = density)
+            frame = ArcFrame.of(spots, DockSide.Right, cx, cy, width, inner = px(12), half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt(), pad = px(8))!!
+            MikaTheme(dark = false, reduceMotion = true) {
+                ArcContent(items, frame, onItem = { picked += it }, onClose = { closed++ })
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun idleItems() = CapsuleLauncher.items(CapsuleView.Shown(CapsuleKind.Idle, ""), null, CapsuleLauncher.DEFAULT, emptyList(), canTalk = true)
+
+    @Test fun idleShowsFiveButtonsInOrder() {
+        show(idleItems())
+        val buttons = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).fetchSemanticsNodes()
+        assertEquals(
+            listOf("问这一屏", "说话", "打字", "常用任务", "隐藏"),
+            buttons.map { it.config[SemanticsProperties.ContentDescription].single() },
+        )
+        compose.onNodeWithContentDescription("打字").performClick()
+        assertEquals(LaunchEntry.Type, (picked.single() as ArcItem.Slot).slot.entry)
+        assertEquals(0, closed)
+    }
+
+    @Test fun tappingBlankSpaceCloses() {
+        show(idleItems())
+        // 最上和最下两个按钮中间、靠胶囊那一侧:弧里面空着的地方
+        val first = frame.spots.first()
+        val last = frame.spots.last()
+        compose.onNodeWithTag("capsule-arc").performTouchInput {
+            click(Offset(width - (first.x + last.x) / 2f, (first.y + last.y) / 2f))
+        }
+        compose.waitForIdle()
+        assertEquals(1, closed)
+        assertTrue("没有按钮被点到: $picked", picked.isEmpty())
+    }
+
+    @Test fun statusLabelIsReadInFull() {
+        val view = CapsuleView.Shown(CapsuleKind.Running, "正在做", count = 1, runKey = "r1")
+        show(CapsuleLauncher.items(view, "订周六的票", CapsuleLauncher.DEFAULT, emptyList(), canTalk = true))
+        compose.onAllNodesWithContentDescription("看进度 · 订周六的票").assertCountEquals(1)
+        compose.onNodeWithContentDescription("看进度 · 订周六的票").performClick()
+        assertEquals(ArcItem.Status(CapsuleKind.Running, "订周六的票"), picked.single())
+    }
+}

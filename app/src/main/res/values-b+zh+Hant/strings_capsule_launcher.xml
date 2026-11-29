@@ -10,6 +10,8 @@
     <string name="capsule_arc_open_mika">打開 Mika</string>
     <string name="capsule_arc_progress">看進度 · %1$s</string>
     <string name="capsule_arc_result">看結果 · %1$s · %2$s</string>
+    <string name="capsule_arc_progress_untitled">看進度</string>
+    <string name="capsule_arc_result_untitled">看結果 · %1$s</string>
     <string name="capsule_arc_kept_page">看背景網頁</string>
     <plurals name="capsule_arc_notices">
         <item quantity="other">看提醒 · %1$d 則</item>

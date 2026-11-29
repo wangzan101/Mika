@@ -1,7 +1,6 @@
 package com.wangzan101.mika.capsule
 
 import android.util.Log
-import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
@@ -9,56 +8,35 @@ import androidx.compose.ui.graphics.TransformOrigin
 import com.wangzan101.mika.task.TaskRun
 import com.wangzan101.mika.task.TaskService
 import com.wangzan101.mika.ui.theme.animationsOff
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.wangzan101.mika.capsule.CapsuleController.Touch
 import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
 
 // 胶囊:点按、展开收起与卡片动作
-/** 胶囊上闪着一句时点它:那句说要打开 Mika 就打开,否则只收掉那句;这一下不参与单击或双击计时。 */
+/**
+ * 点一颗或胶囊(真实触摸和读屏的点按一样,不等双击):闪着一句时只处理那句(说要打开 Mika 就打开,否则收掉);
+ * 扇形开着时收起;能出扇形时马上展开扇形,有急事、App 已交到你手上时照旧直接展开卡片。
+ */
 internal fun CapsuleController.tapCapsule() {
     val n = note
     clearNote()
     if (n != null) {
-        resetTaps()
         if (n.opensMika) open(null)
         return
     }
-    val touch = capsuleTouch
-    capsuleTouch = null
-    val age = touch?.let { SystemClock.uptimeMillis() - it.at }
-    if (touch == null || age == null || age !in 0..taps.timeoutMs) {
-        // 读屏直接执行 onClick,没有 MotionEvent:它是一次明确的单击,不和之前摸过胶囊拼成双击
-        resetTaps()
-        expand()
-        return
-    }
-    tap(touch)
-}
-
-/** 真实触摸点一颗或胶囊:两下要在系统时限内、同一位置附近且来源相同;单击仍等双击时限过去再展开。 */
-internal fun CapsuleController.tap(touch: Touch) {
     if (capturing) return
-    when (taps.tap(touch.at, touch.x, touch.y, touch.source)) {
-        DoubleTap.Tap.Double -> {
-            tapJob?.cancel()
-            previewScreen()
-        }
-        DoubleTap.Tap.First -> {
-            tapJob?.cancel()
-            tapJob = scope.launch {
-                delay(taps.timeoutMs)
-                if (taps.settle(SystemClock.uptimeMillis())) expand()
-            }
-        }
+    val v = view ?: return
+    when {
+        arcOpen -> closeArc()
+        CapsuleLauncher.opensArc(v.kind) -> openArc()
+        else -> expand()
     }
 }
 
 /** 展开卡片(空闲图标是空闲卡片)。每次展开都按用户此刻在哪个对话重读一次空闲卡片,不拿上次那份。 */
 internal fun CapsuleController.expand() {
     val v = view ?: return
-    // 值得提醒:单击把挑出来的几条通知写进今天的提醒对话(Mika 的一条消息,不调模型),那个对话成为当前对话;
-    // 再和空闲时一样展开卡片,卡片接着的就是它。没写成(出了错)也照常展开。双击发屏幕、长按说话和空闲时一样
+    // 值得提醒:点开时把挑出来的几条通知写进今天的提醒对话(Mika 的一条消息,不调模型),那个对话成为当前对话;
+    // 再和空闲时一样展开卡片,卡片接着的就是它。没写成(出了错)也照常展开。发送屏幕、长按说话和空闲时一样
     if (v.kind == CapsuleKind.Notice) {
         scope.launch {
             com.wangzan101.mika.proactive.NoticeHintList.openTalk(context)

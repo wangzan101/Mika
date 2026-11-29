@@ -122,7 +122,6 @@ internal fun CapsuleController.snapTo(fromX: Int, y: Int, toX: Int) {
 
 /** 读屏时代替拖动:换到另一边。 */
 internal fun CapsuleController.swapSide() {
-    resetTaps()
     dock = dock.copy(side = if (dock.side == DockSide.Left) DockSide.Right else DockSide.Left)
     flags.setCapsuleDock(dock)
     place()

@@ -1,0 +1,230 @@
+package com.wangzan101.mika.capsule
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wangzan101.mika.R
+import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.ui.theme.MikaMotion
+import com.wangzan101.mika.ui.theme.MikaShapes
+import com.wangzan101.mika.ui.theme.MikaTheme
+import com.wangzan101.mika.ui.theme.animationsOff
+import kotlin.math.ceil
+
+// 胶囊:扇形入口的界面
+/** 扇形那一块窗口里:扇形开着时是一圈入口,收起时什么都没有(窗口同时显式藏起来,见 [syncWindowVisibility])。 */
+@Composable
+internal fun CapsuleController.ArcOverlay() {
+    if (!arcOpen) return
+    val frame = arcFrame ?: return
+    MikaTheme(reduceMotion = animationsOff(context)) {
+        ArcContent(arcItems, frame, onItem = ::onArcItem, onClose = ::closeArc)
+    }
+}
+
+/**
+ * 扇形的样子(不碰控制器):[items] 从上到下,第 i 个的按钮中心在 [frame] 的第 i 个位置,标签在按钮靠屏幕里的那一侧、隔 8dp,
+ * 放不下时截断。状态入口用主题色底(办好了用绿色底),「问这一屏」实心主题色,隐藏最淡;按钮有自己的底色,深浅色下都看得清。
+ * 点一个入口(按钮或它的标签)交给 [onItem];点在这块里别的地方交给 [onClose],这一下由窗口接住,不传给下面的 App。
+ * 读屏下每个入口是一个按钮,读标签全文(含状态入口的任务名),按从上到下的顺序;每个上面另有一个「收起」操作。
+ * 展开时按钮从胶囊中心依次长出来([ArcFrame.from]),减少动态效果时直接出现。
+ */
+@Composable
+internal fun ArcContent(items: List<ArcItem>, frame: ArcFrame, onItem: (ArcItem) -> Unit, onClose: () -> Unit) {
+    if (items.isEmpty() || items.size != frame.spots.size) return
+    val still = MikaTheme.reduceMotion
+    val shown = remember { Animatable(if (still) 1f else 0f) }
+    val total = ARC_IN_MS + ARC_STAGGER_MS * (items.size - 1).coerceAtLeast(0)
+    LaunchedEffect(Unit) {
+        runOverlayOpen(still) { shown.animateTo(1f, tween(total, easing = LinearEasing)) }
+        // 帧停了(浮层收不到下一帧)时上面走不完:直接到位,不留一圈看不见却点得到的按钮
+        shown.snapTo(1f)
+    }
+    val density = LocalDensity.current.density
+    // 和 [ArcLayout.spots] 同一个按钮半径
+    val half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt()
+    val pad = with(LocalDensity.current) { CapsuleShadowRoom.roundToPx() }
+    val right = frame.side == DockSide.Right
+    val close = CustomAccessibilityAction(CardCopy.COLLAPSE) { onClose(); true }
+    Layout(
+        content = {
+            items.forEachIndexed { i, item ->
+                val spot = frame.spots[i]
+                ArcEntry(
+                    item, labelFirst = right, order = i, close = close, onClick = { onItem(item) },
+                    modifier = Modifier.graphicsLayer {
+                        val p = MikaMotion.Decelerate.transform(((shown.value * total - i * ARC_STAGGER_MS) / ARC_IN_MS).coerceIn(0f, 1f))
+                        // 从胶囊中心挪到自己的位置,同时放大、淡入;缩放以按钮为中心
+                        translationX = (if (right) spot.x - frame.from.x else frame.from.x - spot.x) * (1f - p)
+                        translationY = (frame.from.y - spot.y) * (1f - p)
+                        val scale = ARC_FROM_SCALE + (1f - ARC_FROM_SCALE) * p
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = (p * 2f).coerceAtMost(1f)
+                        val ox = if (size.width > 0f) half / size.width else 0.5f
+                        transformOrigin = TransformOrigin(if (right) 1f - ox else ox, 0.5f)
+                    },
+                )
+            }
+        },
+        modifier = Modifier.testTag("capsule-arc")
+            .semantics { isTraversalGroup = true }
+            .pointerInput(onClose) { detectTapGestures { onClose() } },
+    ) { measurables, _ ->
+        // 每个入口(按钮连标签)从按钮靠屏幕边的那一侧朝里排,最宽到 [ArcFrame.reach]
+        val rows = measurables.mapIndexed { i, m ->
+            val edge = frame.spots[i].x - half
+            m.measure(Constraints(maxWidth = (frame.reach - edge).coerceAtLeast(2 * half)))
+        }
+        val width = rows.indices.maxOf { frame.spots[it].x - half + rows[it].width } + pad
+        val height = rows.indices.maxOf { frame.spots[it].y + rows[it].height / 2 } + pad
+        layout(width, height) {
+            rows.forEachIndexed { i, r ->
+                val s = frame.spots[i]
+                val edge = s.x - half
+                r.place(if (right) width - edge - r.width else edge, s.y - r.height / 2)
+            }
+        }
+    }
+}
+
+/** 一个入口:按钮和它的标签一起是一个按钮(点哪儿都算),读屏读标签全文。 */
+@Composable
+private fun ArcEntry(item: ArcItem, labelFirst: Boolean, order: Int, close: CustomAccessibilityAction, onClick: () -> Unit, modifier: Modifier) {
+    val text = arcLabel(item)
+    val tone = ArcTone.of(item)
+    Row(
+        modifier
+            .clearAndSetSemantics {
+                contentDescription = text
+                role = Role.Button
+                onClick { onClick(); true }
+                customActions = listOf(close)
+                traversalIndex = order.toFloat()
+            }
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(LABEL_GAP),
+    ) {
+        if (labelFirst) ArcLabel(text, tone, Modifier.weight(1f, fill = false))
+        ArcButton(arcIcon(item), tone)
+        if (!labelFirst) ArcLabel(text, tone, Modifier.weight(1f, fill = false))
+    }
+}
+
+@Composable
+private fun ArcButton(icon: ImageVector, tone: ArcTone) {
+    val c = MikaTheme.colors
+    val (tint, fg) = when (tone) {
+        ArcTone.Primary -> c.accent to c.onAccent
+        ArcTone.Status -> c.accentSoft to c.accent
+        ArcTone.Done -> c.okSoft to c.ok
+        ArcTone.Plain -> null to c.ink
+        ArcTone.Quiet -> null to c.ink3
+    }
+    Box(
+        Modifier.size(ArcLayout.BUTTON_DP.dp).glass(c, CircleShape, need = false)
+            .then(if (tint != null) Modifier.background(tint) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, Modifier.size(22.dp), tint = fg) }
+}
+
+@Composable
+private fun ArcLabel(text: String, tone: ArcTone, modifier: Modifier) {
+    val c = MikaTheme.colors
+    Text(
+        text, modifier.glass(c, MikaShapes.Pill, need = false).padding(horizontal = 10.dp, vertical = 5.dp),
+        style = ArcText, color = if (tone == ArcTone.Quiet) c.ink2 else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** 按钮的底色:「问这一屏」最突出,状态入口带主题色(办好了带绿),隐藏最淡,其余是普通的玻璃底。 */
+private enum class ArcTone {
+    Primary, Status, Done, Plain, Quiet;
+
+    companion object {
+        fun of(item: ArcItem): ArcTone = when (item) {
+            is ArcItem.Status -> if (item.kind == CapsuleKind.Done) Done else Status
+            is ArcItem.Slot -> if (item.slot.entry == LaunchEntry.AskScreen) Primary else Plain
+            ArcItem.Hide -> Quiet
+        }
+    }
+}
+
+/** 入口旁的字(读屏也读它)。 */
+internal fun arcLabel(item: ArcItem): String = when (item) {
+    is ArcItem.Status -> CapsuleLauncher.statusLabel(item)
+    is ArcItem.Slot -> item.label
+    ArcItem.Hide -> tr(R.string.capsule_arc_hide)
+}
+
+private fun arcIcon(item: ArcItem): ImageVector = when (item) {
+    is ArcItem.Status -> when (item.kind) {
+        CapsuleKind.Done -> MikaIcons.Check
+        CapsuleKind.Failed -> MikaIcons.Exclaim
+        CapsuleKind.Cancelled -> MikaIcons.Stop
+        CapsuleKind.KeptPage -> MikaIcons.Globe
+        CapsuleKind.Notice -> MikaIcons.Bell
+        else -> MikaIcons.Spark
+    }
+    is ArcItem.Slot -> when (item.slot.entry) {
+        LaunchEntry.AskScreen -> MikaIcons.Camera
+        LaunchEntry.Talk -> MikaIcons.Mic
+        LaunchEntry.Type -> MikaIcons.Keyboard
+        LaunchEntry.Favorites -> MikaIcons.Star
+        LaunchEntry.NewChat -> MikaIcons.New
+        LaunchEntry.VoiceCall -> MikaIcons.Handset
+        LaunchEntry.Teach -> MikaIcons.Hand
+        LaunchEntry.OpenMika -> MikaIcons.External
+        LaunchEntry.Saved -> MikaIcons.Bookmark
+    }
+    ArcItem.Hide -> MikaIcons.EyeOff
+}
+
+private val ArcText = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+private val LABEL_GAP = 8.dp
+/** 每个按钮长出来要多久,一个接一个隔多久,从多小长起。 */
+private const val ARC_IN_MS = 260
+private const val ARC_STAGGER_MS = 26
+private const val ARC_FROM_SCALE = 0.3f

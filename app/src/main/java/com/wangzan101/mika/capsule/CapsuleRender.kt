@@ -8,7 +8,6 @@ import com.wangzan101.mika.cap.phone.a11y.OverlayPlacement
 import com.wangzan101.mika.cap.phone.a11y.OverlayWindow
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.capsule.CapsuleController.Snapshot
-import com.wangzan101.mika.capsule.CapsuleController.Touch
 import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
 
 // 胶囊:按状态渲染窗口、显隐同步与复位
@@ -20,6 +19,9 @@ internal fun CapsuleController.render(s: Snapshot) {
         window = null
         cardWindow = null
         panelWindow = null
+        arcWindow = null
+        arcOpen = false
+        arcPage = ArcPage.Fan
         windowOn = null
     }
     val inputs = CapsuleInputs(
@@ -38,6 +40,8 @@ internal fun CapsuleController.render(s: Snapshot) {
     // App 已交到你手上:顶部那一条代替卡片
     if (shown.kind == CapsuleKind.HandedOver) resetCard()
     view = shown
+    // 扇形开着时变成急事(或 App 交到你手上):扇形收起,胶囊照现在的样子出来
+    if (CapsuleLauncher.closesOnChange(arcOpen, shown.kind)) closeArc()
     card = if (expanded) CapsuleCards.of(model.cardRuns(), follow, idle, s.kept) else null
     if (expanded && card == null) resetCard()
     updateThread(card as? CardView.Chat, s.runs)
@@ -55,7 +59,6 @@ internal fun CapsuleController.render(s: Snapshot) {
         previous = previousLook ?: lastLook,
         current = nowLook,
     )
-    if (nowLook != previousLook) resetTaps()
     look = nowLook
     if (wakeOnShow) wake() else fade()
     val w = window ?: openWindows(service)
@@ -72,18 +75,23 @@ internal fun CapsuleController.render(s: Snapshot) {
     lastLook = nowLook
     applyDrag()
     place()
+    // 扇形开着:按新的样子重拼(进度变了、办完了),按钮数变了位置跟着重摆
+    if (arcOpen) layoutArc()
     _showing.value = true
 }
 
-/** 加上两个窗口(先一颗的,再卡片的,卡片在上面);有一个加不上就都不要,退回通知。 */
+/** 加上几个窗口(先一颗的,再卡片的,扇形在最上面);有一个加不上就都不要,退回通知。 */
 internal fun CapsuleController.openWindows(service: ScreenAccessibility): OverlayWindow? {
     val overlays = service.overlays()
     // 面板先加,在一颗下面:按着说话时压暗的那层不盖住胶囊
     val panel = overlays.open(OverlayPlacement(Gravity.TOP or Gravity.LEFT), touchable = false) { VoicePanelOverlay() }
     val ball = overlays.open(OverlayPlacement(Gravity.TOP or Gravity.RIGHT), allowOffscreen = true) { CapsuleOverlay() }
     val cardW = ball?.let { overlays.open(OverlayPlacement(Gravity.TOP or Gravity.CENTER_HORIZONTAL), ::outside) { CardOverlay() } }
-    if (ball == null || cardW == null) {
+    // 扇形一块窗口:点在它外面收起扇形(没开时什么都不做)
+    val arcW = cardW?.let { overlays.open(OverlayPlacement(Gravity.TOP or Gravity.LEFT), ::closeArc) { ArcOverlay() } }
+    if (ball == null || cardW == null || arcW == null) {
         ball?.close()
+        cardW?.close()
         panel?.close()
         failedOn = service
         Log.w(TAG, "capsule overlay unavailable, falling back to notifications")
@@ -91,16 +99,16 @@ internal fun CapsuleController.openWindows(service: ScreenAccessibility): Overla
     }
     window = ball
     cardWindow = cardW
+    arcWindow = arcW
     panelWindow = panel
     windowOn = service
     syncWindowVisibility()
     // 新加的面板窗口先藏起来:没在说话时它不该在屏幕上留任何东西
     syncPanelWindow()
     for (it in listOf(ball, cardW)) it.onResize(::place)
-    ball.onTouch { e ->
+    ball.onTouch {
         // Replacing the half-circle on ACTION_DOWN would turn the same touch into a full-ball click.
         if (!edgeHidden) wake()
-        capsuleTouch = Touch(e.eventTime, e.rawX, e.rawY, e.source)
     }
     cardW.onTouch { wake() }
     cardW.onBack(::back)
@@ -126,7 +134,6 @@ internal fun CapsuleController.forget(id: String) {
 }
 
 internal fun CapsuleController.hide(clearLastLook: Boolean = false) {
-    resetTaps()
     snap?.cancel()
     fadeJob?.cancel()
     look = null
@@ -152,6 +159,10 @@ internal fun CapsuleController.hide(clearLastLook: Boolean = false) {
     cardWindow = null
     panelWindow?.close()
     panelWindow = null
+    arcWindow?.close()
+    arcWindow = null
+    arcOpen = false
+    arcPage = ArcPage.Fan
     windowOn = null
     view = null
     resetCard()
@@ -174,11 +185,12 @@ internal fun CapsuleController.resetCard() {
     updateThread(null, emptyList())
 }
 
-/** 两个窗口交替时显式显隐;空内容只负责排版,不承担把系统窗口旧帧撤下屏幕的职责。 */
+/** 几个窗口交替时显式显隐;空内容只负责排版,不承担把系统窗口旧帧撤下屏幕的职责。扇形窗口只在扇形开着时显示。 */
 internal fun CapsuleController.syncWindowVisibility() {
-    val visible = capsuleWindowVisibility(expanded, cardOut, closing)
+    val visible = capsuleWindowVisibility(expanded, cardOut, closing, arcOpen)
     window?.setVisible(visible.capsule)
     cardWindow?.setVisible(visible.card)
+    arcWindow?.setVisible(arcOpen)
 }
 
 /**

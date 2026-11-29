@@ -125,9 +125,9 @@ internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: C
     }
 
 /**
- * 双击或读屏的截屏操作:展开单击会打开的那张卡片,把此刻的屏幕挂到现有输入框的预览上。
+ * 读屏的「发送屏幕」操作:展开 [expand] 会打开的那张卡片,把此刻的屏幕挂到现有输入框的预览上。
  * 这里只截屏和填 [PendingScreen],不保存进对话、不提交;用户检查预览后按现有发送键,才由 [send] 调 [deliver]。
- * 那张卡片没有输入框(要你接管、同意)时没有地方预览,就和单击一样只展开。
+ * 那张卡片没有输入框(要你接管、同意)时没有地方预览,就和 [expand] 一样只展开。
  */
 internal fun CapsuleController.previewScreen() {
     val v = view ?: return

@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
  * 悬浮胶囊长按说话:松开时手指落在哪([CapsuleVoice.drop])、发出后胶囊上闪的那句([CapsuleVoice.sent]),
  * 一次说话的会话和界面状态([CapsuleTalk],状态机用和输入栏同一个 [HoldToTalk]),
  * 和按住时浮在胶囊旁边的面板([CapsuleVoicePanel]:说给谁、实时的字、波形,「取消」「改一改」两个落点)。
- * 说完交给谁、怎么发由 [CapsuleController] 定(和双击发屏幕同一套找目标)。
+ * 说完交给谁、怎么发由 [CapsuleController] 定(和发送屏幕同一套找目标)。
  */
 object CapsuleVoice {
     /** 松开时:直接发出、打开卡片接着改、丢掉。 */

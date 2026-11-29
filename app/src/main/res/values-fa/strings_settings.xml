@@ -309,4 +309,6 @@
     </plurals>
     <string name="settings_search_hint">جستجو در تنظیمات</string>
     <string name="settings_search_empty">تنظیمات مطابقی یافت نشد</string>
+    <string name="settings_splash_skip">رد کردن تبلیغ شروع</string>
+    <string name="settings_splash_skip_sub">وقتی برنامه‌ای که باز می‌کنید تبلیغ شروع نشان می‌دهد، «رد کردن» را می‌زند</string>
 </resources>

@@ -42,6 +42,11 @@ open class ScreenAccessibility : AccessibilityService() {
             }
         }
         _instance.value = this
+        splash = MainSplashSkip(this) { pkg ->
+            val app = application as? com.wangzan101.mika.MikaApp
+            app != null && com.wangzan101.mika.settings.FeatureFlags.get(this).splashSkip() &&
+                app.appAccess.current().denial(pkg) == null && !app.phone.smsLogin.privateLoginActive
+        }
         // 配对时读码、引导页打勾都看它;连上和断开各记一句,排查「明明开着却当没开」
         Log.i(TAG, "accessibility service connected")
     }
@@ -61,7 +66,12 @@ open class ScreenAccessibility : AccessibilityService() {
         _instance.compareAndSet(this, null)
         overlayHost?.closeAll()
         overlayHost = null
+        splash?.close()
+        splash = null
     }
+
+    /** 用户自己打开 App 时跳开屏广告。 */
+    private var splash: MainSplashSkip? = null
 
     private var overlayHost: OverlayHost? = null
 
@@ -76,6 +86,7 @@ open class ScreenAccessibility : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             windowGeneration.incrementAndGet()
         }
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && splash != null && displayOf(event) == Display.DEFAULT_DISPLAY) splash?.onWindowState()
         val app = application as? com.wangzan101.mika.MikaApp
         // Do not copy local consent fields or privately filled code events into teaching/observers.
         if (app != null && (app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName ||

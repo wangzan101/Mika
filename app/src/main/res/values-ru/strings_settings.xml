@@ -316,4 +316,6 @@
     </plurals>
     <string name="settings_search_hint">Поиск в настройках</string>
     <string name="settings_search_empty">Подходящие настройки не найдены</string>
+    <string name="settings_splash_skip">Пропускать рекламу при запуске</string>
+    <string name="settings_splash_skip_sub">Нажимать «Пропустить», когда открытое приложение показывает рекламу при запуске</string>
 </resources>

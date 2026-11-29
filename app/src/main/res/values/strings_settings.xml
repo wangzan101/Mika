@@ -311,4 +311,6 @@
     </plurals>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No matching settings</string>
+    <string name="settings_splash_skip">Skip splash ads</string>
+    <string name="settings_splash_skip_sub">Tap \"Skip\" when an app you open shows a launch ad</string>
 </resources>

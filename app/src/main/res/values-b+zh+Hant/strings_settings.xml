@@ -289,4 +289,6 @@
     </plurals>
     <string name="settings_search_hint">搜尋設定</string>
     <string name="settings_search_empty">沒有符合的設定項目</string>
+    <string name="settings_splash_skip">自動跳過開屏廣告</string>
+    <string name="settings_splash_skip_sub">你打開 App 時出現開屏廣告，自動點「跳過」</string>
 </resources>

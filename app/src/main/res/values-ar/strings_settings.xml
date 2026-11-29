@@ -334,4 +334,6 @@
     </plurals>
     <string name="settings_search_hint">ابحث في الإعدادات</string>
     <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
+    <string name="settings_splash_skip">تخطي إعلانات البدء</string>
+    <string name="settings_splash_skip_sub">النقر على \"تخطي\" عندما يعرض تطبيق تفتحه إعلان بدء</string>
 </resources>

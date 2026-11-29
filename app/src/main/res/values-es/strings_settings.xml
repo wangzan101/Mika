@@ -307,4 +307,6 @@
     </plurals>
     <string name="settings_search_hint">Buscar ajustes</string>
     <string name="settings_search_empty">No hay ajustes coincidentes</string>
+    <string name="settings_splash_skip">Omitir anuncios de inicio</string>
+    <string name="settings_splash_skip_sub">Toca \"Omitir\" cuando una app que abres muestra un anuncio de inicio</string>
 </resources>

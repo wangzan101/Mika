@@ -288,4 +288,6 @@
     </plurals>
     <string name="settings_search_hint">Tìm trong cài đặt</string>
     <string name="settings_search_empty">Không có cài đặt nào khớp</string>
+    <string name="settings_splash_skip">Bỏ qua quảng cáo khởi động</string>
+    <string name="settings_splash_skip_sub">Tự nhấn \"Bỏ qua\" khi ứng dụng bạn mở hiện quảng cáo khởi động</string>
 </resources>

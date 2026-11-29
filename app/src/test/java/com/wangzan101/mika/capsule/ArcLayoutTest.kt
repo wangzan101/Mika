@@ -28,6 +28,11 @@ class ArcLayoutTest {
         // 中间那个(θ=0)最靠左,上下按从上到下排
         assertEquals(spots[2], spots.minBy { it.x })
         assertEquals(spots.sortedBy { it.y }, spots)
+        // 地方够:不挪、不缩,中间那个正对胶囊中心,最外面那个离圆心整整一个半径
+        assertEquals(1200, spots[2].y)
+        assertEquals(1000 - 124 * 3, spots[2].x)
+        val outer = hypot((spots[0].x - 1000).toDouble(), (spots[0].y - 1200).toDouble())
+        assertEquals(124.0 * 3, outer, 1.0)
     }
 
     @Test fun leftSideMirrors() {
@@ -50,11 +55,29 @@ class ArcLayoutTest {
         }
     }
 
-    @Test fun sixButtonsStayInsideNearTopAndBottom() {
-        for (cy in listOf(130, 2270)) {
-            right(6, cy).forEach {
-                assertTrue("cy=$cy $it", it.y - half >= top)
-                assertTrue("cy=$cy $it", it.y + half <= bottom)
+    @Test fun buttonsStayInsideNearTopAndBottom() {
+        for (n in listOf(5, 6)) for (cy in listOf(130, 2270)) {
+            right(n, cy).forEach {
+                assertTrue("n=$n cy=$cy $it", it.y - half >= top)
+                assertTrue("n=$n cy=$cy $it", it.y + half <= bottom)
+            }
+        }
+    }
+
+    @Test fun sixButtonsShrinkToFitLandscape() {
+        // 横屏 2400×1080,可摆范围上下 72..1032,只有 960px 高,6 个按钮照原半径摆会出屏幕
+        val lTop = 72
+        val lBottom = 1032
+        val size = ArcLayout.BUTTON_DP * density
+        for ((side, cx) in listOf(DockSide.Right to 2200, DockSide.Left to 200)) for (cy in listOf(100, 552, 1000)) {
+            val spots = ArcLayout.spots(6, side, cx, cy, lTop, lBottom, density)
+            assertEquals(6, spots.size)
+            spots.forEach {
+                assertTrue("$side cy=$cy $it", it.y - size / 2 >= lTop)
+                assertTrue("$side cy=$cy $it", it.y + size / 2 <= lBottom)
+            }
+            spots.zipWithNext().forEach { (a, b) ->
+                assertTrue("$side cy=$cy $a $b", hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()) >= size)
             }
         }
     }

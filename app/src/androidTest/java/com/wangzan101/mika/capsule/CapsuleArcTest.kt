@@ -1,5 +1,15 @@
 package com.wangzan101.mika.capsule
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.abs
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -47,9 +57,10 @@ class CapsuleArcTest {
     private val picked = mutableListOf<ArcItem>()
     private var closed = 0
     private lateinit var frame: ArcFrame
+    private var accent = Color.Unspecified
 
-    /** 胶囊停在右边、屏幕中间,按 [ArcLayout.spots] 摆好扇形再画。 */
-    private fun show(items: List<ArcItem>) {
+    /** 胶囊停在右边、屏幕中间,按 [ArcLayout.spots] 摆好扇形再画;[rtl] 时整个界面是从右往左的语言,[backdrop] 是扇形底下的颜色。 */
+    private fun show(items: List<ArcItem>, rtl: Boolean = false, backdrop: Color = Color.Transparent) {
         compose.setContent {
             val density = LocalDensity.current.density
             val width = (LocalConfiguration.current.screenWidthDp * density).toInt()
@@ -61,7 +72,14 @@ class CapsuleArcTest {
             val keep = IntRect(cx - ball, cy - ball, cx + ball, cy + ball)
             frame = ArcFrame.of(spots, DockSide.Right, cx, cy, width, inner = px(12), half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt(), pad = px(8), keep = keep)!!
             MikaTheme(dark = false, reduceMotion = true) {
-                ArcContent(items, frame, onItem = { picked += it }, onClose = { closed++ })
+                accent = MikaTheme.colors.accent
+                // MikaTheme 按系统语言定方向,换成从右往左要在它里面换
+                val direction = if (rtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    Box(Modifier.background(backdrop)) {
+                        ArcContent(items, frame, onItem = { picked += it }, onClose = { closed++ })
+                    }
+                }
             }
         }
         compose.waitForIdle()
@@ -79,6 +97,37 @@ class CapsuleArcTest {
         compose.onNodeWithContentDescription("打字").performClick()
         assertEquals(LaunchEntry.Type, (picked.single() as ArcItem.Slot).slot.entry)
         assertEquals(0, closed)
+    }
+
+    /**
+     * 从右往左的语言(阿拉伯语、波斯语)下扇形不跟着镜像:每个按钮仍在算好的那个位置、标签仍在按钮靠屏幕里那一侧。
+     * 按钮是圆的、比标签高:在按钮中心上下各偏 3/4 个半径处取色,是按钮的底色(「问这一屏」是主题色)而不是底下的颜色;
+     * 标签那一行比按钮矮,镜像了的话这里只剩底色。按钮靠里那一侧隔开字距再往里,是标签的底。
+     */
+    @Test fun rtlKeepsEachButtonOnItsSpotWithTheLabelInside() {
+        val backdrop = Color(0xFFFF00FF)
+        val items = idleItems()
+        show(items, rtl = true, backdrop = backdrop)
+        val shot = compose.onNodeWithTag("capsule-arc").captureToImage().asAndroidBitmap()
+        val density = compose.density.density
+        val half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt()
+        fun at(x: Int, y: Int) = Color(shot.getPixel(x, y))
+        fun near(a: Color, b: Color) = abs(a.red - b.red) < 0.12f && abs(a.green - b.green) < 0.12f && abs(a.blue - b.blue) < 0.12f
+        items.forEachIndexed { i, item ->
+            val spot = frame.spots[i]
+            // 胶囊停在右边:扇形那块里的横坐标从屏幕右边往回数(见 ArcContent 摆放)
+            val cx = shot.width - spot.x
+            for (dy in listOf(-1, 1)) {
+                val c = at(cx, spot.y + dy * (half * 3 / 4))
+                assertTrue("第 $i 个按钮不在它的位置上(取到底色): $item", !near(c, backdrop))
+                if (item is ArcItem.Slot && item.slot.entry == LaunchEntry.AskScreen) assertTrue("「问这一屏」按钮该是主题色: $c", near(c, accent))
+            }
+            val label = at(cx - half - (8 + 6) * density.toInt(), spot.y)
+            assertTrue("第 $i 个入口的标签不在按钮靠里那一侧: $item", !near(label, backdrop))
+        }
+        // 读屏顺序也不变:从上到下
+        val buttons = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).fetchSemanticsNodes()
+        assertEquals(listOf("问这一屏", "说话", "打字", "常用任务", "隐藏"), buttons.map { it.config[SemanticsProperties.ContentDescription].single() })
     }
 
     @Test fun tappingBlankSpaceCloses() {

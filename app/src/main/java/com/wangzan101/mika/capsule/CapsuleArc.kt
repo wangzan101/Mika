@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.R
@@ -114,44 +117,48 @@ internal fun ArcContent(
     val pad = with(LocalDensity.current) { CapsuleShadowRoom.roundToPx() }
     val right = frame.side == DockSide.Right
     val close = CustomAccessibilityAction(CardCopy.COLLAPSE) { dismiss(); true }
-    Layout(
-        content = {
-            items.forEachIndexed { i, item ->
-                val spot = frame.spots[i]
-                ArcEntry(
-                    item, labelFirst = right, order = i, close = close, onClick = { tap(item) },
-                    modifier = Modifier.graphicsLayer {
-                        val p = MikaMotion.Decelerate.transform(((shown.value * total - i * ARC_STAGGER_MS) / ARC_IN_MS).coerceIn(0f, 1f))
-                        // 从胶囊中心挪到自己的位置,同时放大、淡入;缩放以按钮为中心
-                        translationX = (if (right) spot.x - frame.from.x else frame.from.x - spot.x) * (1f - p)
-                        translationY = (frame.from.y - spot.y) * (1f - p)
-                        val scale = ARC_FROM_SCALE + (1f - ARC_FROM_SCALE) * p
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = (p * 2f).coerceAtMost(1f)
-                        val ox = if (size.width > 0f) half / size.width else 0.5f
-                        transformOrigin = TransformOrigin(if (right) 1f - ox else ox, 0.5f)
-                    },
-                )
+    // 位置都是按屏幕算好的([ArcFrame.spots]、哪边是屏幕里):从右往左的语言下也不镜像,不然按钮和标签在一行里对调,
+    // 按钮离开算好的位置、标签跑到屏幕边那一侧。字本身照常按内容从右往左排
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Layout(
+            content = {
+                items.forEachIndexed { i, item ->
+                    val spot = frame.spots[i]
+                    ArcEntry(
+                        item, labelFirst = right, order = i, close = close, onClick = { tap(item) },
+                        modifier = Modifier.graphicsLayer {
+                            val p = MikaMotion.Decelerate.transform(((shown.value * total - i * ARC_STAGGER_MS) / ARC_IN_MS).coerceIn(0f, 1f))
+                            // 从胶囊中心挪到自己的位置,同时放大、淡入;缩放以按钮为中心
+                            translationX = (if (right) spot.x - frame.from.x else frame.from.x - spot.x) * (1f - p)
+                            translationY = (frame.from.y - spot.y) * (1f - p)
+                            val scale = ARC_FROM_SCALE + (1f - ARC_FROM_SCALE) * p
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = (p * 2f).coerceAtMost(1f)
+                            val ox = if (size.width > 0f) half / size.width else 0.5f
+                            transformOrigin = TransformOrigin(if (right) 1f - ox else ox, 0.5f)
+                        },
+                    )
+                }
+            },
+            modifier = Modifier.testTag("capsule-arc")
+                .semantics { isTraversalGroup = true }
+                .pointerInput(Unit) { detectTapGestures { dismiss() } },
+        ) { measurables, _ ->
+            // 每个入口(按钮连标签)从按钮靠屏幕边的那一侧朝里排,最宽到 [ArcFrame.reach]
+            val rows = measurables.mapIndexed { i, m ->
+                val edge = frame.spots[i].x - half
+                m.measure(Constraints(maxWidth = (frame.reach - edge).coerceAtLeast(2 * half)))
             }
-        },
-        modifier = Modifier.testTag("capsule-arc")
-            .semantics { isTraversalGroup = true }
-            .pointerInput(Unit) { detectTapGestures { dismiss() } },
-    ) { measurables, _ ->
-        // 每个入口(按钮连标签)从按钮靠屏幕边的那一侧朝里排,最宽到 [ArcFrame.reach]
-        val rows = measurables.mapIndexed { i, m ->
-            val edge = frame.spots[i].x - half
-            m.measure(Constraints(maxWidth = (frame.reach - edge).coerceAtLeast(2 * half)))
-        }
-        // 胶囊让开后留下的那块也在窗口里([ArcFrame.cover])
-        val width = maxOf(rows.indices.maxOf { frame.spots[it].x - half + rows[it].width } + pad, frame.cover.x)
-        val height = maxOf(rows.indices.maxOf { frame.spots[it].y + rows[it].height / 2 } + pad, frame.cover.y)
-        layout(width, height) {
-            rows.forEachIndexed { i, r ->
-                val s = frame.spots[i]
-                val edge = s.x - half
-                r.place(if (right) width - edge - r.width else edge, s.y - r.height / 2)
+            // 胶囊让开后留下的那块也在窗口里([ArcFrame.cover])
+            val width = maxOf(rows.indices.maxOf { frame.spots[it].x - half + rows[it].width } + pad, frame.cover.x)
+            val height = maxOf(rows.indices.maxOf { frame.spots[it].y + rows[it].height / 2 } + pad, frame.cover.y)
+            layout(width, height) {
+                rows.forEachIndexed { i, r ->
+                    val s = frame.spots[i]
+                    val edge = s.x - half
+                    r.place(if (right) width - edge - r.width else edge, s.y - r.height / 2)
+                }
             }
         }
     }

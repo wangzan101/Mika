@@ -16,10 +16,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * 用户自己打开 App 时跳开屏广告:主屏上换到一个新 App(冷启动或从后台回来)就盯 [WATCH_MS],
+ * 用户自己打开 App 时跳开屏广告:主屏上换到一个新 App(冷启动或从后台回来)就盯 [WATCH_MS],界面一变就查一次,
  * 用和 Mika 屏上一样的定向查找([SplashScan])和规则([SplashAdSkipper.watch]),出了「跳过」就点。
  * [allowed] 说这个包能不能碰(开关关了、用户禁了这个 App、正在填验证码时不碰)。
  */
@@ -53,6 +55,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
         override suspend fun clickSkip(key: Int) = scan.click(key)
         override suspend fun tap(x: Int, y: Int) { this@MainSplashSkip.tap(x, y) }
         override suspend fun settle(ms: Long) = delay(ms)
+        override fun changes() = service.eventsFor(Display.DEFAULT_DISPLAY).filter { it.eventType and AndroidScreen.IGNORED_EVENTS == 0 }.map { }
     }
 
     init {

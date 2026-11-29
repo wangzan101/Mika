@@ -365,6 +365,12 @@ interface ScreenPort {
     /** 点 [skipScan] 最近一次给出的 [key]:对控件(或可点的上层)发无障碍点击,不行再在中心做手势。 */
     suspend fun clickSkip(key: Int): Boolean = false
 
+    /** 在 ([x],[y]) 快点一下,不等效果核对(跳过按钮第二次点用,要快);默认走 [tapXY]。 */
+    suspend fun tapSkip(x: Int, y: Int): Boolean = tapXY(x, y) is ActionResult.Ok
+
+    /** 这块屏上界面变了(内容、页面、窗口)的信号,只是个提醒,不带内容;不支持的端口没有信号。 */
+    fun uiChanges(): kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow()
+
     /** 此刻画面缩成的亮度格子(判动作效果用,见 [FrameGrid.sample]);没有画面、端口不支持时为 null。要便宜:不编码图片。 */
     suspend fun frameGrid(): FrameGrid? = null
 }

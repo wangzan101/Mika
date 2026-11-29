@@ -101,14 +101,36 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
                 sh("am start --display ${display.displayId} -a android.intent.action.VIEW -d '$deepLink' -p $pkg")
             }
             val end = System.currentTimeMillis() + SCREEN_WAIT_MS
+            val opened = mutableSetOf<String>()
             while (true) {
-                if (Checks.screenShows(screen.snapshot().elements.map { it.name }, text)) return true
+                val shot = screen.snapshot()
+                val names = shot.elements.map { it.name }
+                if (Checks.screenShows(names, text)) return true
+                // 列表里只显示了前一截:点进去看全文,看完退回列表,每一项至多点一次
+                val cut = Checks.truncatedAt(names, text).map { shot.elements[it] }.firstOrNull { it.name !in opened }
+                if (cut != null && opened.size < MAX_OPENED) {
+                    opened += cut.name
+                    if (screen.tapRef(cut.ref, shot.snapshotId) is ActionResult.Ok && insideShows(screen, text)) return true
+                    screen.back()
+                    delay(800)
+                    continue
+                }
                 if (System.currentTimeMillis() > end) return false
                 delay(500)
             }
         } finally {
             display.release()
         }
+    }
+
+    /** 点开以后的那一页 [INSIDE_WAIT_MS] 内出现了完整的 [text]。 */
+    private suspend fun insideShows(screen: AndroidScreen, text: String): Boolean {
+        val end = System.currentTimeMillis() + INSIDE_WAIT_MS
+        while (System.currentTimeMillis() < end) {
+            delay(500)
+            if (Checks.screenShows(screen.snapshot().elements.map { it.name }, text)) return true
+        }
+        return false
     }
 
     /**
@@ -155,5 +177,8 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
         val WS = Regex("\\s+")
         const val SCREEN_WAIT_MS = 10_000L
+        /** 列表里截断的项至多点开几个。 */
+        private const val MAX_OPENED = 3
+        private const val INSIDE_WAIT_MS = 5_000L
     }
 }

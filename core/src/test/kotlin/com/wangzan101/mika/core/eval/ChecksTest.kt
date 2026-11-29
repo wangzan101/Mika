@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.eval
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -189,6 +190,21 @@ class ChecksTest {
         assertFalse(Checks.screenShows(list, "Mika评测-quiet3b-notes-create-笔记乙"))
         assertFalse(Checks.screenShows(listOf("otes-create-笔记", "Mika评测-quiet3b-n"), marker))
         assertFalse(Checks.screenShows(listOf("今天"), ""))
+    }
+
+    /** 列表里标题截短、预览被别的字占了:找出只显示了前一截的那一项,点进去再核对。别的笔记、太短的、整串都在的不算。 */
+    @Test fun truncatedItemsFoundForOpening() {
+        val marker = "Mika评测-cand5-notes-create-笔记甲"
+        val list = listOf(
+            "今天",
+            "Mika评测-cand5-notes-create-清单 “笔记助理”服务对笔记中的文本内容…",
+            "Mika评测-cand5-not “笔记助理”服务对笔记中的文本内容进行智能分析总结…",
+            "Mika评测-cand5-notes-cr…",
+            "Mika",
+        )
+        assertEquals(listOf(3, 2), Checks.truncatedAt(list, marker))
+        assertEquals(emptyList<Int>(), Checks.truncatedAt(listOf("Mika评测-cand5-notes-create-笔记甲 买鸡蛋"), marker))
+        assertEquals(emptyList<Int>(), Checks.truncatedAt(list, "短"))
     }
 
     @Test fun answerRegexMatches() {

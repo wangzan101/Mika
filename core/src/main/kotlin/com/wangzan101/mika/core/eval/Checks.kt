@@ -81,6 +81,30 @@ object Checks {
         return false
     }
 
+    /**
+     * 列表里只显示了 [text] 前一截的控件(按空白分开的一段或连着几段,去掉末尾省略号后是 [text] 的前缀,至少 [MIN_SPLIT] 个字、不是整串),
+     * 返回它们在 [names] 里的下标,留下的越长越靠前。点进去才看得到全文(列表把标题截短、预览又被别的字占了)。
+     */
+    fun truncatedAt(names: List<String>, text: String): List<Int> {
+        val want = text.replace(WS, "")
+        if (want.length <= MIN_SPLIT) return emptyList()
+        val hits = mutableListOf<Pair<Int, Int>>()
+        for ((i, name) in names.withIndex()) {
+            val segs = name.trim().split(WS).map { it.removeSuffix("…").removeSuffix("...") }.filter { it.isNotEmpty() }
+            var best = 0
+            for (s in segs.indices) {
+                var joined = ""
+                for (e in s until segs.size) {
+                    joined += segs[e]
+                    if (!want.startsWith(joined)) break
+                    if (joined.length in MIN_SPLIT until want.length) best = maxOf(best, joined.length)
+                }
+            }
+            if (best > 0) hits += i to best
+        }
+        return hits.sortedByDescending { it.second }.map { it.first }
+    }
+
     private const val MIN_SPLIT = 6
     private val WS = Regex("\\s+")
 

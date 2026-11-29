@@ -230,13 +230,13 @@ class RunTimelineViewModel(
         }
 
         /**
-         * 一步「做了什么」的直白说法：有控件名就用「工具「名字」」，参数是包名时用应用名兜底，
+         * 一步「做了什么」的直白说法：有控件名就用「工具 · 名字」(界面有多种语言,不用中文引号)，参数是包名时用应用名兜底，
          * 只剩内部编号(@e40)时只说工具，不把编号露给用户。文案决策放在这里，界面只负责显示。
          */
         internal fun actionLabel(tool: String?, target: String?, detail: String?, appName: String? = null): String {
             val name = target?.takeIf { it.isNotBlank() } ?: appName?.takeIf { it.isNotBlank() }
             return when {
-                tool != null && name != null -> "$tool「$name」"
+                tool != null && name != null -> "$tool · $name"
                 tool != null && detail != null && !detail.startsWith("@") -> "$tool · $detail"
                 tool != null -> tool
                 else -> detail.orEmpty()

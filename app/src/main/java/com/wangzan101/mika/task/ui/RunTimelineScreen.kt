@@ -284,9 +284,8 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     val action = if (mcpLabels.isNotEmpty()) mcpLabels.joinToString(" · ")
         else RunTimelineViewModel.actionLabel(s.tool, target, detail, appName)
             .ifEmpty { s.activities.firstOrNull()?.let { listOfNotNull(it.label, it.target).joinToString(" · ") }.orEmpty() }
-    // 标题优先用模型这句话;没有就退回"做了什么"的直白描述,再没有就用结果(完成/生效/出错)
-    val title = s.said.ifBlank { action }.ifBlank { s.result.orEmpty() }
-    val showAction = s.said.isNotBlank() && action.isNotBlank() && action != s.said
+    // 标题说"做了什么"(带控件名/应用名);没有就用结果(完成/生效/出错)。模型的话仍在展开里按 Markdown 显示
+    val title = action.ifBlank { s.result.orEmpty() }
     val showResult = s.result != null && s.result != title
     StepItem(
         if (failed) StepState.Failed else StepState.Done, first, last,
@@ -313,12 +312,9 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
                 }
                 if (hasMore) Icon(MikaIcons.Chevron, null, Modifier.size(16.dp).padding(start = 2.dp), tint = c.ink3)
             }
-            if (showAction) {
-                Text(action, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
             Text(RunTimelineViewModel.timingLabel(s.timing), Modifier.padding(top = 2.dp), style = MikaType.Hint, color = c.ink3)
             if (open && hasMore) {
-                if (s.said.isNotEmpty() && s.said != title) {
+                if (s.said.isNotEmpty()) {
                     MarkdownText(s.said, MikaType.Caption.copy(color = c.ink2), Modifier.padding(top = 9.dp))
                 }
                 s.activities.forEach { a ->

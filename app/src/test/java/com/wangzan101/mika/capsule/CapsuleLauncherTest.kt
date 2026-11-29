@@ -139,6 +139,19 @@ class CapsuleLauncherTest {
             slots(CapsuleLauncher.items(idle, null, noAsk, emptyList(), canTalk = false)).map { it.entry })
     }
 
+    @Test fun tapLabelSaysTheCapsuleOpensShortcuts() {
+        // 点了出扇形的样子:读屏说「展开入口」,不说「展开看这件事」
+        for (kind in listOf(CapsuleKind.Idle, CapsuleKind.Running, CapsuleKind.Held, CapsuleKind.Done, CapsuleKind.Failed, CapsuleKind.KeptPage, CapsuleKind.Notice)) {
+            assertEquals(kind.name, "展开入口", CapsuleLauncher.tapLabel(kind, noteOpensMika = false))
+        }
+        // 急事、交到你手上时照旧直接展开卡片,说法不变
+        for (kind in listOf(CapsuleKind.NeedConfirm, CapsuleKind.NeedAnswer, CapsuleKind.NeedTakeover, CapsuleKind.NeedStep, CapsuleKind.HandedOver)) {
+            assertEquals(kind.name, "展开看这件事", CapsuleLauncher.tapLabel(kind, noteOpensMika = false))
+        }
+        // 胶囊上闪着一句、点它打开 Mika 时照旧
+        assertEquals("打开 Mika", CapsuleLauncher.tapLabel(CapsuleKind.Idle, noteOpensMika = true))
+    }
+
     @Test fun statusLabelReadsTheState() {
         assertEquals("看进度 · 订周六的票", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Running, "订周六的票")))
         assertEquals("看结果 · 订周六的票 · 办好了", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Done, "订周六的票")))

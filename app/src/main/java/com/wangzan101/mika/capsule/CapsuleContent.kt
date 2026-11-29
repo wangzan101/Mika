@@ -138,7 +138,7 @@ fun CapsuleContent(
     onHandBack: () -> Unit,
     modifier: Modifier = Modifier,
     side: DockSide = DockSide.Right,
-    tapLabel: String = CapsuleCopy.EXPAND,
+    tapLabel: String = CapsuleLauncher.tapLabel(view.kind, noteOpensMika = false),
     onSwapSide: (() -> Unit)? = null,
     alpha: Float = 1f,
     onSendScreen: (() -> Unit)? = null,

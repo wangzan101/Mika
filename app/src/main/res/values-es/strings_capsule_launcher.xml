@@ -4,6 +4,7 @@
     <string name="capsule_arc_talk">Hablar</string>
     <string name="capsule_arc_type">Escribir</string>
     <string name="capsule_arc_hide">Ocultar</string>
+    <string name="capsule_arc_open_shortcuts">Abrir accesos</string>
     <string name="capsule_arc_new_chat">Nuevo chat</string>
     <string name="capsule_arc_voice_call">Llamada de voz</string>
     <string name="capsule_arc_teach">Enseñar a Mika</string>

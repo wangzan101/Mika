@@ -4,6 +4,7 @@
     <string name="capsule_arc_talk">說話</string>
     <string name="capsule_arc_type">打字</string>
     <string name="capsule_arc_hide">隱藏</string>
+    <string name="capsule_arc_open_shortcuts">展開入口</string>
     <string name="capsule_arc_new_chat">新對話</string>
     <string name="capsule_arc_voice_call">語音通話</string>
     <string name="capsule_arc_teach">教 Mika</string>

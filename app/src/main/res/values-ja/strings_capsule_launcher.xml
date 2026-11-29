@@ -4,6 +4,7 @@
     <string name="capsule_arc_talk">話す</string>
     <string name="capsule_arc_type">入力する</string>
     <string name="capsule_arc_hide">隠す</string>
+    <string name="capsule_arc_open_shortcuts">ショートカットを開く</string>
     <string name="capsule_arc_new_chat">新しい会話</string>
     <string name="capsule_arc_voice_call">音声通話</string>
     <string name="capsule_arc_teach">Mika に教える</string>

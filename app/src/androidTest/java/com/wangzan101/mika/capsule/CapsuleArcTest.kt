@@ -1,5 +1,6 @@
 package com.wangzan101.mika.capsule
 
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,6 +58,7 @@ class CapsuleArcTest {
     private val picked = mutableListOf<ArcItem>()
     private var closed = 0
     private lateinit var frame: ArcFrame
+    private var arcView: android.view.View? = null
     private var accent = Color.Unspecified
 
     /** 胶囊停在右边、屏幕中间,按 [ArcLayout.spots] 摆好扇形再画;[rtl] 时整个界面是从右往左的语言,[backdrop] 是扇形底下的颜色。 */
@@ -71,6 +73,7 @@ class CapsuleArcTest {
             val ball = px(CapsuleController.BALL_DP) / 2
             val keep = IntRect(cx - ball, cy - ball, cx + ball, cy + ball)
             frame = ArcFrame.of(spots, DockSide.Right, cx, cy, width, inner = px(12), half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt(), pad = px(8), keep = keep)!!
+            arcView = LocalView.current
             MikaTheme(dark = false, reduceMotion = true) {
                 accent = MikaTheme.colors.accent
                 // MikaTheme 按系统语言定方向,换成从右往左要在它里面换
@@ -128,6 +131,19 @@ class CapsuleArcTest {
         // 读屏顺序也不变:从上到下
         val buttons = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).fetchSemanticsNodes()
         assertEquals(listOf("问这一屏", "说话", "打字", "常用任务", "隐藏"), buttons.map { it.config[SemanticsProperties.ContentDescription].single() })
+    }
+
+    /** 读屏开着时扇形展开后焦点要放到的那个入口:读屏顺序第一个,就是最上面的「问这一屏」。(真开读屏挪焦点这一步测不了,见 focusFirstArcEntry) */
+    @Test fun firstEntryForScreenReaderFocusIsTheTopOne() {
+        show(idleItems())
+        val first = compose.runOnIdle { firstArcEntry(arcView!!) }
+        assertEquals(listOf("问这一屏"), first?.config?.get(SemanticsProperties.ContentDescription))
+    }
+
+    @Test fun firstEntryForScreenReaderFocusIsTheStatusEntryWhenThereIsOne() {
+        val view = CapsuleView.Shown(CapsuleKind.Running, "正在做", count = 1, runKey = "r1")
+        show(CapsuleLauncher.items(view, "订周六的票", CapsuleLauncher.DEFAULT, emptyList(), canTalk = true))
+        assertEquals(listOf("看进度 · 订周六的票"), compose.runOnIdle { firstArcEntry(arcView!!) }?.config?.get(SemanticsProperties.ContentDescription))
     }
 
     @Test fun tappingBlankSpaceCloses() {

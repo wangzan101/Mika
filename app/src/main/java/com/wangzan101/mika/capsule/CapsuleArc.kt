@@ -1,5 +1,13 @@
 package com.wangzan101.mika.capsule
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.node.RootForTest
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityManager
+import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -66,8 +74,12 @@ import kotlin.math.ceil
 internal fun CapsuleController.ArcOverlay() {
     if (!arcOpen) return
     val frame = arcFrame ?: return
+    val view = LocalView.current
     MikaTheme(reduceMotion = animationsOff(context)) {
-        ArcContent(arcItems, frame, closing = arcClosing, onItem = ::onArcItem, onClose = { closeArc() }, onClosed = ::arcClosed)
+        ArcContent(
+            arcItems, frame, closing = arcClosing, onItem = ::onArcItem, onClose = { closeArc() }, onClosed = ::arcClosed,
+            onShown = { focusFirstArcEntry(view) },
+        )
     }
 }
 
@@ -77,13 +89,14 @@ internal fun CapsuleController.ArcOverlay() {
  * 点一个入口(按钮或它的标签)交给 [onItem];点在这块里别的地方(包括胶囊让开后留下的那块,见 [ArcFrame.cover])交给 [onClose],
  * 这一下由窗口接住,不传给下面的 App。
  * 读屏下每个入口是一个按钮,读标签全文(含状态入口的任务名),按从上到下的顺序;每个上面另有一个「收起」操作。
- * 展开时按钮从胶囊中心依次长出来([ArcFrame.from]);[closing] 时倒着缩回去,缩完交给 [onClosed],这时点按钮不算。
+ * 展开时按钮从胶囊中心依次长出来([ArcFrame.from]),都到位后调 [onShown](读屏焦点放到第一个入口上,见 [focusFirstArcEntry]);
+ * [closing] 时倒着缩回去,缩完交给 [onClosed],这时点按钮不算。
  * 减少动态效果时直接出现、直接收起。
  */
 @Composable
 internal fun ArcContent(
     items: List<ArcItem>, frame: ArcFrame, onItem: (ArcItem) -> Unit, onClose: () -> Unit,
-    closing: Boolean = false, onClosed: () -> Unit = {},
+    closing: Boolean = false, onClosed: () -> Unit = {}, onShown: () -> Unit = {},
 ) {
     if (items.isEmpty() || items.size != frame.spots.size) return
     val still = MikaTheme.reduceMotion
@@ -93,12 +106,16 @@ internal fun ArcContent(
     val done by rememberUpdatedState(onClosed)
     val shut by rememberUpdatedState(closing)
     val dismiss by rememberUpdatedState(onClose)
+    val ready by rememberUpdatedState(onShown)
     LaunchedEffect(closing) {
         if (!closing) {
             // 收到一半又展开:从此刻的大小接着长,剩下的路按比例走
             runOverlayOpen(still) { shown.animateTo(1f, tween((total * (1f - shown.value)).toInt(), easing = LinearEasing)) }
             // 帧停了(浮层收不到下一帧)时上面走不完:直接到位,不留一圈看不见却点得到的按钮
             shown.snapTo(1f)
+            // 到位的这一帧画出来、读屏那边的树跟上了,再把读屏焦点挪过来(看不见的按钮读屏摸不到)
+            withFrameNanos { }
+            ready()
         } else {
             runOverlayClose(still) {
                 shown.animateTo(0f, tween((ARC_OUT_MS * shown.value).toInt(), easing = LinearEasing))
@@ -267,3 +284,26 @@ private const val ARC_IN_MS = 260
 private const val ARC_OUT_MS = 180
 private const val ARC_STAGGER_MS = 26
 private const val ARC_FROM_SCALE = 0.3f
+
+/**
+ * 读屏开着时扇形一展开,读屏焦点放到最上面那个入口(读屏顺序第一个),不留在胶囊或下面的 App 上,
+ * 用户不用满屏去摸刚冒出来的一圈按钮;接着左右滑就是从上到下一个个入口。读屏没开、找不到那个入口时什么都不做,返回 false。
+ * [view] 是扇形窗口里的 Compose 视图(LocalView)。
+ */
+internal fun focusFirstArcEntry(view: View): Boolean {
+    val a11y = view.context.getSystemService(AccessibilityManager::class.java) ?: return false
+    if (!a11y.isEnabled || !a11y.isTouchExplorationEnabled) return false
+    val first = firstArcEntry(view) ?: return false
+    // Compose 给读屏的虚拟节点编号就是语义节点的编号
+    return view.accessibilityNodeProvider?.performAction(first.id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) == true
+}
+
+/** 扇形里读屏顺序第一个入口(按钮、[traversalIndex] 是 0 的那个);不是 Compose 视图、还没排好时为 null。 */
+internal fun firstArcEntry(view: View): SemanticsNode? {
+    fun find(node: SemanticsNode): SemanticsNode? {
+        val c = node.config
+        if (c.getOrNull(SemanticsProperties.Role) == Role.Button && c.getOrNull(SemanticsProperties.TraversalIndex) == 0f) return node
+        return node.children.firstNotNullOfOrNull(::find)
+    }
+    return (view as? RootForTest)?.semanticsOwner?.unmergedRootSemanticsNode?.let(::find)
+}

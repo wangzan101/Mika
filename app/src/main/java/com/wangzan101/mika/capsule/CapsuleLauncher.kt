@@ -76,6 +76,16 @@ object CapsuleLauncher {
         }
     }
 
+    /**
+     * 读屏念的「点一下胶囊做什么」:胶囊上闪着一句、点它打开 Mika 时是打开 Mika;出扇形的样子([opensArc])是展开入口;
+     * 急事、交到你手上时照旧是展开看这件事。
+     */
+    fun tapLabel(kind: CapsuleKind, noteOpensMika: Boolean): String = when {
+        noteOpensMika -> tr(R.string.capsule_voice_open)
+        opensArc(kind) -> tr(R.string.capsule_arc_open_shortcuts)
+        else -> tr(R.string.capsule_expand)
+    }
+
     /** 点胶囊出不出扇形:有急事、App 已交到你手上时照旧直接展开卡片。 */
     fun opensArc(kind: CapsuleKind): Boolean = !kind.needsYou && kind != CapsuleKind.HandedOver
 

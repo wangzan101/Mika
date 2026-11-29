@@ -4,6 +4,7 @@
     <string name="capsule_arc_talk">Сказать</string>
     <string name="capsule_arc_type">Написать</string>
     <string name="capsule_arc_hide">Скрыть</string>
+    <string name="capsule_arc_open_shortcuts">Открыть ярлыки</string>
     <string name="capsule_arc_new_chat">Новый чат</string>
     <string name="capsule_arc_voice_call">Голосовой звонок</string>
     <string name="capsule_arc_teach">Научить Mika</string>

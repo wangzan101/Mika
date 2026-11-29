@@ -4,6 +4,7 @@
     <string name="capsule_arc_talk">말하기</string>
     <string name="capsule_arc_type">입력하기</string>
     <string name="capsule_arc_hide">숨기기</string>
+    <string name="capsule_arc_open_shortcuts">바로가기 열기</string>
     <string name="capsule_arc_new_chat">새 대화</string>
     <string name="capsule_arc_voice_call">음성 통화</string>
     <string name="capsule_arc_teach">Mika 가르치기</string>

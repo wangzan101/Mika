@@ -21,8 +21,9 @@ import kotlinx.serialization.Serializable
  *   子步中的读计入读、其余计入操作,不重复计;没有活动的控制类调用(等待、问用户、请确认、交给用户、说做不成)不算读也不算操作。
  *   [uiWaitMs] 是等界面的时间:单个工具里端口等界面稳定的部分(端口能报时才有,仍算在那次读或操作里),
  *   加上一批动作里各步做完后按条件等界面的时间——后者和单独调等待工具一样不算操作,落在 [otherMs] 里。
- * - [settleMs] / [typeMs] / [paceMs]:各步(含子步,各记各的不重复)里等界面稳定或变化、一段一段打字、为节奏有意停的时间之和
- *   (见 [StepTiming]);都含在读、操作的耗时里,用来看慢在哪。旧记录没有这几项为 0。
+ * - [settleMs] / [typeMs] / [paceMs] / [readMs] / [shotMs] / [ocrMs] / [gestureMs]:各步(含子步,各记各的不重复)里等界面稳定或变化、
+ *   一段一段打字、为节奏有意停、读控件树、截图给模型、认屏上文字、动作本身的时间之和(见 [StepTiming]);都含在读、操作的耗时里,
+ *   互不重叠,用来看慢在哪。旧记录没有这几项为 0。
  * - [otherMs]:总时长减模型、读、操作,剩下的是等用户、重试退避、控制类调用、核查与其他开销。
  * - [steps]:主循环走到第几轮(真执行了的回复里最大的步号);[observeCalls] / [actCalls] 是读、操作各做了几次(含子步)。
  * - [outcome]:[RunEvent.TaskEnded.outcome],没结束为 unfinished;[failKind] 是失败的类别;[judged] 是交出回答后另判的结局。
@@ -53,6 +54,10 @@ data class RunMetrics(
     val settleMs: Long = 0,
     val typeMs: Long = 0,
     val paceMs: Long = 0,
+    val readMs: Long = 0,
+    val shotMs: Long = 0,
+    val ocrMs: Long = 0,
+    val gestureMs: Long = 0,
     val observeCalls: Int = 0,
     val actCalls: Int = 0,
     val steps: Int = 0,
@@ -93,9 +98,7 @@ data class RunMetrics(
         private var steps = 0
         private var judged: String? = null
         private val tools = mutableListOf<Tool>()
-        private var settle = 0L
-        private var type = 0L
-        private var pace = 0L
+        private var parts = StepTiming()
         /** (来源, 步, 调用 id) → 活动种类(observe / act)。 */
         private val kinds = HashMap<Triple<String, Int, String?>, String>()
 
@@ -119,7 +122,7 @@ data class RunMetrics(
                 }
                 is RunEvent.ToolResult -> {
                     tools += Tool(e.step, e.source, e.callId, e.durationMs.coerceAtLeast(0), e.waitMs.coerceAtLeast(0))
-                    e.timing?.let { settle += it.settleMs.coerceAtLeast(0); type += it.typeMs.coerceAtLeast(0); pace += it.paceMs.coerceAtLeast(0) }
+                    e.timing?.let { parts = parts.plus(it) }
                 }
                 is RunEvent.Activity -> {
                     kinds[Triple(e.source, e.step, e.callId)] = e.kind
@@ -181,9 +184,13 @@ data class RunMetrics(
                 observeMs = observe,
                 actMs = act,
                 uiWaitMs = top.sumOf { it.waitMs },
-                settleMs = settle,
-                typeMs = type,
-                paceMs = pace,
+                settleMs = parts.settleMs,
+                typeMs = parts.typeMs,
+                paceMs = parts.paceMs,
+                readMs = parts.readMs,
+                shotMs = parts.shotMs,
+                ocrMs = parts.ocrMs,
+                gestureMs = parts.gestureMs,
                 observeCalls = counted.count { it == OBSERVE },
                 actCalls = counted.count { it == ACT },
                 steps = steps,

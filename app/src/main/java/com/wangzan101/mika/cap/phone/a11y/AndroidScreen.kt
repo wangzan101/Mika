@@ -142,15 +142,16 @@ class AndroidScreen(
     suspend fun accessPackages(): List<String?> = capture.accessPackages()
     suspend fun ensureDisplay() { capture.ensureDisplay() }
 
-    override suspend fun snapshot(): ScreenSnapshot = capture.snapshot()
-    override suspend fun peek(): ScreenSnapshot = capture.peek()
+    // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
+    override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }
+    override suspend fun peek(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.peek() }
     internal suspend fun smsSnapshot(register: Boolean): ScreenSnapshot = capture.smsSnapshot(register)
     internal fun foregroundTaskPackage(): String? = capture.foregroundTaskPackage()
     fun foregroundApps(): Flow<TargetApp> = capture.foregroundApps()
-    override suspend fun screenshotPng(): ByteArray? = capture.screenshotPng()
+    override suspend fun screenshotPng(): ByteArray? = StepTimer.measure(StepTimer.Part.Shot) { capture.screenshotPng() }
     internal fun frameServable(): Boolean = capture.frameServable()
     internal suspend fun awaitFrameAfter(startedAt: Long) = capture.awaitFrameAfter(startedAt)
-    override suspend fun readVisibleText(): List<VisibleTextLine>? = capture.readVisibleText()
+    override suspend fun readVisibleText(): List<VisibleTextLine>? = StepTimer.measure(StepTimer.Part.Ocr) { capture.readVisibleText() }
     override suspend fun frameGrid(): FrameGrid? = capture.frameGrid()
     private val splash = SplashScan(this)
     override suspend fun skipScan(thorough: Boolean, ids: List<String>): com.wangzan101.mika.core.screen.uistate.SkipScan? = splash.scan(thorough, ids)
@@ -367,7 +368,7 @@ class AndroidScreen(
         val w = spill.armSpillWatch()
         val changed = withEventClock { clock ->
             clock.mark()
-            if (action()) {
+            if (StepTimer.measure(StepTimer.Part.Gesture) { action() }) {
                 val retry: (suspend () -> Boolean)? = if (backup != null) {
                     {
                         if (!handedOver() && ScreenReader.topPackage(windows()) == beforePkg && textInput.imeBounds() == beforeIme) {

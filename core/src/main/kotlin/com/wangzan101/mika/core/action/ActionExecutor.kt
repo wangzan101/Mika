@@ -257,7 +257,7 @@ class ActionExecutor(
         // 改状态的动作:记下执行前账本的位置,之后(含这次结果自带的那一屏)有没有重新读过由回答前的核对来看
         val changes = tools.declaredRisk(call.name) != Risk.Read && (s.offScreen || ClassifiedRisk.changesState(s.verb))
         val mark = tools.ledgerMark()
-        // 这一步里等界面、打字各花了多久(端口和读屏往里记;脚本的子步各装各的,不重复算)
+        // 这一步里等界面、打字、读屏、截图、认字、动作本身各花了多久(端口往里记;脚本的子步各装各的,不重复算)
         val timer = StepTimer()
         val raw = (s.preset ?: offScreen?.exhausted(call.name)?.let { ToolExecution(it) } ?: withContext(timer) { execute(s, sub) })
             .let { r -> s.note?.let { r.with(content = JsonObject(r.content + it)) } ?: r }
@@ -305,7 +305,11 @@ class ActionExecutor(
             Frames.None -> null
         }
         recorder.result(n, call.name, s.verb, content, exec.record, exec.changed, shotId, durationMs, policy.source, call.id, exec.waitMs,
-            timing = StepTiming(settleMs = timer.settleMs, typeMs = timer.typeMs, paceMs = exec.waitMs))
+            timing = StepTiming(
+                settleMs = timer.settleMs, typeMs = timer.typeMs, paceMs = exec.waitMs,
+                readMs = timer.ms(StepTimer.Part.Read), shotMs = timer.ms(StepTimer.Part.Shot),
+                ocrMs = timer.ms(StepTimer.Part.Ocr), gestureMs = timer.ms(StepTimer.Part.Gesture),
+            ))
         if (recorder.savesScreens) exec.playback?.let { capture ->
             val beforeId = capture.before?.let(recorder::saveFrame)
             val afterId = capture.after?.let(recorder::saveFrame)

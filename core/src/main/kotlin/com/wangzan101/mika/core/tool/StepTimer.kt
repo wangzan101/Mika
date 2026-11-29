@@ -7,42 +7,41 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * 一次工具调用里时间花在哪:等界面稳定([settleMs])、一段一段打字([typeMs])。执行入口每次调用装一个(协程上下文),
- * core 和端口在等界面、打字的地方各自往里记;没装(别处调用)时什么也不记。只进运行记录,用来看一步慢在哪。
+ * 一次工具调用里时间花在哪:等界面稳定([settleMs])、一段一段打字([typeMs])、读控件树、
+ * 截图给模型、认屏上文字、动作本身(注入手势、按键,[Part.Gesture])。执行入口每次调用装一个(协程上下文),
+ * core 和端口在这些地方各自往里记;没装(别处调用)时什么也不记。只进运行记录,用来看一步慢在哪。
  *
- * 等界面会层层套(动作后等变化里再等安静):只量最外层那一次,里面的不重复记。
+ * 各项互不重叠:套在另一项里的(等界面里的读屏、认字前等画面停稳)只算最外层那一项,
+ * 所以各项加起来不超过这次调用的耗时,剩下的是找控件、核对、拼结果这些。
  */
 class StepTimer : AbstractCoroutineContextElement(StepTimer) {
-    private val settle = AtomicLong()
-    private val type = AtomicLong()
-    private val settleDepth = AtomicInteger()
+    enum class Part { Settle, Type, Read, Shot, Ocr, Gesture }
 
-    val settleMs: Long get() = settle.get()
-    val typeMs: Long get() = type.get()
+    private val spent = Array(Part.entries.size) { AtomicLong() }
+    private val depth = AtomicInteger()
+
+    fun ms(part: Part): Long = spent[part.ordinal].get()
+    val settleMs: Long get() = ms(Part.Settle)
+    val typeMs: Long get() = ms(Part.Type)
 
     companion object Key : CoroutineContext.Key<StepTimer> {
-        /** 等界面稳定、等界面变化:[block] 的耗时记进 [settleMs](套在另一次等待里的不记)。 */
-        suspend fun <T> settle(block: suspend () -> T): T {
+        /** [block] 的耗时记进 [part];套在另一项里的不记。 */
+        suspend fun <T> measure(part: Part, block: suspend () -> T): T {
             val t = coroutineContext[StepTimer] ?: return block()
-            if (t.settleDepth.getAndIncrement() > 0) return try { block() } finally { t.settleDepth.decrementAndGet() }
+            if (t.depth.getAndIncrement() > 0) return try { block() } finally { t.depth.decrementAndGet() }
             val start = System.nanoTime()
             try {
                 return block()
             } finally {
-                t.settle.addAndGet((System.nanoTime() - start) / 1_000_000)
-                t.settleDepth.decrementAndGet()
+                t.spent[part.ordinal].addAndGet((System.nanoTime() - start) / 1_000_000)
+                t.depth.decrementAndGet()
             }
         }
 
-        /** 像人一样一段一段打字:[block] 的耗时记进 [typeMs]。 */
-        suspend fun <T> typing(block: suspend () -> T): T {
-            val t = coroutineContext[StepTimer] ?: return block()
-            val start = System.nanoTime()
-            try {
-                return block()
-            } finally {
-                t.type.addAndGet((System.nanoTime() - start) / 1_000_000)
-            }
-        }
+        /** 等界面稳定、等界面变化。 */
+        suspend fun <T> settle(block: suspend () -> T): T = measure(Part.Settle, block)
+
+        /** 像人一样一段一段打字。 */
+        suspend fun <T> typing(block: suspend () -> T): T = measure(Part.Type, block)
     }
 }

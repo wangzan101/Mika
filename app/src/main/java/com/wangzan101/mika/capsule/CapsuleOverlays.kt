@@ -64,13 +64,13 @@ internal fun CapsuleController.VoicePanelOverlay() {
     }
 }
 
-/** 边上那个窗口里:一颗、胶囊或那一条;卡片出来后、扇形开着时是空的,卡片往回缩时一颗同时从边上冒出来。胶囊上闪着一句时显示那句。 */
+/** 边上那个窗口里:一颗、胶囊或那一条;卡片出来后、扇形开着(还没开始收起)时是空的,卡片往回缩时一颗同时从边上冒出来。胶囊上闪着一句时显示那句。 */
 @Composable
 internal fun CapsuleController.CapsuleOverlay() {
     val shown = view ?: return
     if (card != null && cardOut && !closing) return
-    // 扇形开着:一颗让开(窗口同时显式隐藏),收起后再从边上冒出来
-    if (arcOpen) return
+    // 扇形开着:一颗让开(窗口同时显式隐藏),扇形一开始收起就从边上冒出来,按钮缩回它那里
+    if (arcOpen && !arcClosing) return
     val n = note
     val v = if (n == null || shown.kind == CapsuleKind.HandedOver) shown
         else shown.copy(kind = n.kind, text = n.text, detail = null, count = 0, needCount = 0, pill = true, widthEpoch = -n.id)

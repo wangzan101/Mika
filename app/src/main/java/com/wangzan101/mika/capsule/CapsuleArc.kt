@@ -17,7 +17,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
@@ -53,46 +56,70 @@ import com.wangzan101.mika.ui.theme.animationsOff
 import kotlin.math.ceil
 
 // 胶囊:扇形入口的界面
-/** 扇形那一块窗口里:扇形开着时是一圈入口,收起时什么都没有(窗口同时显式藏起来,见 [syncWindowVisibility])。 */
+/**
+ * 扇形那一块窗口里:扇形开着时是一圈入口,正在收起时按钮缩回胶囊,收起后什么都没有(窗口同时显式藏起来,见 [syncWindowVisibility])。
+ */
 @Composable
 internal fun CapsuleController.ArcOverlay() {
     if (!arcOpen) return
     val frame = arcFrame ?: return
     MikaTheme(reduceMotion = animationsOff(context)) {
-        ArcContent(arcItems, frame, onItem = ::onArcItem, onClose = ::closeArc)
+        ArcContent(arcItems, frame, closing = arcClosing, onItem = ::onArcItem, onClose = { closeArc() }, onClosed = ::arcClosed)
     }
 }
 
 /**
  * 扇形的样子(不碰控制器):[items] 从上到下,第 i 个的按钮中心在 [frame] 的第 i 个位置,标签在按钮靠屏幕里的那一侧、隔 8dp,
  * 放不下时截断。状态入口用主题色底(办好了用绿色底),「问这一屏」实心主题色,隐藏最淡;按钮有自己的底色,深浅色下都看得清。
- * 点一个入口(按钮或它的标签)交给 [onItem];点在这块里别的地方交给 [onClose],这一下由窗口接住,不传给下面的 App。
+ * 点一个入口(按钮或它的标签)交给 [onItem];点在这块里别的地方(包括胶囊让开后留下的那块,见 [ArcFrame.cover])交给 [onClose],
+ * 这一下由窗口接住,不传给下面的 App。
  * 读屏下每个入口是一个按钮,读标签全文(含状态入口的任务名),按从上到下的顺序;每个上面另有一个「收起」操作。
- * 展开时按钮从胶囊中心依次长出来([ArcFrame.from]),减少动态效果时直接出现。
+ * 展开时按钮从胶囊中心依次长出来([ArcFrame.from]);[closing] 时倒着缩回去,缩完交给 [onClosed],这时点按钮不算。
+ * 减少动态效果时直接出现、直接收起。
  */
 @Composable
-internal fun ArcContent(items: List<ArcItem>, frame: ArcFrame, onItem: (ArcItem) -> Unit, onClose: () -> Unit) {
+internal fun ArcContent(
+    items: List<ArcItem>, frame: ArcFrame, onItem: (ArcItem) -> Unit, onClose: () -> Unit,
+    closing: Boolean = false, onClosed: () -> Unit = {},
+) {
     if (items.isEmpty() || items.size != frame.spots.size) return
     val still = MikaTheme.reduceMotion
     val shown = remember { Animatable(if (still) 1f else 0f) }
     val total = ARC_IN_MS + ARC_STAGGER_MS * (items.size - 1).coerceAtLeast(0)
-    LaunchedEffect(Unit) {
-        runOverlayOpen(still) { shown.animateTo(1f, tween(total, easing = LinearEasing)) }
-        // 帧停了(浮层收不到下一帧)时上面走不完:直接到位,不留一圈看不见却点得到的按钮
-        shown.snapTo(1f)
+    val pick by rememberUpdatedState(onItem)
+    val done by rememberUpdatedState(onClosed)
+    val shut by rememberUpdatedState(closing)
+    val dismiss by rememberUpdatedState(onClose)
+    LaunchedEffect(closing) {
+        if (!closing) {
+            // 收到一半又展开:从此刻的大小接着长,剩下的路按比例走
+            runOverlayOpen(still) { shown.animateTo(1f, tween((total * (1f - shown.value)).toInt(), easing = LinearEasing)) }
+            // 帧停了(浮层收不到下一帧)时上面走不完:直接到位,不留一圈看不见却点得到的按钮
+            shown.snapTo(1f)
+        } else {
+            runOverlayClose(still) {
+                shown.animateTo(0f, tween((ARC_OUT_MS * shown.value).toInt(), easing = LinearEasing))
+                // 完全看不见的那一帧先画出来,再藏窗口,不留一帧半透明的按钮
+                withFrameNanos { }
+            }
+            // 帧停了也不把中间帧留在屏上
+            shown.snapTo(0f)
+            done()
+        }
     }
+    val tap = { item: ArcItem -> if (!shut) pick(item) }
     val density = LocalDensity.current.density
     // 和 [ArcLayout.spots] 同一个按钮半径
     val half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt()
     val pad = with(LocalDensity.current) { CapsuleShadowRoom.roundToPx() }
     val right = frame.side == DockSide.Right
-    val close = CustomAccessibilityAction(CardCopy.COLLAPSE) { onClose(); true }
+    val close = CustomAccessibilityAction(CardCopy.COLLAPSE) { dismiss(); true }
     Layout(
         content = {
             items.forEachIndexed { i, item ->
                 val spot = frame.spots[i]
                 ArcEntry(
-                    item, labelFirst = right, order = i, close = close, onClick = { onItem(item) },
+                    item, labelFirst = right, order = i, close = close, onClick = { tap(item) },
                     modifier = Modifier.graphicsLayer {
                         val p = MikaMotion.Decelerate.transform(((shown.value * total - i * ARC_STAGGER_MS) / ARC_IN_MS).coerceIn(0f, 1f))
                         // 从胶囊中心挪到自己的位置,同时放大、淡入;缩放以按钮为中心
@@ -110,15 +137,16 @@ internal fun ArcContent(items: List<ArcItem>, frame: ArcFrame, onItem: (ArcItem)
         },
         modifier = Modifier.testTag("capsule-arc")
             .semantics { isTraversalGroup = true }
-            .pointerInput(onClose) { detectTapGestures { onClose() } },
+            .pointerInput(Unit) { detectTapGestures { dismiss() } },
     ) { measurables, _ ->
         // 每个入口(按钮连标签)从按钮靠屏幕边的那一侧朝里排,最宽到 [ArcFrame.reach]
         val rows = measurables.mapIndexed { i, m ->
             val edge = frame.spots[i].x - half
             m.measure(Constraints(maxWidth = (frame.reach - edge).coerceAtLeast(2 * half)))
         }
-        val width = rows.indices.maxOf { frame.spots[it].x - half + rows[it].width } + pad
-        val height = rows.indices.maxOf { frame.spots[it].y + rows[it].height / 2 } + pad
+        // 胶囊让开后留下的那块也在窗口里([ArcFrame.cover])
+        val width = maxOf(rows.indices.maxOf { frame.spots[it].x - half + rows[it].width } + pad, frame.cover.x)
+        val height = maxOf(rows.indices.maxOf { frame.spots[it].y + rows[it].height / 2 } + pad, frame.cover.y)
         layout(width, height) {
             rows.forEachIndexed { i, r ->
                 val s = frame.spots[i]
@@ -224,7 +252,8 @@ private fun arcIcon(item: ArcItem): ImageVector = when (item) {
 
 private val ArcText = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
 private val LABEL_GAP = 8.dp
-/** 每个按钮长出来要多久,一个接一个隔多久,从多小长起。 */
+/** 每个按钮长出来要多久,一个接一个隔多久,从多小长起;整圈缩回去要多久(比展开快)。 */
 private const val ARC_IN_MS = 260
+private const val ARC_OUT_MS = 180
 private const val ARC_STAGGER_MS = 26
 private const val ARC_FROM_SCALE = 0.3f

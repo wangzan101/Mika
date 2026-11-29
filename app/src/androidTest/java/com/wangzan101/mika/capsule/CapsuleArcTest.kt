@@ -1,5 +1,8 @@
 package com.wangzan101.mika.capsule
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.IntRect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.ui.theme.MikaTheme
@@ -44,7 +48,9 @@ class CapsuleArcTest {
             val cx = width - px(12 + 28)
             val cy = px(360)
             val spots = ArcLayout.spots(items.size, DockSide.Right, cx, cy, top = px(40), bottom = px(700), density = density)
-            frame = ArcFrame.of(spots, DockSide.Right, cx, cy, width, inner = px(12), half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt(), pad = px(8))!!
+            val ball = px(CapsuleController.BALL_DP) / 2
+            val keep = IntRect(cx - ball, cy - ball, cx + ball, cy + ball)
+            frame = ArcFrame.of(spots, DockSide.Right, cx, cy, width, inner = px(12), half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt(), pad = px(8), keep = keep)!!
             MikaTheme(dark = false, reduceMotion = true) {
                 ArcContent(items, frame, onItem = { picked += it }, onClose = { closed++ })
             }
@@ -77,6 +83,50 @@ class CapsuleArcTest {
         compose.waitForIdle()
         assertEquals(1, closed)
         assertTrue("没有按钮被点到: $picked", picked.isEmpty())
+    }
+
+    @Test fun tappingWhereTheCapsuleWasCloses() {
+        show(idleItems())
+        // 胶囊让开后它那块的外侧一半(靠屏幕边):扇形窗口得盖到这里,接住这一下收起
+        val half = (CapsuleController.BALL_DP * compose.density.density / 2).toInt()
+        compose.onNodeWithTag("capsule-arc").performTouchInput {
+            click(Offset(width - frame.from.x + half * 0.6f, frame.from.y.toFloat()))
+        }
+        compose.waitForIdle()
+        assertEquals(1, closed)
+        assertTrue("没有按钮被点到: $picked", picked.isEmpty())
+    }
+
+    @Test fun closingIgnoresButtonsAndReportsWhenDone() {
+        var closing by mutableStateOf(false)
+        var done = 0
+        compose.setContent {
+            val density = LocalDensity.current.density
+            val width = (LocalConfiguration.current.screenWidthDp * density).toInt()
+            val px = { dp: Int -> (dp * density).toInt() }
+            val cx = width - px(12 + 28)
+            val cy = px(360)
+            val items = idleItems()
+            val spots = ArcLayout.spots(items.size, DockSide.Right, cx, cy, top = px(40), bottom = px(700), density = density)
+            val ball = px(CapsuleController.BALL_DP) / 2
+            val f = ArcFrame.of(spots, DockSide.Right, cx, cy, width, inner = px(12), half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt(), pad = px(8),
+                keep = IntRect(cx - ball, cy - ball, cx + ball, cy + ball))!!
+            // 动效开着(收起要放一段)
+            MikaTheme(dark = false, reduceMotion = false) {
+                ArcContent(items, f, onItem = { picked += it }, onClose = { closed++ }, closing = closing, onClosed = { done++ })
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        closing = true
+        compose.mainClock.advanceTimeByFrame()
+        // 正在收起:点按钮不算
+        compose.onNodeWithContentDescription("打字").performClick()
+        assertTrue("收起时点的不算: $picked", picked.isEmpty())
+        assertEquals(0, done)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(1, done)
     }
 
     @Test fun statusLabelIsReadInFull() {

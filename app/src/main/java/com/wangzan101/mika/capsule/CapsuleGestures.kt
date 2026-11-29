@@ -26,7 +26,9 @@ internal fun CapsuleController.tapCapsule() {
     if (capturing) return
     val v = view ?: return
     when {
-        arcOpen -> closeArc()
+        // 防御性的:扇形开着时一颗的窗口藏着、扇形窗口盖住它那块(见 [ArcFrame.cover]),真实触摸点不到这里;
+        // 别的途径(读屏)走到这里时照样收起。正在收起时一颗已经回来、点它就是重新展开
+        arcOpen && !arcClosing -> closeArc()
         CapsuleLauncher.opensArc(v.kind) -> openArc()
         else -> expand()
     }

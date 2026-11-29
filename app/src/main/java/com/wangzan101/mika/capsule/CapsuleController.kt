@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.snapshotFlow
 import android.graphics.Rect
 import com.wangzan101.mika.record.RunStore
@@ -117,6 +118,10 @@ class CapsuleController(
     internal var arcItems by mutableStateOf<List<ArcItem>>(emptyList())
     internal var arcFrame by mutableStateOf<ArcFrame?>(null)
     internal var arcPage by mutableStateOf(ArcPage.Fan)
+    /** 扇形正在收起:按钮缩回胶囊里,胶囊已经回来,放完([arcClosed])才把扇形窗口藏起来;这时扇形里的按钮点了不算。 */
+    internal var arcClosing by mutableStateOf(false)
+    /** 展开扇形前胶囊那个窗口多大:扇形窗口把这块也盖住(见 [ArcFrame.cover])。 */
+    internal var arcFoot: IntSize? = null
 
     /** 正在截屏(浮层藏着):这时的点按、再截都不算。 */
     internal var capturing = false
@@ -276,8 +281,8 @@ class CapsuleController(
         // 转屏:按记下的边和比例重新摆;系统给新尺寸可能稍晚一点,过一会儿再摆一次
         context.registerComponentCallbacks(object : ComponentCallbacks {
             override fun onConfigurationChanged(newConfig: Configuration) {
-                // 扇形按转屏前的位置摆的:收起,再点一下按新的位置展开
-                closeArc()
+                // 扇形按转屏前的位置摆的:直接收起(不放动效),再点一下按新的位置展开
+                closeArc(instant = true)
                 // 屏幕尺寸换了,上一轮记的输入法位置不再作数;等输入法窗口的下一次变化重新记
                 cardImeTop = null
                 place()
@@ -577,11 +582,13 @@ class CapsuleController(
     }
 }
 
-/** 一颗和卡片两个窗口此刻该不该显示;卡片收尾完成后无论动画停在哪一帧都不能再显示。扇形开着时一颗让开,收起后回来。 */
+/** 一颗和卡片两个窗口此刻该不该显示;卡片收尾完成后无论动画停在哪一帧都不能再显示。扇形开着时一颗让开,扇形一开始收起([arcClosing])就回来。 */
 internal data class CapsuleWindowVisibility(val capsule: Boolean, val card: Boolean)
 
-internal fun capsuleWindowVisibility(expanded: Boolean, cardOut: Boolean, closing: Boolean, arcOpen: Boolean): CapsuleWindowVisibility =
-    CapsuleWindowVisibility(capsule = !arcOpen && (!expanded || !cardOut || closing), card = expanded)
+internal fun capsuleWindowVisibility(
+    expanded: Boolean, cardOut: Boolean, closing: Boolean, arcOpen: Boolean, arcClosing: Boolean = false,
+): CapsuleWindowVisibility =
+    CapsuleWindowVisibility(capsule = (!arcOpen || arcClosing) && (!expanded || !cardOut || closing), card = expanded)
 
 /** 胶囊上临时闪的一句:[kind] 定前面的标记(办好了是勾、没办成是叹号);[opensMika] 时点它打开 Mika;[id] 每句不同(胶囊按它重新定宽)。 */
 internal data class CapsuleNote(val text: String, val kind: CapsuleKind, val opensMika: Boolean, val id: Int)

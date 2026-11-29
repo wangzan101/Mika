@@ -21,6 +21,8 @@ internal fun CapsuleController.render(s: Snapshot) {
         panelWindow = null
         arcWindow = null
         arcOpen = false
+        arcClosing = false
+        arcFoot = null
         arcPage = ArcPage.Fan
         windowOn = null
     }
@@ -40,8 +42,8 @@ internal fun CapsuleController.render(s: Snapshot) {
     // App 已交到你手上:顶部那一条代替卡片
     if (shown.kind == CapsuleKind.HandedOver) resetCard()
     view = shown
-    // 扇形开着时变成急事(或 App 交到你手上):扇形收起,胶囊照现在的样子出来
-    if (CapsuleLauncher.closesOnChange(arcOpen, shown.kind)) closeArc()
+    // 扇形开着时变成急事(或 App 交到你手上):扇形直接收起(不放动效),胶囊马上照现在的样子出来
+    if (CapsuleLauncher.closesOnChange(arcOpen, shown.kind)) closeArc(instant = true)
     card = if (expanded) CapsuleCards.of(model.cardRuns(), follow, idle, s.kept) else null
     if (expanded && card == null) resetCard()
     updateThread(card as? CardView.Chat, s.runs)
@@ -75,8 +77,8 @@ internal fun CapsuleController.render(s: Snapshot) {
     lastLook = nowLook
     applyDrag()
     place()
-    // 扇形开着:按新的样子重拼(进度变了、办完了),按钮数变了位置跟着重摆
-    if (arcOpen) layoutArc()
+    // 扇形开着:按新的样子重拼(进度变了、办完了),按钮数变了位置跟着重摆;正在收起时不动,让它缩完
+    if (arcOpen && !arcClosing) layoutArc()
     _showing.value = true
 }
 
@@ -162,6 +164,8 @@ internal fun CapsuleController.hide(clearLastLook: Boolean = false) {
     arcWindow?.close()
     arcWindow = null
     arcOpen = false
+    arcClosing = false
+    arcFoot = null
     arcPage = ArcPage.Fan
     windowOn = null
     view = null
@@ -185,9 +189,9 @@ internal fun CapsuleController.resetCard() {
     updateThread(null, emptyList())
 }
 
-/** 几个窗口交替时显式显隐;空内容只负责排版,不承担把系统窗口旧帧撤下屏幕的职责。扇形窗口只在扇形开着时显示。 */
+/** 几个窗口交替时显式显隐;空内容只负责排版,不承担把系统窗口旧帧撤下屏幕的职责。扇形窗口在扇形开着、收起动效放完前显示。 */
 internal fun CapsuleController.syncWindowVisibility() {
-    val visible = capsuleWindowVisibility(expanded, cardOut, closing, arcOpen)
+    val visible = capsuleWindowVisibility(expanded, cardOut, closing, arcOpen, arcClosing)
     window?.setVisible(visible.capsule)
     cardWindow?.setVisible(visible.card)
     arcWindow?.setVisible(arcOpen)

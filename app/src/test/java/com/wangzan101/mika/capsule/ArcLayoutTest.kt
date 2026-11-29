@@ -1,5 +1,6 @@
 package com.wangzan101.mika.capsule
 
+import androidx.compose.ui.unit.IntRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -82,12 +83,16 @@ class ArcLayoutTest {
         }
     }
 
+    /** 胶囊中心在 ([cx], [cy]) 时它那个一颗大的窗口占的地方(56dp 见方)。 */
+    private fun ballAt(cx: Int, cy: Int) = IntRect(cx - ball, cy - ball, cx + ball, cy + ball)
+    private val ball = CapsuleController.BALL_DP * 3 / 2
+
     @Test fun frameMeasuresFromTheOuterEdge() {
-        // 扇形窗口外侧那条边离最外的按钮一个半径加阴影边;停右边按离屏幕右边摆,标签最多伸到 [inner]
+        // 扇形窗口外侧那条边离最外的按钮(或胶囊那块,取更靠外的)再留一个阴影边;停右边按离屏幕右边摆,标签最多伸到 [inner]
         val pad = 24
         val spots = right(5)
-        val f = ArcFrame.of(spots, DockSide.Right, 1000, 1200, screenWidth = 1080, inner = 36, half = half, pad = pad)!!
-        val outer = spots.maxOf { it.x } + half + pad
+        val f = ArcFrame.of(spots, DockSide.Right, 1000, 1200, screenWidth = 1080, inner = 36, half = half, pad = pad, keep = ballAt(1000, 1200))!!
+        val outer = maxOf(spots.maxOf { it.x } + half, 1000 + ball) + pad
         val top = spots.minOf { it.y } - half - pad
         assertEquals(android.view.Gravity.TOP or android.view.Gravity.RIGHT, f.placement.gravity)
         assertEquals(1080 - outer, f.placement.x)
@@ -97,8 +102,35 @@ class ArcLayoutTest {
         assertEquals(outer - 36, f.reach)
         // 停左边镜像:按离左边摆
         val left = ArcLayout.spots(5, DockSide.Left, 80, 1200, this.top, bottom, density)
-        val g = ArcFrame.of(left, DockSide.Left, 80, 1200, screenWidth = 1080, inner = 1044, half = half, pad = pad)!!
+        val g = ArcFrame.of(left, DockSide.Left, 80, 1200, screenWidth = 1080, inner = 1044, half = half, pad = pad, keep = ballAt(80, 1200))!!
         assertEquals(f.spots, g.spots)
-        assertEquals(left.minOf { it.x } - half - pad, g.placement.x)
+        assertEquals(minOf(left.minOf { it.x } - half, 80 - ball) - pad, g.placement.x)
+    }
+
+    @Test fun frameCoversTheCapsule() {
+        // 胶囊让开后它那块必须在扇形窗口里:再点胶囊那儿由扇形接住收起,不漏给下面的 App。
+        // 5 个、6 个按钮的扇形最外那个都比胶囊靠里,只按按钮算时胶囊外侧那一半落在窗口外
+        for (n in listOf(5, 6)) for (cy in listOf(130, 1200, 2270)) {
+            val cx = 1000
+            val keep = ballAt(cx, cy)
+            val f = ArcFrame.of(right(n, cy), DockSide.Right, cx, cy, 1080, inner = 36, half = half, pad = 24, keep = keep)!!
+            val windowRight = 1080 - f.placement.x
+            val windowLeft = windowRight - f.cover.x
+            val windowTop = f.placement.y
+            assertTrue("n=$n cy=$cy", windowRight >= keep.right && windowLeft <= keep.left)
+            assertTrue("n=$n cy=$cy", windowTop <= keep.top && windowTop + f.cover.y >= keep.bottom)
+            // 胶囊中心(展开动效的起点)在窗口里,离四边至少一个 [ball]
+            assertTrue("n=$n cy=$cy", f.from.x >= ball && f.from.y >= ball && f.cover.x - f.from.x >= ball && f.cover.y - f.from.y >= ball)
+            // 停左边镜像
+            val lx = 80
+            val lk = ballAt(lx, cy)
+            val g = ArcFrame.of(ArcLayout.spots(n, DockSide.Left, lx, cy, top, bottom, density), DockSide.Left, lx, cy, 1080, inner = 1044, half = half, pad = 24, keep = lk)!!
+            assertTrue("left n=$n cy=$cy", g.placement.x <= lk.left && g.placement.x + g.cover.x >= lk.right)
+            assertTrue("left n=$n cy=$cy", g.placement.y <= lk.top && g.placement.y + g.cover.y >= lk.bottom)
+        }
+        // 展开成胶囊(比一颗宽)时整条都盖住
+        val pill = IntRect(1084 - 600, 1200 - 84, 1084, 1200 + 84)
+        val p = ArcFrame.of(right(5), DockSide.Right, 1000, 1200, 1080, inner = 36, half = half, pad = 24, keep = pill)!!
+        assertTrue(1080 - p.placement.x - p.cover.x <= pill.left)
     }
 }

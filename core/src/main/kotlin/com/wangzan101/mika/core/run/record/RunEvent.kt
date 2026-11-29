@@ -104,6 +104,8 @@ sealed interface RunEvent {
         val source: String = "model",
         /** 模型这次调用的 id;路线据此把动作和它的结果配对。 */
         val callId: String? = null,
+        /** 这一步的耗时拆开看(经执行入口的调用才有;全是 0 不记)。 */
+        val timing: StepTiming? = null,
     ) : RunEvent
 
     /** 回放路线走到第 [step]/[total] 步;[matched] 为 false 表示在此交还给模型。 */
@@ -337,4 +339,14 @@ data class RunSummary(
         is RunEvent.OutcomeJudged -> copy(judged = e.outcome)
         else -> this
     }
+}
+
+/**
+ * 一步工具调用的耗时里各段:[settleMs] 等界面稳定、等界面变化;[typeMs] 一段一段打字;[paceMs] 为节奏有意停的
+ * (App 里动作前的停留、对外动作的间隔、网页补的停留,同 [RunEvent.ToolResult.waitMs])。三段都含在 durationMs 里;
+ * 剩下的是动作本身和读屏。子步各记各的,外层不含子步的。
+ */
+@Serializable
+data class StepTiming(val settleMs: Long = 0, val typeMs: Long = 0, val paceMs: Long = 0) {
+    val any: Boolean get() = settleMs > 0 || typeMs > 0 || paceMs > 0
 }

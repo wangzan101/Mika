@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.core.tool.StepTimer
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -424,7 +425,7 @@ class AndroidScreen(
         beforeTree: Long,
         beforeFrame: IntArray?,
         fallback: (suspend () -> Boolean)? = null,
-    ): Boolean =
+    ): Boolean = StepTimer.settle {
         ChangeWait.awaitStableChange(
             now = SystemClock::uptimeMillis,
             sleep = { delay(it) },
@@ -434,6 +435,7 @@ class AndroidScreen(
             beforeFrame = beforeFrame,
             fallback = fallback,
         )
+    }
 
     /** 前台不是目标 App、也不是它调起的系统页面或系统选择器时,返回当前前台包名及是否由目标 App 打开。 */
     internal fun switchedTo(): AppSwitch.Switch? {
@@ -557,7 +559,9 @@ class AndroidScreen(
         fun quietForMs() = SystemClock.uptimeMillis() - last.get()
 
         /** 等到连续 [quietMs] 没有界面事件;[capMs] 内等到返回 true。 */
-        suspend fun awaitQuiet(quietMs: Long, capMs: Long): Boolean {
+        suspend fun awaitQuiet(quietMs: Long, capMs: Long): Boolean = StepTimer.settle { quiet(quietMs, capMs) }
+
+        private suspend fun quiet(quietMs: Long, capMs: Long): Boolean {
             val deadline = SystemClock.uptimeMillis() + capMs.coerceAtLeast(0)
             while (true) {
                 val now = SystemClock.uptimeMillis()

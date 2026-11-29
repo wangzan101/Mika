@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.core.tool.StepTimer
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -141,15 +142,16 @@ class AndroidScreen(
     suspend fun accessPackages(): List<String?> = capture.accessPackages()
     suspend fun ensureDisplay() { capture.ensureDisplay() }
 
-    override suspend fun snapshot(): ScreenSnapshot = capture.snapshot()
-    override suspend fun peek(): ScreenSnapshot = capture.peek()
+    // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
+    override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }
+    override suspend fun peek(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.peek() }
     internal suspend fun smsSnapshot(register: Boolean): ScreenSnapshot = capture.smsSnapshot(register)
     internal fun foregroundTaskPackage(): String? = capture.foregroundTaskPackage()
     fun foregroundApps(): Flow<TargetApp> = capture.foregroundApps()
-    override suspend fun screenshotPng(): ByteArray? = capture.screenshotPng()
+    override suspend fun screenshotPng(): ByteArray? = StepTimer.measure(StepTimer.Part.Shot) { capture.screenshotPng() }
     internal fun frameServable(): Boolean = capture.frameServable()
     internal suspend fun awaitFrameAfter(startedAt: Long) = capture.awaitFrameAfter(startedAt)
-    override suspend fun readVisibleText(): List<VisibleTextLine>? = capture.readVisibleText()
+    override suspend fun readVisibleText(): List<VisibleTextLine>? = StepTimer.measure(StepTimer.Part.Ocr) { capture.readVisibleText() }
     override suspend fun frameGrid(): FrameGrid? = capture.frameGrid()
     private val splash = SplashScan(this)
     override suspend fun skipScan(thorough: Boolean, ids: List<String>): com.wangzan101.mika.core.screen.uistate.SkipScan? = splash.scan(thorough, ids)
@@ -369,7 +371,7 @@ class AndroidScreen(
         val w = spill.armSpillWatch()
         val changed = withEventClock { clock ->
             clock.mark()
-            if (action()) {
+            if (StepTimer.measure(StepTimer.Part.Gesture) { action() }) {
                 val retry: (suspend () -> Boolean)? = if (backup != null) {
                     {
                         if (!handedOver() && ScreenReader.topPackage(windows()) == beforePkg && textInput.imeBounds() == beforeIme) {
@@ -427,7 +429,7 @@ class AndroidScreen(
         beforeTree: Long,
         beforeFrame: IntArray?,
         fallback: (suspend () -> Boolean)? = null,
-    ): Boolean =
+    ): Boolean = StepTimer.settle {
         ChangeWait.awaitStableChange(
             now = SystemClock::uptimeMillis,
             sleep = { delay(it) },
@@ -437,6 +439,7 @@ class AndroidScreen(
             beforeFrame = beforeFrame,
             fallback = fallback,
         )
+    }
 
     /** 前台不是目标 App、也不是它调起的系统页面或系统选择器时,返回当前前台包名及是否由目标 App 打开。 */
     internal fun switchedTo(): AppSwitch.Switch? {
@@ -560,7 +563,9 @@ class AndroidScreen(
         fun quietForMs() = SystemClock.uptimeMillis() - last.get()
 
         /** 等到连续 [quietMs] 没有界面事件;[capMs] 内等到返回 true。 */
-        suspend fun awaitQuiet(quietMs: Long, capMs: Long): Boolean {
+        suspend fun awaitQuiet(quietMs: Long, capMs: Long): Boolean = StepTimer.settle { quiet(quietMs, capMs) }
+
+        private suspend fun quiet(quietMs: Long, capMs: Long): Boolean {
             val deadline = SystemClock.uptimeMillis() + capMs.coerceAtLeast(0)
             while (true) {
                 val now = SystemClock.uptimeMillis()

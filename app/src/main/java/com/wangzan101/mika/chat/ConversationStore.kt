@@ -259,7 +259,7 @@ class ConversationStore(
         usageRevision.value++
         deleted += safe(conversationId)
         liveDeskParents.remove(safe(conversationId))
-        pendingMainChoices.remove(safe(conversationId))
+        pendingSettings.remove(safe(conversationId))
         firstMessages.remove(main)
         messageTimes.remove(main)
         // 删掉的正是用户此刻在的那个:不再指着它,胶囊回落到最近那个
@@ -530,24 +530,30 @@ class ConversationStore(
      * 未物化对话的主模型选择；进程内保存，null 键表示尚未编号的新对话。
      * 与旁文件同属这个进程级存储，界面重建不会丢掉，也不会把 ViewModel 生命周期带进模型设置。
      */
-    private val pendingMainChoices = mutableMapOf<String?, ModelChoice?>()
+    private val pendingSettings = mutableMapOf<String?, ConversationSettings>()
 
-    @Synchronized internal fun hasPendingMainChoice(id: String?): Boolean = pendingMainChoices.containsKey(id)
+    @Synchronized internal fun hasPendingMainChoice(id: String?): Boolean = pendingSettings.containsKey(id)
 
-    @Synchronized internal fun pendingMainChoice(id: String?): ModelChoice? = pendingMainChoices[id]
+    @Synchronized internal fun pendingMainChoice(id: String?): ModelChoice? = pendingSettings[id]?.main
+
+    /** 未物化对话暂存的整份设置（主模型、思考档位）；没有为 null。 */
+    @Synchronized internal fun pendingSettings(id: String?): ConversationSettings? = pendingSettings[id]
+
+    @Synchronized internal fun setPendingSettings(id: String?, settings: ConversationSettings) {
+        pendingSettings[id] = settings
+    }
 
     @Synchronized internal fun setPendingMainChoice(id: String?, choice: ModelChoice?) {
-        pendingMainChoices[id] = choice
+        pendingSettings[id] = (pendingSettings[id] ?: ConversationSettings()).copy(main = choice)
     }
 
     @Synchronized internal fun clearPendingMainChoice(id: String?) {
-        pendingMainChoices.remove(id)
+        pendingSettings.remove(id)
     }
 
     @Synchronized internal fun movePendingMainChoice(from: String?, to: String?) {
-        if (!pendingMainChoices.containsKey(from)) return
-        val choice = pendingMainChoices.remove(from)
-        pendingMainChoices[to] = choice
+        val settings = pendingSettings.remove(from) ?: return
+        pendingSettings[to] = settings
     }
 
     /** 全局角色、备援或组成员变动时，对话直接引用的模型配置仍属于有效所有权。 */
@@ -557,7 +563,7 @@ class ConversationStore(
             val id = f.name.removeSuffix(SETTINGS_SUFFIX)
             (settings(id).main as? ModelChoice.Model)?.configId
         }
-        val pending = pendingMainChoices.values.mapNotNull { (it as? ModelChoice.Model)?.configId }
+        val pending = pendingSettings.values.mapNotNull { (it.main as? ModelChoice.Model)?.configId }
         return (saved + pending).toSet()
     }
 
@@ -570,6 +576,13 @@ class ConversationStore(
         settings(conversationId).main?.let { return it }
         val parent = deskParent(conversationId)?.takeIf { it != safe(conversationId) } ?: return null
         return if (hasPendingMainChoice(parent)) pendingMainChoice(parent) else settings(parent).main
+    }
+
+    /** 这个对话下一次任务主模型的思考档位，规则同 [runMainChoice]；还没写进旁文件的选择也算。null 跟随全局。 */
+    fun runReasoningEffort(conversationId: String): String? {
+        (pendingSettings(conversationId) ?: settings(conversationId)).effort?.let { return it }
+        val parent = deskParent(conversationId)?.takeIf { it != safe(conversationId) } ?: return null
+        return (pendingSettings(parent) ?: settings(parent)).effort
     }
 
     /** 这个对话自己的运行设置；没有旁文件或读不懂时全部跟随全局。 */
@@ -585,7 +598,7 @@ class ConversationStore(
                 else -> null
             }
         }
-        ConversationSettings(main)
+        ConversationSettings(main, str(o, "effort")?.takeIf(String::isNotEmpty))
     }.getOrDefault(ConversationSettings())
 
     /**
@@ -611,6 +624,7 @@ class ConversationStore(
                             })
                         })
                     }
+                    settings.effort?.let { put("effort", it) }
                 }
                 AtomicFiles.write(f, json.toString(), durable = false)
                 true
@@ -664,7 +678,7 @@ class ConversationStore(
         persona(sourceId)?.let { setPersona(targetId, it.personaId) }
         projectId(sourceId)?.let { setProject(targetId, it) }
         // 分支只复制创建时的选择；之后源对话和分支各自独立修改。
-        settings(sourceId).main?.let { setSettings(targetId, ConversationSettings(it)) }
+        settings(sourceId).takeIf { it != ConversationSettings() }?.let { setSettings(targetId, it) }
         origin?.let { writeBranchOrigin(targetId, it) }
         return true
     }

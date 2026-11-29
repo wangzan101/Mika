@@ -678,6 +678,8 @@ class TaskRun(
                 }
                 // 恢复抛错也要撤掉「在跑」的登记,否则这份记录永远不归恢复处理
                 try { c.mute?.restoreAll() } finally { recovery.endRun(key) }
+                // 没有别的任务在跑了就还原系统动画(本进程能直接写,助手断了也还原得了)
+                if (c.connection != null) runCatching { recovery.releaseAnimations(phone?.shell?.takeIf { !shellDied }) }
                 c.watcher?.close()
             } finally {
                 try { c.resources.close() } finally { c.smsLogin?.close() }
@@ -699,10 +701,13 @@ class TaskRun(
 
     suspend fun execute(priorTurns: List<Turn>): TaskState {
         // 每次启动（UI、定时、渠道都一样）重读所属对话（前台派出的子对话跟着前台对话）；此后整次运行只用这一份不可变路由。
-        val choice = withContext(Dispatchers.IO) {
-            runCatching { ConversationStore.shared(service).runMainChoice(conversationId) }.getOrNull()
+        val (choice, effort) = withContext(Dispatchers.IO) {
+            runCatching {
+                val conversations = ConversationStore.shared(service)
+                conversations.runMainChoice(conversationId) to conversations.runReasoningEffort(conversationId)
+            }.getOrDefault(null to null)
         }
-        val snapshot = env.modelSnapshot(service, session, choice).also { modelSnapshot = it }
+        val snapshot = env.modelSnapshot(service, session, choice, effort).also { modelSnapshot = it }
         noticeTainted = NoticeTurn.tainted(priorTurns)
         phone = null
         val a = RunAssembly(

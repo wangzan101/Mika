@@ -48,10 +48,12 @@
     <string name="settings_live_task_updates_detail">Chọn có hiện các tác vụ đang chạy của bạn trên thanh trạng thái hay không</string>
     <string name="settings_keep_on">Giữ màn hình bật</string>
     <string name="settings_mute">Tắt tiếng ứng dụng đang dùng</string>
+    <string name="settings_animations_off">Tắt hiệu ứng hệ thống khi làm việc</string>
+    <string name="settings_animations_off_summary">Chuyển màn hình không phải chờ hiệu ứng; cài đặt của bạn được khôi phục khi xong việc</string>
     <string name="settings_pace">Nhịp độ thao tác</string>
-    <string name="settings_pace_fast">Nhanh</string>
+    <string name="settings_pace_fast">Nhanh (mặc định)</string>
     <string name="settings_pace_fast_detail">Không tạm dừng giữa các bước; văn bản được điền cùng lúc</string>
-    <string name="settings_pace_standard">Tiêu chuẩn (mặc định)</string>
+    <string name="settings_pace_standard">Tiêu chuẩn</string>
     <string name="settings_pace_standard_detail">Gõ như người và tạm dừng ngắn giữa các bước; chậm hơn trong các ứng dụng chặn dùng nhanh</string>
     <string name="settings_pace_human">Giống người</string>
     <string name="settings_pace_human_detail">Chậm trong mọi ứng dụng, đọc từng màn hình trước khi tiếp tục</string>
@@ -263,6 +265,8 @@
     <string name="settings_capabilities">Khả năng</string>
     <string name="settings_preferences">Tùy chọn</string>
     <string name="settings_data">Dữ liệu</string>
+    <string name="settings_keep_run_screens">Giữ ảnh chụp màn hình khi chạy</string>
+    <string name="settings_keep_run_screens_sub">Bản ghi lượt chạy giữ lại các màn hình Mika đã đọc để bạn xem lại sau. Tắt để ngừng lưu và xóa những ảnh đã lưu.</string>
     <string name="settings_extensions">Tiện ích mở rộng &amp; kết nối</string>
     <string name="settings_network">Mạng</string>
     <string name="settings_runtime">Môi trường chạy</string>

@@ -827,6 +827,7 @@ private fun vendorProtocolName(name: String): String? = when (name) {
     "XfyunDictation", "XfyunSynthesis" -> "iFlytek"
     "VolcSpeech" -> "Volcano Engine TTS"
     "BailianQwenTts" -> "Qwen TTS"
+    "BailianQwenAsr" -> "Qwen ASR"
     "MiniMaxT2a" -> "MiniMax T2A"
     else -> null
 }

@@ -275,6 +275,11 @@ class ChatViewModel(
             else -> null
         }
         val usable = catalog.usable(saved)
+        val effort = when {
+            store.hasPendingMainChoice(id) -> store.pendingSettings(id)?.effort
+            id != null && (id in materializedMainChoices || store.exists(id)) -> runCatching { store.settings(id).effort }.getOrNull()
+            else -> null
+        }
         val global = catalog.globalLabel()
         val options = catalog.options()
         val model = MainModelUi(
@@ -285,6 +290,9 @@ class ChatViewModel(
             fallback = saved != null && usable == null,
             globalLabel = global,
             options = options,
+            effort = effort,
+            globalEffort = catalog.globalReasoningEffort(),
+            efforts = catalog.reasoningLevels(usable),
         )
         _ui.update { it.copy(mainModel = model) }
     }
@@ -294,11 +302,22 @@ class ChatViewModel(
         val catalog = mainModels ?: return
         if (choice != null && catalog.usable(choice) == null) return
         val id = _ui.value.conversationId
+        updateSettings { it.copy(main = choice) }
+    }
+
+    /** 这个对话主模型的思考档位；null 跟随全局设置。同样只影响下一次任务。 */
+    fun chooseReasoningEffort(effort: String?) {
+        if (mainModels == null) return
+        updateSettings { it.copy(effort = effort) }
+    }
+
+    private fun updateSettings(change: (ConversationSettings) -> ConversationSettings) {
+        val id = _ui.value.conversationId
         if (id != null && (id in materializedMainChoices || store.exists(id))) {
-            if (!store.setSettings(id, ConversationSettings(choice))) return
+            if (!store.setSettings(id, change(store.settings(id)))) return
             store.clearPendingMainChoice(id)
         } else {
-            store.setPendingMainChoice(id, choice)
+            store.setPendingSettings(id, change(store.pendingSettings(id) ?: ConversationSettings()))
         }
         refreshMainModel()
     }
@@ -315,8 +334,8 @@ class ChatViewModel(
 
     internal fun flushPendingMainModel(id: String) {
         if (!store.hasPendingMainChoice(id)) return
-        val choice = store.pendingMainChoice(id)
-        if (store.setSettings(id, ConversationSettings(choice))) {
+        val pending = store.pendingSettings(id) ?: return
+        if (store.setSettings(id, pending)) {
             store.clearPendingMainChoice(id)
             materializedMainChoices += id
         }

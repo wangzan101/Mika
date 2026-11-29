@@ -663,7 +663,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 executor = { id, words -> desks.executor(id, words) },
                 brain = { id, mainOverride ->
                     com.wangzan101.mika.frontdesk.deskModel(app,
-                        com.wangzan101.mika.core.model.ModelSession.of(id), mainOverride)?.let { model ->
+                        com.wangzan101.mika.core.model.ModelSession.of(id), mainOverride,
+                        conversations.runReasoningEffort(id))?.let { model ->
                         com.wangzan101.mika.core.frontdesk.LlmBrain(
                             model,
                             com.wangzan101.mika.core.frontdesk.DeskPrompt.user(

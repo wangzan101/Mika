@@ -9,7 +9,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntRect
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -153,6 +157,31 @@ class CapsuleArcTest {
         // 一行的字合成一个按钮:点右边那句也是点这一行
         compose.onNodeWithText("先填再发").performClick()
         assertEquals("b", chosen.single().id)
+        compose.onNodeWithContentDescription("收起").performClick()
+        assertEquals(1, closed)
+    }
+
+    @Test fun fillCardSendsOnlyOnceEveryBlankIsFilled() {
+        var fill by mutableStateOf(SavedFill(RecommendedTask("b", "寄东西", "把 {{物品}} 寄到 {{地址}}", fillIn = true)))
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            MikaTheme(dark = false, reduceMotion = true) {
+                FillCard(
+                    fill, focusable = false, onValue = { i, text -> fill = fill.with(i, text) }, onFocus = {},
+                    onSend = { fill.text?.let { sent += it } }, onClose = { closed++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+        // 每个待填项一个带名字的框;没填完时发送键点不了
+        compose.onNodeWithText("物品").assertExists()
+        compose.onNodeWithText("地址").assertExists()
+        compose.onNodeWithTag("capsule-fill-send").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).assertIsNotEnabled()
+        compose.onNodeWithTag("capsule-fill-0").performTextInput("书")
+        compose.onNodeWithTag("capsule-fill-send").assertIsNotEnabled()
+        compose.onNodeWithTag("capsule-fill-1").performTextInput("北京")
+        compose.onNodeWithTag("capsule-fill-send").assertIsEnabled().performClick()
+        assertEquals(listOf("把 书 寄到 北京"), sent)
         compose.onNodeWithContentDescription("收起").performClick()
         assertEquals(1, closed)
     }

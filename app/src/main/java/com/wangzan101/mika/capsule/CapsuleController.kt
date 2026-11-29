@@ -132,6 +132,8 @@ class CapsuleController(
     internal var pinned: CardView.Chat? = null
     /** 卡片里此刻是常用任务的小列表(扇形里点了「常用任务」,见 [SavedCard]);和 [quitConfirm] 一样替掉卡片内容。 */
     internal var savedList by mutableStateOf(false)
+    /** 卡片里此刻在填一条常用任务的空(见 [FillCard]),填好发进 [pinned];和 [savedList] 一样替掉卡片内容、一起清掉。 */
+    internal var savedFill by mutableStateOf<SavedFill?>(null)
     /** 卡片标题栏的电源按钮点过:卡片里换成「完全退出」的确认,不马上退。 */
     internal var quitConfirm by mutableStateOf(false)
 

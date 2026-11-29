@@ -47,6 +47,7 @@ internal fun CapsuleController.render(s: Snapshot) {
     if (shown.kind.needsYou) {
         pinned = null
         savedList = false
+        savedFill = null
     }
     card = if (expanded) pinned ?: CapsuleCards.of(model.cardRuns(), follow, idle, s.kept) else null
     if (expanded && card == null) resetCard()
@@ -187,6 +188,7 @@ internal fun CapsuleController.resetCard() {
     follow = null
     pinned = null
     savedList = false
+    savedFill = null
     zoomed = false
     quitConfirm = false
     cardHandle = null

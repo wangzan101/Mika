@@ -25,7 +25,7 @@ import com.wangzan101.mika.ui.theme.animationsOff
 import kotlinx.coroutines.delay
 
 // 胶囊:卡片、语音面板与胶囊本体的界面
-/** 卡片窗口里:展开时是卡片,收起时窗口先显式隐藏、内容随后清空。标题栏的电源按钮点过时换成退出的确认,扇形里点了「常用任务」时是那个小列表。
+/** 卡片窗口里:展开时是卡片,收起时窗口先显式隐藏、内容随后清空。标题栏的电源按钮点过时换成退出的确认,扇形里点了「常用任务」时是那个小列表,点了要先填的那条时是填写框。
  * 非标准档时整张卡换 [Density.zoomed] 的密度渲染:宽、字、间距等比缩放;高度上限仍按真实屏幕高换算(在 Provider 里 toDp)。 */
 @Composable
 internal fun CapsuleController.CardOverlay() {
@@ -41,8 +41,14 @@ internal fun CapsuleController.CardOverlay() {
                 cardOut = true
                 syncWindowVisibility()
             }) {
+                val fill = savedFill
                 if (quitConfirm) QuitCard(actions, height)
-                else if (savedList) {
+                else if (fill != null) {
+                    FillCard(
+                        fill, focusable = inputUi.open, onValue = { i, text -> savedFill = savedFill?.with(i, text) },
+                        onFocus = ::openInput, onSend = ::sendFill, onClose = ::collapse, height = height,
+                    )
+                } else if (savedList) {
                     val tasks by (context.applicationContext as MikaApp).recommendedTasks.tasks.collectAsState()
                     SavedCard(
                         tasks, onPick = { task -> pinned?.let { pickSaved(task, it) } },

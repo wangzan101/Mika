@@ -55,6 +55,18 @@ import com.wangzan101.mika.task.ConfirmationCopy
 import com.wangzan101.mika.task.jumpTarget
 import com.wangzan101.mika.chat.ui.ScreenCopy
 import com.wangzan101.mika.settings.RecommendedTask
+import com.wangzan101.mika.settings.TaskTemplate
+import com.wangzan101.mika.ui.components.ButtonSize
+import com.wangzan101.mika.ui.components.MikaButton
+import com.wangzan101.mika.ui.components.MikaTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.MikaLogo
 import com.wangzan101.mika.ui.theme.MikaIcons
@@ -188,6 +200,56 @@ internal fun SavedCard(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * 填一条常用任务的空(列表里点了「先填再发」那行,或换进固定四格的那条):和 [SavedCard] 一样替掉卡片内容。
+ * 每个待填项一个带名字的输入框,规则和对话页的填写框一样([SavedFill]):每项都填了发送键才能点,发出的是填好的提示词。
+ * [focusable] 是卡片窗口此刻能拿焦点(见 [CapsuleController.openInput]):能拿时第一个框拿到焦点、键盘弹出;
+ * 某个框拿到焦点时 [onFocus] 让窗口能拿焦点。
+ */
+@Composable
+internal fun FillCard(
+    fill: SavedFill, focusable: Boolean, onValue: (Int, String) -> Unit, onFocus: () -> Unit, onSend: () -> Unit, onClose: () -> Unit,
+    height: Dp = Dp.Unspecified,
+) {
+    val c = MikaTheme.colors
+    val first = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    CardFrame(height, fixed = false) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MikaLogo(28.dp, corner = 14.dp)
+            Text(fill.task.title, Modifier.weight(1f), style = Title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            IconButton(MikaIcons.Close, CardCopy.COLLAPSE, onClose)
+        }
+        Column(Modifier.testTag("capsule-fill").padding(top = 8.dp).weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            val last = fill.fields.lastIndex
+            fill.fields.forEachIndexed { i, field ->
+                MikaTextField(
+                    fill.values[i], { onValue(i, it) },
+                    Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else 8.dp).testTag("capsule-fill-$i")
+                        .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
+                        .onFocusChanged { if (it.isFocused) onFocus() },
+                    label = { Text(field) }, maxLines = 4,
+                    keyboardOptions = KeyboardOptions(imeAction = if (i == last) ImeAction.Send else ImeAction.Next),
+                    keyboardActions = KeyboardActions(onSend = { if (fill.text != null) onSend() }),
+                )
+            }
+            if (fill.tooMany) Text(
+                tr(R.string.task_fields_too_many, TaskTemplate.MAX_FIELDS), Modifier.padding(top = 8.dp), style = Sub, color = c.bad,
+            )
+        }
+        MikaButton(
+            CardCopy.SEND, onSend, Modifier.padding(top = 12.dp).fillMaxWidth().testTag("capsule-fill-send"),
+            kind = ButtonKind.Primary, size = ButtonSize.Medium, enabled = fill.text != null,
+        )
+    }
+    LaunchedEffect(focusable) {
+        if (focusable && fill.fields.isNotEmpty()) {
+            first.requestFocus()
+            keyboard?.show()
         }
     }
 }

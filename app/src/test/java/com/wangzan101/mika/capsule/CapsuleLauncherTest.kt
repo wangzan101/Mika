@@ -3,6 +3,7 @@ package com.wangzan101.mika.capsule
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.settings.RecommendedTask
+import com.wangzan101.mika.settings.TaskTemplate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -144,5 +145,26 @@ class CapsuleLauncherTest {
         // 任务就在用户此刻的对话里跑着:打字也另开一个,不插进那件事
         assertEquals(null, CapsuleLauncher.target(listOf(running), chat).target)
         assertEquals("c1", CapsuleLauncher.target(emptyList(), chat).target)
+    }
+
+    @Test fun savedFillCannotSendUntilEveryBlankIsFilled() {
+        val fill = SavedFill(RecommendedTask("t", "寄东西", "把 {{物品}} 寄到 {{地址}}", fillIn = true))
+        assertEquals(listOf("物品", "地址"), fill.fields)
+        assertEquals(null, fill.text)
+        assertEquals(null, fill.with(0, "书").text)
+        // 只有空格不算填了
+        assertEquals(null, fill.with(0, "书").with(1, "  ").text)
+        val text = fill.with(0, "书").with(1, "北京").text
+        assertEquals("把 书 寄到 北京", text)
+        assertFalse(text!!.contains("{{"))
+    }
+
+    @Test fun savedFillWithTooManyBlanksNeverSends() {
+        val prompt = (1..TaskTemplate.MAX_FIELDS + 1).joinToString(" ") { "{{项$it}}" }
+        var fill = SavedFill(RecommendedTask("t", "太多", prompt, fillIn = true))
+        assertTrue(fill.tooMany)
+        assertEquals(TaskTemplate.MAX_FIELDS, fill.fields.size)
+        fill.fields.indices.forEach { fill = fill.with(it, "x") }
+        assertEquals(null, fill.text)
     }
 }

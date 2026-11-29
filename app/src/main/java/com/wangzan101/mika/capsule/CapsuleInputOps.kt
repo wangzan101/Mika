@@ -41,9 +41,10 @@ internal fun CapsuleController.closeInput() {
     cardWindow?.setFocusable(false)
 }
 
-/** 返回键:先收起输入框,再关放大的画面,最后收起卡片。 */
+/** 返回键:先收起输入框,再关放大的画面,最后收起卡片。在填常用任务的空([FillCard])时直接收起卡片,和点外面一样。 */
 internal fun CapsuleController.back() {
     when {
+        savedFill != null && expanded -> collapse()
         inputUi.open -> closeInput()
         zoomed -> zoom(false)
         expanded -> collapse()

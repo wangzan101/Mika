@@ -239,26 +239,38 @@ internal fun CapsuleController.showSaved(chat: CardView.Chat) {
 
 /**
  * 点了一条常用任务(列表里的一行,或换进固定四格的那一条):没待填的直接发进 [chat],胶囊上闪「已发出:…」,列表开着就收起;
- * 有待填的在 [chat] 那张聊天卡片里填:提示词放进输入框,键盘弹出,填好自己发。暂停了 Mika、在教 Mika 时不发,提示一句。
+ * 有待填的卡片换成 [FillCard]:每个待填项一个输入框,第一个拿到焦点、键盘弹出,每项都填了才能发([sendFill])。
+ * 暂停了 Mika、在教 Mika 时不发,提示一句。
  */
 internal fun CapsuleController.pickSaved(task: RecommendedTask, chat: CardView.Chat) {
     if (view == null) return
     when (CapsuleLauncher.savedAction(task)) {
-        SavedAction.Send -> {
-            if (sendBlocked()) return
-            // 列表跟着卡片缩回去(收起时还是列表,不换成刚发出的那件)
-            collapse()
-            submit(chat, CardInputKind.Start, task.prompt, chat.target)
-            showNote(CapsuleVoice.sent(CardInputKind.Start, task.title), CapsuleKind.Done, opensMika = false, NOTE_SENT_MS)
-            refresh()
-        }
+        SavedAction.Send -> sendSaved(chat, task.prompt, task.title)
         SavedAction.Fill -> {
             savedList = false
             pinned = chat
+            savedFill = SavedFill(task)
             open()
-            inputUi = inputUi.copy(draft = task.prompt)
             refresh()
-            if (card?.let(CapsuleCards::input) != null) openInput()
+            // 卡片窗口能拿焦点,输入框里才打得进字(和卡片输入框打开时一样)
+            openInput()
         }
     }
+}
+
+/** [FillCard] 的发送键:每项都填了([SavedFill.text] 不为 null)才发,发的是填好的提示词。 */
+internal fun CapsuleController.sendFill() {
+    val fill = savedFill ?: return
+    val chat = pinned ?: return
+    val text = fill.text ?: return
+    sendSaved(chat, text, fill.task.title)
+}
+
+/** 把一条常用任务([text] 是要发的提示词)作为新的一件发进 [chat];卡片开着就收起,收起时还是列表或填写框,不换成刚发出的那件。 */
+private fun CapsuleController.sendSaved(chat: CardView.Chat, text: String, title: String) {
+    if (sendBlocked()) return
+    collapse()
+    submit(chat, CardInputKind.Start, text, chat.target)
+    showNote(CapsuleVoice.sent(CardInputKind.Start, title), CapsuleKind.Done, opensMika = false, NOTE_SENT_MS)
+    refresh()
 }

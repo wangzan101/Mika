@@ -185,6 +185,8 @@
     <string name="mcp_servers_signing_in">Menunggu login di browser…</string>
     <string name="mcp_servers_sign_in_ok">Berhasil masuk. Gunakan Simpan &amp; uji untuk memeriksa alat.</string>
     <string name="mcp_servers_sign_in_failed">Gagal masuk: %1$s</string>
+    <string name="mcp_oauth_page_ok">Berhasil masuk. Anda bisa kembali ke Mika.</string>
+    <string name="mcp_oauth_page_failed">Gagal masuk. Kembali ke Mika dan coba lagi.</string>
     <string name="mcp_servers_run_failed">Server MCP tidak tersedia: %1$s</string>
     <string name="mcp_servers_status_ok">Tersedia · %1$d alat</string>
     <string name="mcp_servers_status_fail">Gagal terhubung: %1$s</string>

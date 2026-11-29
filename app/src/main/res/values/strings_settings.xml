@@ -202,6 +202,8 @@
     <string name="mcp_servers_signing_in">Waiting for browser sign-in…</string>
     <string name="mcp_servers_sign_in_ok">Signed in. Use Save &amp; test to check tools.</string>
     <string name="mcp_servers_sign_in_failed">Sign-in failed: %1$s</string>
+    <string name="mcp_oauth_page_ok">Sign-in complete. You can return to Mika.</string>
+    <string name="mcp_oauth_page_failed">Sign-in failed. Return to Mika and try again.</string>
     <string name="mcp_servers_run_failed">MCP servers unavailable: %1$s</string>
     <string name="mcp_servers_status_ok">Available · %1$d tools</string>
     <string name="mcp_servers_status_fail">Connection failed: %1$s</string>

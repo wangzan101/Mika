@@ -185,6 +185,8 @@
     <string name="mcp_servers_signing_in">브라우저 로그인을 기다리는 중…</string>
     <string name="mcp_servers_sign_in_ok">로그인했습니다. 저장 및 테스트로 도구를 확인하세요.</string>
     <string name="mcp_servers_sign_in_failed">로그인 실패: %1$s</string>
+    <string name="mcp_oauth_page_ok">로그인했습니다. Mika로 돌아가도 됩니다.</string>
+    <string name="mcp_oauth_page_failed">로그인에 실패했습니다. Mika로 돌아가 다시 시도하세요.</string>
     <string name="mcp_servers_run_failed">MCP 서버에 연결하지 못했습니다: %1$s</string>
     <string name="mcp_servers_status_ok">사용 가능 · 도구 %1$d개</string>
     <string name="mcp_servers_status_fail">연결 실패: %1$s</string>

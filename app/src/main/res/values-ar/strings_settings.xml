@@ -205,6 +205,8 @@
     <string name="mcp_servers_signing_in">بانتظار تسجيل الدخول من المتصفح…</string>
     <string name="mcp_servers_sign_in_ok">تم تسجيل الدخول. استخدم «حفظ واختبار» للتحقق من الأدوات.</string>
     <string name="mcp_servers_sign_in_failed">فشل تسجيل الدخول: %1$s</string>
+    <string name="mcp_oauth_page_ok">اكتمل تسجيل الدخول. يمكنك العودة إلى Mika.</string>
+    <string name="mcp_oauth_page_failed">فشل تسجيل الدخول. عُد إلى Mika وحاول مرة أخرى.</string>
     <string name="mcp_servers_run_failed">خوادم MCP غير متاحة: %1$s</string>
     <string name="mcp_servers_status_ok">متاح · %1$d أدوات</string>
     <string name="mcp_servers_status_fail">فشل الاتصال: %1$s</string>

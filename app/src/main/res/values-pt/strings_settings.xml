@@ -193,6 +193,8 @@
     <string name="mcp_servers_signing_in">Aguardando login no navegador…</string>
     <string name="mcp_servers_sign_in_ok">Login concluído. Use Salvar e testar para verificar as ferramentas.</string>
     <string name="mcp_servers_sign_in_failed">Falha no login: %1$s</string>
+    <string name="mcp_oauth_page_ok">Login concluído. Você já pode voltar ao Mika.</string>
+    <string name="mcp_oauth_page_failed">Falha no login. Volte ao Mika e tente novamente.</string>
     <string name="mcp_servers_run_failed">Servidores MCP indisponíveis: %1$s</string>
     <string name="mcp_servers_status_ok">Disponível · %1$d ferramentas</string>
     <string name="mcp_servers_status_fail">Falha na conexão: %1$s</string>

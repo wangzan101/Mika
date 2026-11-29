@@ -193,6 +193,8 @@
     <string name="mcp_servers_signing_in">Esperando el inicio de sesión en el navegador…</string>
     <string name="mcp_servers_sign_in_ok">Sesión iniciada. Usa Guardar y probar para comprobar las herramientas.</string>
     <string name="mcp_servers_sign_in_failed">Error al iniciar sesión: %1$s</string>
+    <string name="mcp_oauth_page_ok">Sesión iniciada. Ya puedes volver a Mika.</string>
+    <string name="mcp_oauth_page_failed">Error al iniciar sesión. Vuelve a Mika e inténtalo de nuevo.</string>
     <string name="mcp_servers_run_failed">Servidores MCP no disponibles: %1$s</string>
     <string name="mcp_servers_status_ok">Disponible · %1$d herramientas</string>
     <string name="mcp_servers_status_fail">Error de conexión: %1$s</string>

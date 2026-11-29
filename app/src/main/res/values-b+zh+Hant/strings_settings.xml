@@ -185,6 +185,8 @@
     <string name="mcp_servers_signing_in">等待瀏覽器登入…</string>
     <string name="mcp_servers_sign_in_ok">登入成功。用「儲存並測試」檢查工具。</string>
     <string name="mcp_servers_sign_in_failed">登入失敗:%1$s</string>
+    <string name="mcp_oauth_page_ok">登入成功，可以回到 Mika 了。</string>
+    <string name="mcp_oauth_page_failed">登入失敗，請回到 Mika 重試。</string>
     <string name="mcp_servers_run_failed">MCP 伺服器連線失敗:%1$s</string>
     <string name="mcp_servers_status_ok">可用 · %1$d 個工具</string>
     <string name="mcp_servers_status_fail">連線失敗:%1$s</string>

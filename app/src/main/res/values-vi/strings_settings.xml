@@ -185,6 +185,8 @@
     <string name="mcp_servers_signing_in">Đang chờ đăng nhập bằng trình duyệt…</string>
     <string name="mcp_servers_sign_in_ok">Đã đăng nhập. Dùng Lưu &amp; kiểm tra để kiểm tra công cụ.</string>
     <string name="mcp_servers_sign_in_failed">Đăng nhập thất bại: %1$s</string>
+    <string name="mcp_oauth_page_ok">Đã đăng nhập xong. Bạn có thể quay lại Mika.</string>
+    <string name="mcp_oauth_page_failed">Đăng nhập thất bại. Hãy quay lại Mika và thử lại.</string>
     <string name="mcp_servers_run_failed">Máy chủ MCP không khả dụng: %1$s</string>
     <string name="mcp_servers_status_ok">Khả dụng · %1$d công cụ</string>
     <string name="mcp_servers_status_fail">Kết nối thất bại: %1$s</string>

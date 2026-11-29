@@ -185,6 +185,8 @@
     <string name="mcp_servers_signing_in">ブラウザでのサインインを待っています…</string>
     <string name="mcp_servers_sign_in_ok">サインインしました。「保存してテスト」でツールを確認してください。</string>
     <string name="mcp_servers_sign_in_failed">サインインに失敗:%1$s</string>
+    <string name="mcp_oauth_page_ok">サインインが完了しました。Mika に戻れます。</string>
+    <string name="mcp_oauth_page_failed">サインインに失敗しました。Mika に戻ってもう一度お試しください。</string>
     <string name="mcp_servers_run_failed">MCP サーバーに接続できません:%1$s</string>
     <string name="mcp_servers_status_ok">利用可能 · %1$d 個のツール</string>
     <string name="mcp_servers_status_fail">接続に失敗:%1$s</string>

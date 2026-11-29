@@ -189,6 +189,8 @@
     <string name="mcp_servers_signing_in">Tarayıcı oturumu bekleniyor…</string>
     <string name="mcp_servers_sign_in_ok">Oturum açıldı. Araçları kontrol etmek için Kaydet ve test et\'i kullanın.</string>
     <string name="mcp_servers_sign_in_failed">Oturum açma başarısız: %1$s</string>
+    <string name="mcp_oauth_page_ok">Oturum açıldı. Mika\'ya dönebilirsiniz.</string>
+    <string name="mcp_oauth_page_failed">Oturum açma başarısız. Mika\'ya dönüp tekrar deneyin.</string>
     <string name="mcp_servers_run_failed">MCP sunucuları kullanılamıyor: %1$s</string>
     <string name="mcp_servers_status_ok">Kullanılabilir · %1$d araç</string>
     <string name="mcp_servers_status_fail">Bağlantı başarısız: %1$s</string>

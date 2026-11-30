@@ -95,7 +95,7 @@ private val commonProps = mapOf(
     "query" to str("Text to match (sender, number, name, title, body, file name...)."),
     "id" to str("Item id from an earlier result (message, thread, contact, event, file...)."),
     "from" to str("Start of the time range: ISO date/time (2026-11-01 or 2026-11-01T08:00) or epoch milliseconds."),
-    "to" to str("End of the time range, same forms as from."),
+    "to" to str("End of the time range, same forms as from. A date without a time includes that whole day."),
     "limit" to int("Maximum items, 1-500 (default 50).", 1, 500),
 )
 

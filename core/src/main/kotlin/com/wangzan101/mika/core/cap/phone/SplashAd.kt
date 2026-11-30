@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.screen.uistate.SkipNode
 import com.wangzan101.mika.core.screen.uistate.SkipScan
 import com.wangzan101.mika.core.screen.uistate.SplashMemory
 import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
+import com.wangzan101.mika.core.screen.uistate.screenAttempt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -76,7 +77,7 @@ object SplashAd {
 /**
  * 打开 [pkg] 之后跑一遍:界面一变就定向查一次(便宜,不读整棵树;没变化时每 [POLL_MS] 也查),出了「跳过」就点,接连有第二个也点;
  * 已经是正常页面、或等够了就停。没有定向查找的端口直接返回。
- * 识字(一秒多)放在旁边跑,不挡着查找和点击。
+ * 识字(一秒多)放在旁边跑,不挡着查找和点击;识字出错当作没认到,不算打开失败。
  */
 object SplashAdSkipper {
     /** 没等到界面变化时最多隔这么久也查一次(App 刚启动白屏时几乎不发事件,这时查一次只要几毫秒)。 */
@@ -262,8 +263,8 @@ object SplashAdSkipper {
                     ocrLeft--
                     sparseSince = null
                     log?.invoke("ocr at $at")
-                    // 识字要等画面静下来,开屏在动时能等几十秒:到点就放弃
-                    ocr = side.async { withTimeoutOrNull(OCR_TIMEOUT_MS) { screen.readVisibleText() } }
+                    // 识字要等画面静下来,开屏在动时能等几十秒:到点就放弃;出错也当没认到(取消和应用访问拒绝照旧往外抛)
+                    ocr = side.async { withTimeoutOrNull(OCR_TIMEOUT_MS) { screenAttempt { screen.readVisibleText() } } }
                 }
                 if (target == null) { wake.next(POLL_MS); continue }
             }

@@ -103,6 +103,16 @@ class SplashAdTest {
         assertEquals(1, launch(s).content["splashAdSkipped"]!!.jsonPrimitive.content.toInt())
     }
 
+    @Test fun launchStillSucceedsWhenReadingTheScreenTextFails() = runTest {
+        // 识字出错:App 已经打开了,只是没跳成
+        val s = object : ScreenPort by SplashScreen(mutableListOf(frame(content = 1))) {
+            override suspend fun readVisibleText(): List<VisibleTextLine>? = throw IllegalStateException("text recognition failed")
+        }
+        val r = launch(s).content
+        assertEquals(r.toString(), "true", r["ok"]?.jsonPrimitive?.content)
+        assertNull(r["splashAdSkipped"])
+    }
+
     @Test fun backgroundWatchTapsAnAdThatShowsUpAfterHandover() = runTest {
         val s = SplashScreen(mutableListOf(frame(content = 40), frame(content = 40), frame(node("3 跳过"), content = 40)))
         val seen = mutableListOf<SplashAd.Target>()

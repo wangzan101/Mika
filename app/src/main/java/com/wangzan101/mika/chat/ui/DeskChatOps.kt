@@ -532,7 +532,7 @@ internal class DeskChatOps(
 
     /** 后台任务 [taskId](它的子会话)最近一轮导出的文件:汇报那一行跟着出文件卡片,和在子会话里看到的一样。 */
     private suspend fun taskFiles(taskId: String): List<SharedFile> =
-        withContext(vm.io) { runCatching { vm.store.records(taskId).lastOrNull()?.second }.getOrNull().orEmpty() }
+        withContext(vm.io) { DeskNotifier.taskFiles(vm.store, taskId) }
 
     private fun newRunId() = DeskTurn.RUN_PREFIX + UUID.randomUUID()
 

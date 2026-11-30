@@ -172,8 +172,9 @@ internal object CallFarewellPolicy {
     private fun hasDisqualifyingQuoteOrQuestion(text: String): Boolean =
         text.any { it in alwaysQuoteOrQuestion } || boundaryQuote.containsMatchIn(text)
 
+    // 「¡」只标出感叹句的开头,先去掉;不当分句符,前面还有话的「se dice ¡adiós!」就不会只剩道别
     private fun multiClauses(text: String): List<String> =
-        text.split(multiSplitClause).map { it.replace(spaces, " ").trim().lowercase() }.filter(String::isNotEmpty)
+        text.replace("¡", "").split(multiSplitClause).map { it.replace(spaces, " ").trim().lowercase() }.filter(String::isNotEmpty)
 
     private fun multiAssistantClosing(text: String): Boolean {
         if (multiCallerFarewell(text)) return true

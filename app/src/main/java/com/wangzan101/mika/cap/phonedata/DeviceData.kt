@@ -59,7 +59,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
         args.s("query")?.let { sel += "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?"; vals += "%$it%" }
         parseTime(args.s("from"))?.let { sel += "${MediaStore.MediaColumns.DATE_MODIFIED} >= ?"; vals += (it / 1000).toString() }
-        parseTime(args.s("to"))?.let { sel += "${MediaStore.MediaColumns.DATE_MODIFIED} <= ?"; vals += (it / 1000).toString() }
+        parseTimeEnd(args.s("to"))?.let { sel += "${MediaStore.MediaColumns.DATE_MODIFIED} <= ?"; vals += (it / 1000).toString() }
         val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE,
             MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATA)
         val items = mutableListOf<JsonObject>()
@@ -161,7 +161,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
 
     fun usage(args: JsonObject): JsonObject {
         val usm = context.getSystemService(UsageStatsManager::class.java)
-        val to = parseTime(args.s("to")) ?: System.currentTimeMillis()
+        val to = parseTimeEnd(args.s("to")) ?: System.currentTimeMillis()
         val from = parseTime(args.s("from")) ?: java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         val stats = usm.queryAndAggregateUsageStats(from, to)
         if (stats.isEmpty()) throw SecurityException("Usage access is not granted to Mika.")

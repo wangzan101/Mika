@@ -95,7 +95,7 @@ private val commonProps = mapOf(
     "query" to str("Text to match (sender, number, name, title, body, file name...)."),
     "id" to str("Item id from an earlier result (message, thread, contact, event, file...)."),
     "from" to str("Start of the time range: ISO date/time (2026-11-01 or 2026-11-01T08:00) or epoch milliseconds."),
-    "to" to str("End of the time range, same forms as from."),
+    "to" to str("End of the time range, same forms as from. A date without a time includes that whole day."),
     "limit" to int("Maximum items, 1-500 (default 50).", 1, 500),
 )
 
@@ -129,6 +129,7 @@ internal object PhoneDataWrite : PhoneDataTool {
         "kind" to str("What to change.", PhoneDataKinds.write),
         "id" to str("Item id to change or delete (message, thread, call, contact, event)."),
         "op" to str("For app: force_stop, disable, enable, uninstall, clear_data, grant, revoke. For toggle/screen: on, off, lock, brightness, or the value to set."),
+        "type" to str("system_setting only: setting namespace (default system).", listOf("system", "secure", "global")),
         "target" to str("Package name (app), toggle name (wifi, bluetooth, mobile_data, airplane, location, nfc, dnd, auto_rotate), setting key, or permission for grant/revoke."),
         "value" to str("New value: setting value, clipboard text, brightness 0-255, sms body..."),
         "fields" to anyObject("Fields for saving: contact {name, phones[], emails[], org, note}; calendar {title, start, end, all_day, location, description, reminder_minutes}; sms_insert {address, body, box: inbox|sent|draft, date}; health_write {type, value, start, end, unit}."),

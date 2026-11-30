@@ -181,7 +181,7 @@ object SplashAdSkipper {
 
     /**
      * 在 [scope] 里盯 [ms]:界面一变就做一次便宜的定向查找,出了「跳过」就点,点了调 [onTap]。
-     * 换成别的 App、屏没了、点够了就停。在 Mika 的屏上时模型可能也在操作,广告盖在页面上它本来也点不了别处。
+     * 换成别的 App、屏没了、点够了、查找或点击时端口出错(比如前台换成了用户禁用的 App)就停。在 Mika 的屏上时模型可能也在操作,广告盖在页面上它本来也点不了别处。
      */
     fun watch(scope: CoroutineScope, port: Port, pkg: String, ms: Long, onTap: (SplashAd.Target) -> Unit = {}): Job = scope.launch {
         val clock = kotlin.time.TimeSource.Monotonic.markNow()
@@ -204,7 +204,11 @@ object SplashAdSkipper {
             tapped += t
             onTap(t)
             port.settle(TAP_SETTLE_MS)
-        } } finally { wake.close() }
+        } } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 后台盯着时出的错没有调用方接:和换了 App 一样停下,不往作用域外抛
+        } finally { wake.close() }
     }
 
     suspend fun run(screen: ScreenPort, pkg: String, log: ((String) -> Unit)? = null): Result {

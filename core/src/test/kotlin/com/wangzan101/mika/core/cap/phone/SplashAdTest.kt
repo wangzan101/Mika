@@ -111,6 +111,26 @@ class SplashAdTest {
         assertEquals(1, seen.size)
     }
 
+    @Test fun backgroundWatchEndsQuietlyWhenABlockedAppComesToTheFront() = runTest {
+        // 盯着的时候前台换成了用户禁用的 App:端口拒绝,盯的协程不能把异常抛给没人接的作用域
+        var probes = 0
+        val port = com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort(
+            SplashScreen(mutableListOf(frame(content = 40))),
+            com.wangzan101.mika.core.device.access.AppAccessPolicy {
+                com.wangzan101.mika.core.device.access.AppAccessState(blocked = setOf("com.landing"))
+            },
+            packages = { listOf(if (++probes > 2) "com.landing" else "com.shop") },
+        )
+        var uncaught: Throwable? = null
+        val scope = kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.test.StandardTestDispatcher(testScheduler) +
+                kotlinx.coroutines.CoroutineExceptionHandler { _, e -> uncaught = e },
+        )
+        SplashAdSkipper.watch(scope, port, "com.shop").join()
+        assertTrue(probes > 2)
+        assertNull(uncaught)
+    }
+
     @Test fun aSkipButtonThatWorkedIsRememberedAndAskedForFirstNextTime() = runTest {
         val memory = Memory()
         val id = "com.shop:id/tt_splash_skip_btn"

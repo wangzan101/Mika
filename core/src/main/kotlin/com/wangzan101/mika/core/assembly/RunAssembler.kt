@@ -25,6 +25,7 @@ internal class RunAssembler(private val providers: List<CapabilityProvider>) {
         check(providers.map { it.id }.distinct().size == providers.size) { "duplicate capability provider ids" }
         val child = spec.provenance.origin == RunOrigin.Child
         val readOnly = spec.readOnly || child
+        val triggerSource = spec.provenance.triggerSource
         val capabilities = providers.filter { (spec.capabilities == null || it.id in spec.capabilities) &&
             (!child || it.id in setOf("web", "sandbox")) }
             .mapNotNull { it.open(spec) }
@@ -33,9 +34,11 @@ internal class RunAssembler(private val providers: List<CapabilityProvider>) {
             it.verb in setOf(Verb.AskUser, Verb.RequestConfirmation, Verb.HandToUser, Verb.ScheduleTask, Verb.ProfileEdit, Verb.SkillSave, Verb.MemoryEdit) }
             .filterNot { spec.provenance.origin == RunOrigin.Child && it.verb in setOf(Verb.SpawnAgent, Verb.MemorySave, Verb.MemoryEdit, Verb.ProfileEdit, Verb.ScheduleTask, Verb.SkillSave,
                 Verb.AskUser, Verb.RequestConfirmation, Verb.HandToUser) }
+            .filterNot { planDenies(spec.provenance.origin, triggerSource, it.verb) }
             .filter { !readOnly || it.risk == Risk.Read }
-        val capabilityTools = capabilities.flatMap { it.tools() }.filter { !readOnly || it.risk == Risk.Read ||
-            it.capability == "web" && it.verb == Verb.Navigate }
+        val capabilityTools = capabilities.flatMap { it.tools() }
+            .filterNot { planDenies(spec.provenance.origin, triggerSource, it.verb) }
+            .filter { !readOnly || it.risk == Risk.Read || it.capability == "web" && it.verb == Verb.Navigate }
         return ToolDispatcher(capabilities, general + capabilityTools,
             listOf(CoreSections) + capabilities, config, { ctx -> Interfaces.attach(ctx, capabilities.mapNotNull { it.surface }, stableRefs) },
             formerPrefix, renamed, retired, moved,

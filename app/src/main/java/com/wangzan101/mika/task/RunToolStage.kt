@@ -62,8 +62,10 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     val basePrompt = pr.basePrompt
     val personaLabel = pr.personaLabel
     val runSpec = pr.runSpec
+    // 模型/外部建的计划按非用户主体处理:不解锁、强制审批,也不接外部 MCP server
+    val nonUserPlan = provenance.origin == RunOrigin.Trigger && provenance.triggerSource != TriggerSource.User
     // 外部 MCP server 只在主任务接;子任务/条件检查/评测不接,避免绕过父任务审批、影响评测可复现
-    if (!conditionCheck) {
+    if (!conditionCheck && !nonUserPlan) {
         // 连上的当场归 resources:收尾(含取消、失败、连到一半被停)关作用域时一起关,stdio server 的进程和沙箱租约跟着放掉
         mcpConnections = (service.application as MikaApp).mcpServers.connectionsFor(
             resources,
@@ -80,7 +82,6 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         }
     }
     // 对话里有通知提醒(第三方文字)、电脑交来的任务、模型/外部建的计划:不管「自主模式」开没开,付款照样先问
-    val nonUserPlan = provenance.origin == RunOrigin.Trigger && provenance.triggerSource != TriggerSource.User
     val runApproval = approvalControl.start(
         alwaysAsk = provenance.origin == RunOrigin.Mcp || noticeTainted || nonUserPlan,
     ).also { approval = it }

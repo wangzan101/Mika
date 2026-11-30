@@ -69,6 +69,23 @@ class CallFarewellPolicyTest {
         assertFalse(CallFarewellPolicy.isExplicitCallerFarewell("x".repeat(5000)))
     }
 
+    @Test fun spanishClosingsOpenedWithAnInvertedExclamationMarkAreRecognized() {
+        val assistant = listOf("¡Adiós!", "Gracias por su tiempo. ¡Hasta luego!", "Gracias, ¡adiós!")
+        val caller = listOf("¡Adiós!", "Gracias, ¡adiós!")
+        assertEquals(
+            emptyList<String>(),
+            assistant.filterNot(CallFarewellPolicy::isAssistantClosing).map { "assistant: $it" } +
+                caller.filterNot(CallFarewellPolicy::isExplicitCallerFarewell).map { "caller: $it" },
+        )
+        // 「¡」后面跟着道别,前面有「等一下」、问句或同一句里别的话时照旧不算
+        listOf(
+            "¡Espera, adiós!", "¿Ya puedo colgar? ¡Adiós!", "¡No cuelgues!",
+            "En español se dice ¡adiós!", "Él dijo: ¡adiós!",
+        ).forEach {
+            assertFalse(it, CallFarewellPolicy.isAssistantClosing(it))
+        }
+    }
+
     @Test fun everyLocalesTimeLimitClosingLineIsRecognized() {
         val folders = File("src/main/res").listFiles { f -> f.isDirectory && File(f, "strings_calls.xml").isFile }!!
             .map { it.name }.sorted()

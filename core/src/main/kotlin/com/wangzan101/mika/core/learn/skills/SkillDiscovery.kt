@@ -128,14 +128,16 @@ object SkillDiscovery {
 
     private fun declared(tree: Map<String, ByteArray>): List<String>? {
         val dirs = linkedSetOf<String>()
+        // 去掉空段和 `.` 段:`./`、`.` 是根目录,`./plugins/x/` 是 `plugins/x`
+        fun norm(p: String) = p.split('/').filter { it.isNotEmpty() && it != "." }.joinToString("/")
         fun addSkillsOf(root: String, skills: kotlinx.serialization.json.JsonElement?) {
-            val base = root.trim('/').removePrefix("./")
+            val base = norm(root)
             val listed = when (skills) {
                 is JsonPrimitive -> listOfNotNull(skills.contentOrNull)
                 is JsonArray -> skills.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
                 else -> emptyList()
             }
-            val roots = listed.ifEmpty { listOf("skills") }.map { s -> listOf(base, s.trim('/').removePrefix("./")).filter { it.isNotEmpty() }.joinToString("/") }
+            val roots = listed.ifEmpty { listOf("skills") }.map { s -> listOf(base, norm(s)).filter { it.isNotEmpty() }.joinToString("/") }
             for (r in roots) {
                 if (hasSkill(tree, r)) dirs += r else dirs += within(tree, r, 2)
             }

@@ -35,6 +35,23 @@ class SkillCompatTest {
         assertNull(p.blocked)
     }
 
+    @Test fun marketplaceRootSourceTakesOnlyDeclaredSkills() {
+        for (source in listOf("./", ".")) {
+            val found = SkillDiscovery.discover(tree(
+                "skills/pdf/SKILL.md" to pdf,
+                "skills/wip/SKILL.md" to "---\nname: wip\ndescription: Not listed.\n---\nbody",
+                ".claude-plugin/marketplace.json" to """{"plugins":[{"name":"document-skills","source":"$source","skills":["./skills/pdf"]}]}""",
+            ))
+            assertEquals("source=$source", listOf("pdf"), found.map { it.name })
+        }
+        val sub = SkillDiscovery.discover(tree(
+            "plugins/x/skills/a/SKILL.md" to "---\nname: a\ndescription: A\n---\nx",
+            "plugins/x/skills/b/SKILL.md" to "---\nname: b\ndescription: B\n---\ny",
+            ".claude-plugin/marketplace.json" to """{"plugins":[{"name":"x","source":"./plugins/x/","skills":["./skills/a/"]}]}""",
+        ))
+        assertEquals(listOf("a"), sub.map { it.name })
+    }
+
     @Test fun codexSkillReadsOpenAiYaml() {
         val c = SkillDiscovery.discover(tree(
             ".codex/skills/release-notes/SKILL.md" to "---\nname: release-notes\ndescription: Write release notes.\n---\nSteps",

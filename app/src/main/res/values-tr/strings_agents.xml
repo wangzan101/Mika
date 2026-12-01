@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">Aracılar</string>
+    <string name="agents_create">Aracı oluştur</string>
+    <string name="agents_list">Aracılarım</string>
+    <string name="agents_name">Ad</string>
+    <string name="agents_name_hint">Bu aracıya bir ad verin</string>
+    <string name="agents_persona">Kişilik</string>
+    <string name="agents_persona_hint">Kartta arkadaşlara görünür</string>
+    <string name="agents_prompt">Sistem istemi</string>
+    <string name="agents_prompt_hint">Gizli, kartta gösterilmez</string>
+    <string name="agents_capabilities">Yetenekler</string>
+    <string name="agents_model">Model</string>
+    <string name="agents_provider">Sağlayıcı</string>
+    <string name="agents_model_name">Model adı</string>
+    <string name="agents_key_ref">Anahtar referansı</string>
+    <string name="agents_model_note">Boş bırakırsanız uygulamanın ana modeli kullanılır</string>
+    <string name="agents_chief">Şef</string>
+    <string name="agents_save">Kaydet</string>
+    <string name="agents_delete">Sil</string>
+    <string name="agents_saved">Kaydedildi</string>
+    <string name="agents_deleted">Silindi</string>
+    <string name="agents_save_failed">Kaydetme başarısız: ad, kişilik ve sistem istemi boş olamaz</string>
+</resources>

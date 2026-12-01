@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">Агенты</string>
+    <string name="agents_create">Создать агента</string>
+    <string name="agents_list">Мои агенты</string>
+    <string name="agents_name">Имя</string>
+    <string name="agents_name_hint">Назовите этого агента</string>
+    <string name="agents_persona">Личность</string>
+    <string name="agents_persona_hint">Видно друзьям в карточке</string>
+    <string name="agents_prompt">Системный промпт</string>
+    <string name="agents_prompt_hint">Приватно, не показывается в карточке</string>
+    <string name="agents_capabilities">Возможности</string>
+    <string name="agents_model">Модель</string>
+    <string name="agents_provider">Провайдер</string>
+    <string name="agents_model_name">Название модели</string>
+    <string name="agents_key_ref">Ссылка на ключ</string>
+    <string name="agents_model_note">Оставьте пустым, чтобы использовать основную модель приложения</string>
+    <string name="agents_chief">Главный</string>
+    <string name="agents_save">Сохранить</string>
+    <string name="agents_delete">Удалить</string>
+    <string name="agents_saved">Сохранено</string>
+    <string name="agents_deleted">Удалено</string>
+    <string name="agents_save_failed">Не удалось сохранить: имя, личность и промпт обязательны</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">エージェント</string>
+    <string name="agents_create">エージェントを作成</string>
+    <string name="agents_list">マイエージェント</string>
+    <string name="agents_name">名前</string>
+    <string name="agents_name_hint">このエージェントの名前</string>
+    <string name="agents_persona">性格紹介</string>
+    <string name="agents_persona_hint">名刺で友だちに公開</string>
+    <string name="agents_prompt">システムプロンプト</string>
+    <string name="agents_prompt_hint">非公開（名刺には表示されません）</string>
+    <string name="agents_capabilities">できること</string>
+    <string name="agents_model">モデル</string>
+    <string name="agents_provider">プロバイダ</string>
+    <string name="agents_model_name">モデル名</string>
+    <string name="agents_key_ref">キー参照</string>
+    <string name="agents_model_note">空欄ならアプリのメインモデルを使用</string>
+    <string name="agents_chief">チーフ</string>
+    <string name="agents_save">保存</string>
+    <string name="agents_delete">削除</string>
+    <string name="agents_saved">保存しました</string>
+    <string name="agents_deleted">削除しました</string>
+    <string name="agents_save_failed">保存失敗：名前・性格紹介・システムプロンプトは必須です</string>
+</resources>

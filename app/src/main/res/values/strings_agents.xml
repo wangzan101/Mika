@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">Agents</string>
+    <string name="agents_create">Create agent</string>
+    <string name="agents_list">My agents</string>
+    <string name="agents_name">Name</string>
+    <string name="agents_name_hint">Name this agent</string>
+    <string name="agents_persona">Persona</string>
+    <string name="agents_persona_hint">Shown to friends on your card</string>
+    <string name="agents_prompt">System prompt</string>
+    <string name="agents_prompt_hint">Private, not shown on your card</string>
+    <string name="agents_capabilities">Capabilities</string>
+    <string name="agents_model">Model</string>
+    <string name="agents_provider">Provider</string>
+    <string name="agents_model_name">Model name</string>
+    <string name="agents_key_ref">Key reference</string>
+    <string name="agents_model_note">Leave blank to follow the app main model</string>
+    <string name="agents_chief">Chief</string>
+    <string name="agents_save">Save</string>
+    <string name="agents_delete">Delete</string>
+    <string name="agents_saved">Saved</string>
+    <string name="agents_deleted">Deleted</string>
+    <string name="agents_save_failed">Save failed: name, persona and system prompt must not be blank</string>
+</resources>

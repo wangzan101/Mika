@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">Agen</string>
+    <string name="agents_create">Buat agen</string>
+    <string name="agents_list">Agen saya</string>
+    <string name="agents_name">Nama</string>
+    <string name="agents_name_hint">Beri nama agen ini</string>
+    <string name="agents_persona">Kepribadian</string>
+    <string name="agents_persona_hint">Terlihat oleh teman di kartu</string>
+    <string name="agents_prompt">Prompt sistem</string>
+    <string name="agents_prompt_hint">Privat, tidak tampil di kartu</string>
+    <string name="agents_capabilities">Kemampuan</string>
+    <string name="agents_model">Model</string>
+    <string name="agents_provider">Penyedia</string>
+    <string name="agents_model_name">Nama model</string>
+    <string name="agents_key_ref">Referensi kunci</string>
+    <string name="agents_model_note">Kosongkan untuk mengikuti model utama aplikasi</string>
+    <string name="agents_chief">Kepala</string>
+    <string name="agents_save">Simpan</string>
+    <string name="agents_delete">Hapus</string>
+    <string name="agents_saved">Tersimpan</string>
+    <string name="agents_deleted">Terhapus</string>
+    <string name="agents_save_failed">Gagal menyimpan: nama, kepribadian, dan prompt sistem wajib diisi</string>
+</resources>

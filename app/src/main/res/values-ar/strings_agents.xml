@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">الوكلاء</string>
+    <string name="agents_create">إنشاء وكيل</string>
+    <string name="agents_list">وكلائي</string>
+    <string name="agents_name">الاسم</string>
+    <string name="agents_name_hint">أعطِ هذا الوكيل اسمًا</string>
+    <string name="agents_persona">الشخصية</string>
+    <string name="agents_persona_hint">يظهر للأصدقاء في البطاقة</string>
+    <string name="agents_prompt">موجّه النظام</string>
+    <string name="agents_prompt_hint">خاص، لا يظهر في البطاقة</string>
+    <string name="agents_capabilities">الإمكانات</string>
+    <string name="agents_model">النموذج</string>
+    <string name="agents_provider">المزوّد</string>
+    <string name="agents_model_name">اسم النموذج</string>
+    <string name="agents_key_ref">مرجع المفتاح</string>
+    <string name="agents_model_note">اتركه فارغًا لاتباع النموذج الرئيسي للتطبيق</string>
+    <string name="agents_chief">الرئيسي</string>
+    <string name="agents_save">حفظ</string>
+    <string name="agents_delete">حذف</string>
+    <string name="agents_saved">تم الحفظ</string>
+    <string name="agents_deleted">تم الحذف</string>
+    <string name="agents_save_failed">فشل الحفظ: الاسم والشخصية وموجّه النظام مطلوبة</string>
+</resources>

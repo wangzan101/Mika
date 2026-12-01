@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">智能體</string>
+    <string name="agents_create">建立智能體</string>
+    <string name="agents_list">我的智能體</string>
+    <string name="agents_name">名字</string>
+    <string name="agents_name_hint">為這個智能體起個名字</string>
+    <string name="agents_persona">人格簡介</string>
+    <string name="agents_persona_hint">名片上對好友可見</string>
+    <string name="agents_prompt">前置 system prompt</string>
+    <string name="agents_prompt_hint">私有，不隨名片公開</string>
+    <string name="agents_capabilities">能力清單</string>
+    <string name="agents_model">模型設定</string>
+    <string name="agents_provider">服務商</string>
+    <string name="agents_model_name">模型名稱</string>
+    <string name="agents_key_ref">Key 參照</string>
+    <string name="agents_model_note">留空則跟隨 App 主模型</string>
+    <string name="agents_chief">主管</string>
+    <string name="agents_save">儲存</string>
+    <string name="agents_delete">刪除</string>
+    <string name="agents_saved">已儲存</string>
+    <string name="agents_deleted">已刪除</string>
+    <string name="agents_save_failed">儲存失敗：名字、人格簡介與 system prompt 不能為空</string>
+</resources>

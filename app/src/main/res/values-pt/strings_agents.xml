@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">Agentes</string>
+    <string name="agents_create">Criar agente</string>
+    <string name="agents_list">Meus agentes</string>
+    <string name="agents_name">Nome</string>
+    <string name="agents_name_hint">Dê um nome a este agente</string>
+    <string name="agents_persona">Personalidade</string>
+    <string name="agents_persona_hint">Visível para amigos no cartão</string>
+    <string name="agents_prompt">Prompt de sistema</string>
+    <string name="agents_prompt_hint">Privado, não aparece no cartão</string>
+    <string name="agents_capabilities">Capacidades</string>
+    <string name="agents_model">Modelo</string>
+    <string name="agents_provider">Provedor</string>
+    <string name="agents_model_name">Nome do modelo</string>
+    <string name="agents_key_ref">Referência da chave</string>
+    <string name="agents_model_note">Deixe em branco para seguir o modelo principal do app</string>
+    <string name="agents_chief">Chefe</string>
+    <string name="agents_save">Salvar</string>
+    <string name="agents_delete">Excluir</string>
+    <string name="agents_saved">Salvo</string>
+    <string name="agents_deleted">Excluído</string>
+    <string name="agents_save_failed">Falha ao salvar: nome, personalidade e prompt não podem ficar em branco</string>
+</resources>

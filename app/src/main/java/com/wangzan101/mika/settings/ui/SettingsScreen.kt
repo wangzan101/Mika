@@ -126,6 +126,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenModels: () -> Unit,
     onOpenPeers: () -> Unit = {},
+    onOpenAgents: () -> Unit = {},
     onOpenMemory: (() -> Unit)? = null,
     onOpenBrowser: () -> Unit = {},
     onOpenFiles: () -> Unit = {},
@@ -328,7 +329,7 @@ fun SettingsScreen(
             mainModel = roles.main?.let { id -> configs.firstOrNull { it.id == id } }?.let(ProviderConnection::displayName)
                 ?: roles.mainGroup?.let { id -> groups.firstOrNull { it.id == id }?.name },
             onBack = onBack, onProblem = onProblem, onOpenModels = onOpenModels,
-            onOpenPeers = onOpenPeers,
+            onOpenPeers = onOpenPeers, onOpenAgents = onOpenAgents,
             onOpenPhoneOps = { page = SettingsPage.PhoneOps },
             onOpenCalls = { page = SettingsPage.Calls },
             wechatState = wechatState, wechatBound = wechat.store.account() != null,
@@ -560,6 +561,7 @@ internal fun SettingsContent(
     onProblem: (Problem) -> Unit,
     onOpenModels: () -> Unit,
     onOpenPeers: () -> Unit = {},
+    onOpenAgents: () -> Unit = {},
     onOpenPhoneOps: () -> Unit = {},
     onOpenCalls: () -> Unit = {},
     wechatState: WechatConnectionState = WechatConnectionState.NeedsBinding,
@@ -631,6 +633,9 @@ internal fun SettingsContent(
         GroupLabel(stringResource(R.string.peers_title))
         GroupCard {
             ListRow(MikaIcons.Person, stringResource(R.string.peers_title), first = true, onClick = onOpenPeers) {
+                RowChevron()
+            }
+            ListRow(MikaIcons.Spark, stringResource(R.string.agents_title), onClick = onOpenAgents) {
                 RowChevron()
             }
         }

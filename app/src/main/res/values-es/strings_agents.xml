@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">Agentes</string>
+    <string name="agents_create">Crear agente</string>
+    <string name="agents_list">Mis agentes</string>
+    <string name="agents_name">Nombre</string>
+    <string name="agents_name_hint">Ponle un nombre a este agente</string>
+    <string name="agents_persona">Personalidad</string>
+    <string name="agents_persona_hint">Visible para tus amigos en la tarjeta</string>
+    <string name="agents_prompt">Prompt de sistema</string>
+    <string name="agents_prompt_hint">Privado, no aparece en la tarjeta</string>
+    <string name="agents_capabilities">Capacidades</string>
+    <string name="agents_model">Modelo</string>
+    <string name="agents_provider">Proveedor</string>
+    <string name="agents_model_name">Nombre del modelo</string>
+    <string name="agents_key_ref">Referencia de clave</string>
+    <string name="agents_model_note">Deja en blanco para seguir el modelo principal de la app</string>
+    <string name="agents_chief">Jefe</string>
+    <string name="agents_save">Guardar</string>
+    <string name="agents_delete">Eliminar</string>
+    <string name="agents_saved">Guardado</string>
+    <string name="agents_deleted">Eliminado</string>
+    <string name="agents_save_failed">Error al guardar: nombre, personalidad y prompt no pueden estar vacíos</string>
+</resources>

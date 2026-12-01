@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_title">عامل‌ها</string>
+    <string name="agents_create">ساخت عامل</string>
+    <string name="agents_list">عامل‌های من</string>
+    <string name="agents_name">نام</string>
+    <string name="agents_name_hint">برای این عامل نامی بگذارید</string>
+    <string name="agents_persona">شخصیت</string>
+    <string name="agents_persona_hint">در کارت برای دوستان قابل مشاهده است</string>
+    <string name="agents_prompt">پرامپت سیستم</string>
+    <string name="agents_prompt_hint">خصوصی، در کارت نمایش داده نمی‌شود</string>
+    <string name="agents_capabilities">قابلیت‌ها</string>
+    <string name="agents_model">مدل</string>
+    <string name="agents_provider">ارائه‌دهنده</string>
+    <string name="agents_model_name">نام مدل</string>
+    <string name="agents_key_ref">مرجع کلید</string>
+    <string name="agents_model_note">خالی بگذارید تا از مدل اصلی برنامه پیروی کند</string>
+    <string name="agents_chief">سرپرست</string>
+    <string name="agents_save">ذخیره</string>
+    <string name="agents_delete">حذف</string>
+    <string name="agents_saved">ذخیره شد</string>
+    <string name="agents_deleted">حذف شد</string>
+    <string name="agents_save_failed">ذخیره ناموفق: نام، شخصیت و پرامپت سیستم نمی‌توانند خالی باشند</string>
+</resources>

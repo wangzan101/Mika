@@ -6,6 +6,7 @@
 - [x] Agent 档案数据模型与 CRUD：人格、前置 system prompt、能力清单、模型服务商、apikey（内存实现）
 - [x] 通讯录（好友关系）数据模型（Contact + AgentRef 名片快照，只含公开信息）
 - [x] 名片 UI：好友列表 + 名片页（设置入口，13 语言，编译与单测验证；真机演示待 P1 写入好友数据）
+- [ ] 我的 agent 管理 UI：内置默认 chief agent「Mika」+ 创建/编辑自定义 agent（人格、system prompt、能力清单、模型配置）
 
 ## P1 近场配对
 

@@ -203,19 +203,19 @@ class ScheduleTaskTest {
         assertEquals(86_400_000L, saved?.intervalMs)
     }
 
-    // 首次时间已过:和改时间、手动编辑、外部广播一样拒绝,不存下也不马上执行
-    @Test fun createRejectsAFirstTimeThatHasAlreadyPassed() = runBlocking {
+    // 一次性计划时间已过:和改时间、手动编辑、外部广播一样拒绝,不存下也不马上执行;固定间隔的照收(「从现在开始每 N 分钟」)
+    @Test fun createRejectsAOneTimePlanWhoseTimeHasPassed() = runBlocking {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
-        for (json in listOf(
-            """{"goal":"查天气","at":"2000-01-01T09:00:00+08:00"}""",
-            """{"goal":"查天气","at":"2000-01-01T09:00:00+08:00","intervalMinutes":1440}""",
-        )) {
-            val result = tools.execute(Part.ToolCall("s", "schedule_task", json), ActionPass())
-            assertEquals("false", result.content["scheduled"].toString())
-            assertEquals("\"time_not_future\"", result.content["reason"].toString())
-        }
+        val once = tools.execute(Part.ToolCall("s", "schedule_task", """{"goal":"查天气","at":"2000-01-01T09:00:00+08:00"}"""), ActionPass())
+        assertEquals("false", once.content["scheduled"].toString())
+        assertEquals("\"time_not_future\"", once.content["reason"].toString())
         assertEquals(null, saved)
+
+        val every = tools.execute(Part.ToolCall("s", "schedule_task",
+            """{"goal":"查天气","at":"2000-01-01T09:00:00+08:00","intervalMinutes":60}"""), ActionPass())
+        assertEquals(true, every.content["scheduled"]?.toString()?.toBoolean())
+        assertEquals(3_600_000L, saved?.intervalMs)
     }
 
     // 没有准时闹钟权限:照样存下,但结果里明说,模型据此告诉用户,不等到点才悄悄失败

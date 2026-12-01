@@ -167,6 +167,10 @@ internal object ScheduleTask : AgentTool {
                 nextCalendarAt(clocks, zone, days, maxOf(System.currentTimeMillis(), (firstMs ?: 0) - 1))
             }
         }.getOrElse { return ToolExecution(okObj { put("scheduled", false); put("reason", "invalid_time") }) }
+        // 首次时间已过就拒绝,和 reschedule、手动编辑、外部广播一致;否则存下后马上执行
+        if (clocks == null && at <= System.currentTimeMillis()) return ToolExecution(okObj {
+            put("scheduled", false); put("reason", "time_not_future")
+        })
         val condition = a.str("condition", max = 2000)
         val reminder = a.str("reminder", max = 2000)
         if (reminder != null && condition != null) return ToolExecution(okObj {

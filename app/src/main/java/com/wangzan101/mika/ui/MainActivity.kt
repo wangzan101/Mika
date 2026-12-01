@@ -132,6 +132,7 @@ import com.wangzan101.mika.settings.ui.LanguagePromptDialog
 import com.wangzan101.mika.settings.ui.PersonaScreen
 import com.wangzan101.mika.settings.ui.PhoneSetupScreen
 import com.wangzan101.mika.settings.ui.SettingsModelRoute
+import com.wangzan101.mika.peers.ui.PeersScreen
 import com.wangzan101.mika.settings.ui.SettingsScreen
 import com.wangzan101.mika.settings.ui.UsageScreen
 import com.wangzan101.mika.settings.ui.models.ImageModelScreen
@@ -864,6 +865,7 @@ private fun MikaRoot(
             com.wangzan101.mika.ui.components.PlainListTheme { SettingsScreen(store, status, release, onFix, onBack = back, onOpenMemory = { nav.push(Route.Memory) },
                 onOpenRun = { runId = it; nav.push(Route.Run) },
                 onOpenModels = { nav.push(Route.Models) },
+                onOpenPeers = { nav.push(Route.Peers) },
                 onOpenBrowser = { nav.push(Route.Browser) },
                 onOpenFiles = { filesFromDrawer = false; filesConversation = app.chat.ui.value.conversationId; nav.push(Route.Files) },
                 onOpenPersonal = { nav.show(Route.Personal) },
@@ -900,6 +902,7 @@ private fun MikaRoot(
         Route.VideoModel -> com.wangzan101.mika.ui.components.PlainListTheme { VideoModelScreen(store, onBack = back) }
         Route.Persona -> com.wangzan101.mika.ui.components.PlainListTheme { if (personasOn) PersonaScreen(app.personas, onBack = back) else LaunchedEffect(Unit) { nav.back() } }
         Route.Usage -> com.wangzan101.mika.ui.components.PlainListTheme { UsageScreen(app.usage, store, onBack = back) }
+        Route.Peers -> com.wangzan101.mika.ui.components.PlainListTheme { PeersScreen(onBack = back) }
         Route.SpeechModel -> com.wangzan101.mika.ui.components.PlainListTheme { SpeechModelScreen(store, onBack = back, onOpenServices = { nav.push(Route.VoiceServices) }, onOpenVoicePacks = { nav.push(Route.VoicePacks) }) }
         Route.VoicePacks -> com.wangzan101.mika.ui.components.PlainListTheme { com.wangzan101.mika.voice.ui.VoicePacksScreen(onBack = back) }
         Route.About -> com.wangzan101.mika.ui.components.PlainListTheme { AboutScreen(

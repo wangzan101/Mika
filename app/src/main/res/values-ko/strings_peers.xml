@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">친구</string>
+    <string name="peers_identity">내 신원</string>
+    <string name="peers_identity_id">신원 ID</string>
+    <string name="peers_identity_copied">복사됨</string>
+    <string name="peers_empty">아직 친구가 없습니다</string>
+    <string name="peers_empty_hint">두 휴대폰을 NFC로 맞대거나 Wi-Fi 핫스팟으로 연결해 친구를 추가하세요（곧 제공）</string>
+    <string name="peers_agents">에이전트</string>
+    <string name="peers_agent_count">에이전트 %1$d개</string>
+    <string name="peers_no_agents">이 명함에는 아직 공개 에이전트가 없습니다</string>
+</resources>

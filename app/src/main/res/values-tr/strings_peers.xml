@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">Arkadaşlar</string>
+    <string name="peers_identity">Kimliğim</string>
+    <string name="peers_identity_id">Kimlik ID\'si</string>
+    <string name="peers_identity_copied">Kopyalandı</string>
+    <string name="peers_empty">Henüz arkadaş yok</string>
+    <string name="peers_empty_hint">Arkadaş eklemek için iki telefonu NFC ile dokundurun veya bir Wi-Fi erişim noktası üzerinden bağlayın (yakında)</string>
+    <string name="peers_agents">Aracılar</string>
+    <string name="peers_agent_count">%1$d aracı</string>
+    <string name="peers_no_agents">Bu kartta henüz herkese açık aracı yok</string>
+</resources>

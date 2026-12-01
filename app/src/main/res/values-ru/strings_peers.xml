@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">Друзья</string>
+    <string name="peers_identity">Моя личность</string>
+    <string name="peers_identity_id">ID личности</string>
+    <string name="peers_identity_copied">Скопировано</string>
+    <string name="peers_empty">Пока нет друзей</string>
+    <string name="peers_empty_hint">Поднесите два телефона друг к другу по NFC или подключитесь через точку доступа Wi-Fi, чтобы добавить друга (скоро)</string>
+    <string name="peers_agents">Агенты</string>
+    <string name="peers_agent_count">Агентов: %1$d</string>
+    <string name="peers_no_agents">У этой карточки пока нет публичных агентов</string>
+</resources>

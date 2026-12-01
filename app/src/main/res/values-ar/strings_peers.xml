@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">الأصدقاء</string>
+    <string name="peers_identity">هويتي</string>
+    <string name="peers_identity_id">معرّف الهوية</string>
+    <string name="peers_identity_copied">تم النسخ</string>
+    <string name="peers_empty">لا أصدقاء بعد</string>
+    <string name="peers_empty_hint">قرّب هاتفين عبر NFC أو اتصل عبر نقطة اتصال Wi-Fi لإضافة صديق (قريبًا)</string>
+    <string name="peers_agents">الوكلاء</string>
+    <string name="peers_agent_count">%1$d وكيل</string>
+    <string name="peers_no_agents">لا توجد وكلاء عامة في هذه البطاقة بعد</string>
+</resources>

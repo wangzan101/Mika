@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">友だち</string>
+    <string name="peers_identity">自分のID</string>
+    <string name="peers_identity_id">ID</string>
+    <string name="peers_identity_copied">コピーしました</string>
+    <string name="peers_empty">まだ友だちがいません</string>
+    <string name="peers_empty_hint">2台のスマホをNFCでタッチ、またはWi-Fiテザリングで接続すると友だちを追加できます（近日公開）</string>
+    <string name="peers_agents">エージェント</string>
+    <string name="peers_agent_count">%1$d個のエージェント</string>
+    <string name="peers_no_agents">この名刺にはまだ公開エージェントがいません</string>
+</resources>

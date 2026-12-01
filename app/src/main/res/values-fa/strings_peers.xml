@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">دوستان</string>
+    <string name="peers_identity">هویت من</string>
+    <string name="peers_identity_id">شناسه هویت</string>
+    <string name="peers_identity_copied">کپی شد</string>
+    <string name="peers_empty">هنوز دوستی ندارید</string>
+    <string name="peers_empty_hint">دو گوشی را از طریق NFC به هم بزنید یا از طریق هات‌اسپات Wi-Fi وصل شوید تا دوست اضافه کنید (به‌زودی)</string>
+    <string name="peers_agents">عامل‌ها</string>
+    <string name="peers_agent_count">%1$d عامل</string>
+    <string name="peers_no_agents">این کارت هنوز عامل عمومی ندارد</string>
+</resources>

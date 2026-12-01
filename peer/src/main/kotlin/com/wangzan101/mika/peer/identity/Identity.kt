@@ -1,4 +1,5 @@
 package com.wangzan101.mika.peer.identity
+import kotlinx.serialization.Serializable
 
 import com.google.crypto.tink.InsecureSecretKeyAccess
 import com.google.crypto.tink.KeysetHandle
@@ -54,6 +55,7 @@ class Identity private constructor(
 }
 
 /** 身份短码：公钥指纹，形如 mika:AbCdEf1234（base64url 无填充）。 */
+@Serializable
 data class IdentityId(val value: String) {
     init {
         require(value.startsWith("mika:")) { "身份 ID 必须以 mika: 开头" }

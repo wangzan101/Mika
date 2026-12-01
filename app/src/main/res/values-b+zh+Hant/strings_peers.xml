@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">好友</string>
+    <string name="peers_identity">我的身分</string>
+    <string name="peers_identity_id">身分 ID</string>
+    <string name="peers_identity_copied">已複製</string>
+    <string name="peers_empty">還沒有好友</string>
+    <string name="peers_empty_hint">兩台手機用 NFC 碰一碰，或透過 Wi-Fi 熱點直連即可加好友（即將上線）</string>
+    <string name="peers_agents">智能體</string>
+    <string name="peers_agent_count">%1$d 個智能體</string>
+    <string name="peers_no_agents">這張名片還沒有公開的智能體</string>
+</resources>

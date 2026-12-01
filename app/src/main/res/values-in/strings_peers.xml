@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">Teman</string>
+    <string name="peers_identity">Identitas saya</string>
+    <string name="peers_identity_id">ID identitas</string>
+    <string name="peers_identity_copied">Disalin</string>
+    <string name="peers_empty">Belum ada teman</string>
+    <string name="peers_empty_hint">Tempelkan dua ponsel lewat NFC atau sambungkan lewat hotspot Wi-Fi untuk menambah teman (segera hadir)</string>
+    <string name="peers_agents">Agen</string>
+    <string name="peers_agent_count">%1$d agen</string>
+    <string name="peers_no_agents">Kartu ini belum punya agen publik</string>
+</resources>

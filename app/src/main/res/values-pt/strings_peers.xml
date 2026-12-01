@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">Amigos</string>
+    <string name="peers_identity">Minha identidade</string>
+    <string name="peers_identity_id">ID de identidade</string>
+    <string name="peers_identity_copied">Copiado</string>
+    <string name="peers_empty">Ainda sem amigos</string>
+    <string name="peers_empty_hint">Encoste dois celulares via NFC ou conecte-se por um hotspot Wi-Fi para adicionar amigos (em breve)</string>
+    <string name="peers_agents">Agentes</string>
+    <string name="peers_agent_count">%1$d agentes</string>
+    <string name="peers_no_agents">Este cartão ainda não tem agentes públicos</string>
+</resources>

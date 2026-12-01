@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peers_title">Bạn bè</string>
+    <string name="peers_identity">Danh tính của tôi</string>
+    <string name="peers_identity_id">ID danh tính</string>
+    <string name="peers_identity_copied">Đã sao chép</string>
+    <string name="peers_empty">Chưa có bạn bè nào</string>
+    <string name="peers_empty_hint">Chạm hai điện thoại qua NFC hoặc kết nối qua điểm phát Wi-Fi để thêm bạn (sắp ra mắt)</string>
+    <string name="peers_agents">Tác nhân</string>
+    <string name="peers_agent_count">%1$d tác nhân</string>
+    <string name="peers_no_agents">Danh thiếp này chưa có tác nhân công khai</string>
+</resources>

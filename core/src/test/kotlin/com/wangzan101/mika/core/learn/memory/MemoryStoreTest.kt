@@ -140,6 +140,29 @@ class MemoryStoreTest {
         assertTrue(s.items.value.isEmpty())
     }
 
+    /** 新做法待批准时又被模型改了一次:没有批准过的旧内容可回,「不要」仍是删除。 */
+    @Test fun newProcedureEditedWhilePendingHasNothingToRevertTo() {
+        val s = store()
+        val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
+        val auto = MemorySource(type = "auto", quote = "以后先看优惠券", conversationId = "c1", atMs = 2L)
+        val updated = s.update(added.item.id, "点外卖先看优惠券", emptyList(), auto).getOrThrow()
+        assertEquals(MemoryStatus.pending, updated.item.status)
+        assertNull(updated.item.replaces)
+        assertFalse(s.revertPending(added.item.id))
+    }
+
+    /** 改过的做法待批准时又改一次:「不要」回到批准过的那份,不是第一次改出来的那份。 */
+    @Test fun secondEditWhilePendingStillRevertsToTheApprovedProcedure() {
+        val s = store()
+        val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
+        assertTrue(s.approve(added.item.id))
+        val auto = MemorySource(type = "auto", quote = "以后先看优惠券", conversationId = "c1", atMs = 2L)
+        s.update(added.item.id, "点外卖先看优惠券", emptyList(), auto).getOrThrow()
+        s.update(added.item.id, "点外卖先看优惠券和满减", emptyList(), auto).getOrThrow()
+        assertTrue(s.revertPending(added.item.id))
+        assertEquals("点外卖先比价", s.items.value.single().content)
+    }
+
     /** 只改关键词不改变做法本身,不需要重新批准,也就不会出现“拒绝修改却删掉原条目”的路径。 */
     @Test fun keywordOnlyUpdateDoesNotRependAProcedure() {
         val s = store()

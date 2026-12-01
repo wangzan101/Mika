@@ -97,7 +97,12 @@ class MemoryStore(
         val reapprove = before.kind == MemoryKind.procedure && source != null && source.type != "manual" && text != before.content
         val item = before.copy(
             content = text, keywords = kws, source = src, updatedAt = clock(),
-            replaces = if (text != before.content) before.content else before.replaces,
+            // 还在待批准时再改,replaces 仍是上一次批准过的那份(新条目没有,为 null):「不要」只回到批准过的内容
+            replaces = when {
+                before.status == MemoryStatus.pending -> before.replaces
+                text != before.content -> before.content
+                else -> before.replaces
+            },
             status = if (reapprove) MemoryStatus.pending else before.status,
         )
         commit(_items.value.map { if (it.id == id) item else it })

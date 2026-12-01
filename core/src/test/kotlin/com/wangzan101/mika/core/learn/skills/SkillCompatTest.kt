@@ -155,6 +155,12 @@ class SkillCompatTest {
         assertEquals("pdf/".removeSuffix("/"), skill.origin!!.path)
     }
 
+    @Test fun skillDirPlaceholdersBecomeSandboxPath() {
+        val dir = ImportedSkillNote.sandboxDir("pdf")
+        val body = "python {{baseDir}}/scripts/a.py; python {baseDir}/b.py; \${CLAUDE_SKILL_DIR}/c.sh \$CLAUDE_PLUGIN_ROOT/d.sh"
+        assertEquals("python $dir/scripts/a.py; python $dir/b.py; $dir/c.sh $dir/d.sh", ImportedSkillNote.resolvePaths(body, "pdf", null))
+    }
+
     @Test fun indexKeepsToBudget() {
         fun info(kind: String, name: String, imported: Boolean = false) =
             GuideInfo(kind, name, name, "d".repeat(400), emptyList(), emptyList(), emptyList(), imported = imported)

@@ -142,6 +142,14 @@ class SkillCompatTest {
         assertEquals(1, twice.count { it.startsWith("py:pdf2image") })
     }
 
+    @Test fun installCommandSkipsOptionArgumentsAndComments() {
+        // -r、-c 的参数和 # 后的注释不算包名;-U 不带参数,后面的包照收
+        val md = "```\npip install -r requirements.txt\npip install pypdf  # for PDFs\npip install -U -c constraints.txt lxml\nnpm install docx # for Word\n```\n"
+        assertEquals(listOf("py:pypdf", "py:lxml", "npm:docx"), SkillDeps.needs(md, emptyMap(), emptySet()))
+        val opts = "```\npip install --upgrade-strategy eager --root-user-action ignore -C key=value pypdf\nnpm install --omit dev -w app --tag latest docx\n```\n"
+        assertEquals(listOf("py:pypdf", "npm:docx"), SkillDeps.needs(opts, emptyMap(), emptySet()))
+    }
+
     @Test fun importKeepsOriginalAndPlacesAroundBuiltins() {
         val c = SkillDiscovery.discover(tree("pdf/SKILL.md" to pdf, "pdf/scripts/extract.py" to "print(1)")).single()
         val store = InMemoryPersonalSkills()

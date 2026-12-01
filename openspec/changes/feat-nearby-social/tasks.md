@@ -2,9 +2,10 @@
 
 ## P0 身份与 agent 档案
 
-- [ ] Ed25519 身份密钥生成与安全存储（密钥不导出，可备份恢复）
-- [ ] Agent 档案数据模型与 CRUD：人格、前置 system prompt、能力清单、模型服务商、apikey
-- [ ] 通讯录（好友关系）数据模型与名片 UI（公开信息 + agent 列表）
+- [x] Ed25519 身份密钥生成与签名/验签/序列化恢复（:peer Identity；app 侧加密落盘待接）
+- [x] Agent 档案数据模型与 CRUD：人格、前置 system prompt、能力清单、模型服务商、apikey（内存实现）
+- [x] 通讯录（好友关系）数据模型（Contact + AgentRef 名片快照，只含公开信息）
+- [ ] 名片 UI（公开信息 + agent 列表）
 
 ## P1 近场配对
 

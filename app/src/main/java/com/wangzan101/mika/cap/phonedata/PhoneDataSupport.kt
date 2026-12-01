@@ -116,6 +116,11 @@ internal fun parseTimeEnd(raw: String?): Long? {
 private val LOCAL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 internal fun iso(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(LOCAL)
 
+/** 日历时间:全天事件按 UTC 的日期给(存储约定就是 UTC 零点),其余按本地时间。 */
+internal fun calendarTime(ms: Long, allDay: Boolean): String =
+    if (allDay) java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+    else iso(ms)
+
 internal fun okResult(b: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) = buildJsonObject { put("ok", true); b() }
 internal fun failResult(code: String, message: String) = buildJsonObject { put("ok", false); put("error", code); put("message", message) }
 

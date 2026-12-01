@@ -62,6 +62,12 @@ class SkillCompatTest {
         assertEquals(listOf("a"), SkillDiscovery.discover(t, "skills/a/SKILL.md").map { it.name })
     }
 
+    @Test fun focusedFolderWithoutNameUsesFolderName() {
+        // 链接指到技能目录、头部没写 name:名字取这个目录的名字
+        val c = SkillDiscovery.discover(tree("skills/pdf/SKILL.md" to "---\ndescription: d\n---\nbody"), "skills/pdf").single()
+        assertEquals(Triple("pdf", "skills/pdf", true), Triple(c.name, c.path, "name_from_path" in c.fixes))
+    }
+
     @Test fun nonStandardWritingsAreAdaptedNotRejected() {
         // 描述里带冒号、名字带大写和空格:宽松读,名字规范化
         val loose = SkillDiscovery.discover(tree("SKILL.md" to "---\nname: My Cool Skill\ndescription: Use when: the user asks for X\n---\nDo it.")).single()

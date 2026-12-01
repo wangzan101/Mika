@@ -107,7 +107,13 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
-    implementation(project(":peer"))
+    implementation(project(":peer")) {
+        // :peer 面向 JVM 用 tink（基于 protobuf-java）；Android 端换成 tink-android（基于 protobuf-javalite），
+        // 排除这两项避免 protobuf-java 与项目的 protobuf-javalite 重复类
+        exclude(group = "com.google.crypto.tink", module = "tink")
+        exclude(group = "com.google.protobuf", module = "protobuf-java")
+    }
+    implementation(libs.tink.android)
     implementation(libs.protobuf.lite)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

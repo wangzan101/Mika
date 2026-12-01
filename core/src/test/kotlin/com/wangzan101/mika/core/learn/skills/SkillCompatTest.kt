@@ -94,10 +94,18 @@ class SkillCompatTest {
     @Test fun githubSources() {
         assertEquals(SkillFetch.GitHubRef("anthropics", "skills", null, ""), SkillFetch.github("anthropics/skills"))
         assertEquals(SkillFetch.GitHubRef("o", "r", "v1.2", ""), SkillFetch.github("o/r@v1.2"))
+        assertEquals(SkillFetch.GitHubRef("o", "r", "feature/x", ""), SkillFetch.github("o/r@feature/x"))
         assertEquals(SkillFetch.GitHubRef("o", "r", "main", "skills/pdf"), SkillFetch.github("https://github.com/o/r/tree/main/skills/pdf"))
         assertEquals(SkillFetch.GitHubRef("o", "r", "main", "skills/pdf/SKILL.md"), SkillFetch.github("https://github.com/o/r/blob/main/skills/pdf/SKILL.md"))
         assertEquals(SkillFetch.GitHubRef("o", "r", "main", "a/SKILL.md"), SkillFetch.github("https://raw.githubusercontent.com/o/r/main/a/SKILL.md"))
         assertEquals(SkillFetch.GitHubRef("o", "r", null, ""), SkillFetch.github("https://github.com/o/r.git"))
+        assertEquals(SkillFetch.GitHubRef("o", "r", null, ""), SkillFetch.github("https://github.com/o/r/?tab=readme-ov-file"))
+        // 发布附件按普通链接下载;打包下载按仓库认,带上标签或分支;其他页面、不带 https:// 的照旧按仓库认
+        val downloads = listOf("releases/download/v1/pdf.skill", "releases/latest/download/pdf.skill", "archive/refs/tags/v1.zip", "archive/refs/heads/main.tar.gz", "archive/v2.zip")
+        assertEquals(listOf(null, null) + listOf("v1", "main", "v2").map { SkillFetch.GitHubRef("o", "r", it, "") },
+            downloads.map { SkillFetch.github("https://github.com/o/r/$it") })
+        val pages = listOf("https://github.com/o/r/issues/5", "https://github.com/o/r/releases/tag/v1", "https://github.com/o/r/raw/main/a/SKILL.md", "github.com/o/r/releases/download/v1/pdf.skill")
+        assertEquals(List(4) { SkillFetch.GitHubRef("o", "r", null, "") }, pages.map { SkillFetch.github(it) })
         assertNull(SkillFetch.github("https://example.com/skill.zip"))
     }
 

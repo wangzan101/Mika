@@ -54,12 +54,19 @@ fun AgentEditScreen(
     val isChief = existing?.agentId == PeerPrefs.CHIEF_AGENT_ID
 
     fun save() {
+        val trimmedName = name.trim()
+        val trimmedPersona = persona.trim()
+        val trimmedPrompt = prompt.trim()
+        if (trimmedName.isBlank() || trimmedPersona.isBlank() || trimmedPrompt.isBlank()) {
+            Toast.makeText(context, R.string.agents_save_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
         val now = System.currentTimeMillis()
         val profile = if (existing != null) {
             existing.copy(
-                displayName = name.trim(),
-                persona = persona.trim(),
-                systemPrompt = prompt.trim(),
+                displayName = trimmedName,
+                persona = trimmedPersona,
+                systemPrompt = trimmedPrompt,
                 capabilities = caps.mapNotNull { AgentCapabilities.byTag(it) },
                 modelConfig = ModelConfig(provider.trim(), model.trim(), keyRef.trim()),
                 updatedAtMillis = now,
@@ -68,9 +75,9 @@ fun AgentEditScreen(
             AgentProfile(
                 agentId = AgentId(),
                 ownerId = prefs.identity.id,
-                displayName = name.trim(),
-                persona = persona.trim(),
-                systemPrompt = prompt.trim(),
+                displayName = trimmedName,
+                persona = trimmedPersona,
+                systemPrompt = trimmedPrompt,
                 capabilities = caps.mapNotNull { AgentCapabilities.byTag(it) },
                 modelConfig = ModelConfig(provider.trim(), model.trim(), keyRef.trim()),
                 createdAtMillis = now,

@@ -9,12 +9,12 @@
 - [x] 0.3 通讯录（好友关系）数据模型（Contact + AgentRef 名片快照，只含公开信息）
 - [x] 0.4 名片 UI：好友列表 + 名片页（设置入口，13 语言）
 - [x] 0.5 我的 agent 管理 UI：内置默认 chief agent「Mika」+ 创建 / 编辑自定义 agent（提交 46f3a2ad、ceb9b236）
-- [ ] 0.6 身份按新规则重建：原始公钥派生 ID、RAW 签名、`PublicIdentity` 验签；ID 派生测试向量（§2.1）
-- [ ] 0.7 存储换成 `files/peer/` 加密文件：`PeerStore`（MikaApp 单例）、`KeystoreKeyCipher` 包装私钥、`AtomicFiles` 原子写；读不出进入「身份不可用」不静默换新；SharedPreferences 一次性迁移（§2.2）
-- [ ] 0.8 agent 模型选择改为 `AgentModel`（跟随 App / 模型配置 / 模型组），编辑页从已连接服务商里选；登记 `externalConfigReferences`（§2.3）
-- [ ] 0.9 主管 agent 不变量：读时必含、不可删；提示词与模型只读；能力只存标签、按语言显示（§2.4）
-- [ ] 0.10 `FeatureFlags.peers()` 开关（默认关），好友 / 智能体入口受它控制
-- [ ] 0.11 CI 加跑 `./gradlew :peer:test`（`.github/workflows/ci.yml` 现在只跑 `:core:test` 与 `:app:testDebugUnitTest`，`:peer` 的单测没人守）
+- [x] 0.6 身份按新规则重建：原始公钥派生 ID、RAW 签名、`PublicIdentity` 验签；ID 派生测试向量（§2.1；用 Tink 原始 Ed25519 原语，RFC 8032 向量）
+- [x] 0.7 存储换成 `files/peer/` 加密文件：`PeerRuntime`（MikaApp 单例）持有 `IdentityVault`（`KeystoreKeyCipher` 包装私钥）与 `FilePeerStore`（`AtomicFiles` 原子写）；读不出进入「身份不可用」不静默换新，可确认后重置；SharedPreferences 一次性迁移；agent 不再单独记归属（§2.2）
+- [x] 0.8 agent 模型选择改为 `AgentModel`（跟随 App / 模型配置 / 模型组），编辑页复用 `MainModelSheet` 从已有模型里选、引用失效时提示；登记 `externalConfigReferences`（§2.3；运行时解析在 P2）
+- [x] 0.9 主管 agent 不变量：读时必含、不可删；提示词与模型只读；能力只存标签、按语言显示（§2.4）
+- [x] 0.10 `FeatureFlags.peers()` 开关（默认关，开发者选项 › 实验里打开），设置首页的好友 / 智能体入口受它控制
+- [x] 0.11 CI 加跑 `./gradlew :peer:test`（并入 `core (JVM)` 任务，失败时一并上传报告）
 
 ## 1. P1 近场配对与在线
 

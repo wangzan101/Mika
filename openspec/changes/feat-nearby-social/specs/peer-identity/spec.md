@@ -97,7 +97,7 @@ Mika SHALL 在首次使用好友功能时于本机生成一对 Ed25519 身份密
 - **THEN** 好友看到的能力标签是日文
 
 ### Requirement: P0 数据迁移
-从旧版（SharedPreferences 存储）升级时，Mika SHALL 一次性把 agent 与联系人迁到 `files/peer/` 的新存储，按新规则重建身份并改写 agent 的归属，最后删除旧存储里的明文私钥。迁移 SHALL 幂等，失败时保留旧数据下次重试。
+从旧版（SharedPreferences 存储）升级时，Mika SHALL 一次性把 agent 与联系人迁到 `files/peer/` 的新存储，按新规则另建身份（agent 档案不再单独记归属），最后删除旧存储里的明文私钥。迁移 SHALL 幂等，失败时保留旧数据下次重试。
 
 #### Scenario: 升级后首次启动
 - **WHEN** 装有 P0 版本数据的手机升级

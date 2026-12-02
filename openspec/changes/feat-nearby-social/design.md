@@ -245,7 +245,7 @@
 6. **引导与传输分开**：引导 = NFC（HCE + Reader Mode 角色交替）或局域网发现 + 安全码；传输 = 局域网 TCP 或临时热点。不用 WiFi Direct（国产 ROM 兼容差）、不用 Google Nearby（无 GMS 依赖）、不用 BLE。
 7. **加密 = 应用层 SIGMA 式握手 + AES-GCM 记录层**：Tink 现成原语（X25519、Ed25519、HKDF、AES-GCM）；不走 TLS 导出密钥（需 Android 12，minSdk 29）。协议写成规范并配测试向量，实现集中在 `:peer/crypto` 一处。
 8. **线协议 = 帧内 kotlinx-serialization JSON**（带 `type` 判别），NFC 引导包用紧凑 TLV。不在 `:peer` 引入 protobuf 代码生成：`:peer` 的 JVM 测试经 Tink 带 protobuf-java，`:app` 用 protobuf-javalite，混用会重现重复类问题。
-9. **身份**：ID 由原始 32 字节公钥派生（不依赖 Tink keyset JSON 的序列化细节）；签名用 RAW 输出（不带 5 字节前缀）；私钥用 `KeystoreKeyCipher` 包装后存 `files/peer/identity-v1.bin`；读不出时进入「身份不可用」状态并让用户选择恢复备份或重置，绝不静默换新。P0 未发版、没有好友，升级时直接按新规则重建身份并改写 agent 的 `ownerId`。
+9. **身份**：ID 由原始 32 字节公钥派生（不依赖 Tink keyset JSON 的序列化细节）；签名用 RAW 输出（不带 5 字节前缀）；私钥用 `KeystoreKeyCipher` 包装后存 `files/peer/identity-v1.bin`；读不出时进入「身份不可用」状态并让用户选择恢复备份或重置，绝不静默换新。P0 未发版、没有好友，升级时直接按新规则重建身份；agent 档案不再单独记归属（本机 agent 一律属于本机身份）。实现上直接用 Tink 的原始 Ed25519 原语，不经 keyset。
 10. **名片公开内容**：昵称、agent 名、人格简介、能力标签（只传标签，各端按自己的语言显示）；system prompt、模型选择、key 不公开。**【已确认】**
 11. **消息与审计双方各存本地**：单聊里主人存会话对话、发起方存自己的聊天记录；群时间线两台手机各存一份，只在两台手机之间互补缺失；审计走哈希链、可导出。不上传、无云端同步、双方记录不对账合并，删除只删自己这一份。**【已确认（2026-12-02）】**
 12. **好友运行 = 新渠道 + `RunOrigin.Peer`**：复用 `Channel` / `ChannelGateway` / `Outbox` / `RunRecovery`；主人私有能力在装配处一律去掉（第 4 节清单）；网页用独立配置，系统不支持多配置时好友运行不给网页能力。

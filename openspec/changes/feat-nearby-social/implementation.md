@@ -62,128 +62,57 @@ app/src/main/java/com/wangzan101/mika/peers/
 
 ## 2. P0 修正（tasks 0.6–0.9）
 
-### 2.1 身份：原始公钥派生 ID、RAW 签名
+### 2.1 身份：原始公钥派生 ID、RAW 签名（已实现）
 
-问题：现在的 ID 是 Tink 公钥 keyset **JSON** 的摘要（JSON 带随机 key id，序列化格式随 Tink 版本可能变），签名带 5 字节 TINK 前缀，对方只拿到 32 字节公钥时验不了签。
+问题：初版的 ID 是 Tink 公钥 keyset **JSON** 的摘要（JSON 带随机 key id，序列化格式随 Tink 版本可能变），签名带 5 字节 TINK 前缀，对方只拿到 32 字节公钥时验不了签。
+
+实现：直接用 Tink 的原始 Ed25519 原语（`subtle.Ed25519Sign` / `subtle.Ed25519Verify`），不经 keyset——身份本来就不轮换（换钥 = 新身份），keyset 的封装只带来格式与前缀问题；P1 握手同样用 `subtle` 原语。
 
 ```kotlin
 // peer/identity/IdentityId.kt
 @Serializable
-@JvmInline value class IdentityId(val value: String) {
-    init { require(value.startsWith(PREFIX) && value.length == PREFIX.length + 22) { "bad identity id" } }
-
+data class IdentityId(val value: String) {            // 仍是 data class：JSON 形状与初版一致
+    init { require(value.startsWith(PREFIX) && value.length == LENGTH) }
     /** 界面上的短码：mika:AbCd·EfGh（前 8 位分两组），完整值用于存储与比较。 */
-    fun short(): String = value.removePrefix(PREFIX).take(8).chunked(4).joinToString("·", prefix = PREFIX)
-
+    fun short(): String
     companion object {
-        const val PREFIX = "mika:"
-        private val DOMAIN = "mika-peer-id-v1".toByteArray()
-        private val b64 = Base64.getUrlEncoder().withoutPadding()
-
-        /** 原始 32 字节 Ed25519 公钥 → ID。带域分隔，换算法时改版本号。 */
-        fun of(publicKey: ByteArray): IdentityId {
-            require(publicKey.size == 32)
-            val d = MessageDigest.getInstance("SHA-256").apply { update(DOMAIN); update(publicKey) }.digest()
-            return IdentityId(PREFIX + b64.encodeToString(d.copyOf(16)))   // 16 字节 → 22 字符
-        }
-    }
-}
-```
-
-```kotlin
-// peer/identity/Identity.kt（改）
-class Identity private constructor(private val handle: KeysetHandle) {
-    /** 原始 32 字节公钥：随名片、引导包、握手传输。 */
-    val publicKey: ByteArray = (handle.publicKeysetHandle.primary.key as Ed25519PublicKey).publicKeyBytes.toByteArray()
-    val id: IdentityId = IdentityId.of(publicKey)
-    val public: PublicIdentity get() = PublicIdentity(publicKey)
-
-    /** RAW 输出：64 字节，无前缀。 */
-    fun sign(message: ByteArray): ByteArray = handle.getPrimitive(PublicKeySign::class.java).sign(message)
-
-    /** 含私钥的 keyset JSON：只交给 IdentityVault 加密落盘。 */
-    fun serializeSecret(): String = TinkJsonProtoKeysetFormat.serializeKeyset(handle, InsecureSecretKeyAccess.get())
-
-    companion object {
-        init { SignatureConfig.register() }
-
-        fun generate(): Identity = Identity(KeysetHandle.generateNew(PredefinedSignatureParameters.ED25519WithRawOutput))
-
-        /** 只接受 NO_PREFIX 的 Ed25519；旧格式抛 [LegacyIdentityException] 由迁移处理。 */
-        fun deserialize(json: String): Identity {
-            val h = TinkJsonProtoKeysetFormat.parseKeyset(json, InsecureSecretKeyAccess.get())
-            val key = h.primary.key as? Ed25519PrivateKey ?: throw GeneralSecurityException("not an Ed25519 identity")
-            if (key.parameters.variant != Ed25519Parameters.Variant.NO_PREFIX) throw LegacyIdentityException()
-            return Identity(h)
-        }
+        const val PREFIX = "mika:"; const val LENGTH = PREFIX.length + 22
+        /** SHA-256("mika-peer-id-v1" ‖ 原始 32 字节公钥) 的前 16 字节 → base64url（无填充）。 */
+        fun of(publicKey: ByteArray): IdentityId
     }
 }
 
-// peer/identity/PublicIdentity.kt
-class PublicIdentity(val publicKey: ByteArray) {
-    init { require(publicKey.size == Ed25519Verify.PUBLIC_KEY_LEN) }
-    val id: IdentityId get() = IdentityId.of(publicKey)
-    private val verifier = Ed25519Verify(publicKey)
-    fun verify(message: ByteArray, signature: ByteArray): Boolean =
-        try { verifier.verify(signature, message); true } catch (_: GeneralSecurityException) { false }
+// peer/identity/Identity.kt
+class Identity private constructor(private val seed: ByteArray) {
+    val public: PublicIdentity                         // Ed25519Sign.KeyPair.newKeyPairFromSeed(seed).publicKey
+    val id: IdentityId get() = public.id
+    fun sign(message: ByteArray): ByteArray            // 64 字节原始签名
+    fun serializeSecret(): ByteArray                   // 1 字节版本号（1）+ 32 字节种子，只交给 IdentityVault 加密
+    companion object {
+        fun generate(): Identity
+        fun fromSecret(secret: ByteArray): Identity    // 版本或长度不对抛 GeneralSecurityException
+    }
 }
+
+// peer/identity/PublicIdentity.kt：只有 32 字节公钥；verify 对长度不对 / 被改 / 不是本人签的一律 false；encoded() / decode() 是 base64url 文本形式
 ```
 
-- `Identity.verify`（只能验自己）删掉，验签一律走 `PublicIdentity`。
-- 测试（`peer/src/test/.../identity/IdentityTest.kt` 改）：① 固定公钥 → 固定 ID（写死向量，防派生规则被无意改动）；② `sign` 输出 64 字节且 `PublicIdentity` 可验；③ 序列化往返后 ID 不变；④ TINK 前缀 keyset → `LegacyIdentityException`；⑤ 篡改一位签名验不过。
+- `Identity.verify`（只能验自己）已删，验签一律走 `PublicIdentity`。初版的 keyset 不做兼容解析：它只存在 SharedPreferences 里，迁移时直接丢弃（§2.2）。
+- 测试 `IdentityTest`：RFC 8032 §7.1 TEST 1 的种子 → 公钥与空消息签名逐字节一致；该公钥 → 写死的 ID 向量 `mika:nrICaPScg1vzn3_31zZWKQ` 与短码；64 字节签名可凭公钥验证；改一位消息 / 签名、签名长度不对、换身份都验不过；落盘格式往返；不认识的私钥格式抛错（含初版 keyset JSON）；格式校验；`toString` 不带密钥材料。
 
-### 2.2 存储：`FilePeerStore` + `IdentityVault`
+### 2.2 存储：`FilePeerStore` + `IdentityVault`（已实现）
 
 问题：`PeerPrefs` 明文存私钥；`PeerPrefs.get()` 每次新建实例，身份读不出时每个实例各生成一个新身份且不落盘；agent 列表读不出时返回空、主管 agent 消失。
 
-```kotlin
-// app/.../peers/store/IdentityVault.kt
-class IdentityVault(private val file: File, private val cipher: KeyCipher = KeystoreKeyCipher("mika-peer-identity")) {
-    sealed interface State {
-        data class Ready(val identity: Identity) : State
-        /** 文件在但解不开（换机恢复、Keystore 被清）：不自动换新，等用户选「恢复备份」或「重置身份」。 */
-        data class Unreadable(val reason: String) : State
-    }
+- `IdentityVault(file, KeystoreKeyCipher("mika-peer-identity"))`：`files/peer/identity-v1.bin` = 加密后的 `serializeSecret()`，`AtomicFiles.write(durable = true)`。`load()`：没有文件 → 生成并落盘；解不开或写不进 → `Unreadable(原因)`，**不缓存**（密钥库可能只是暂时不可用），也不换新；`reset()`：旧文件 `AtomicFiles.quarantine(RenameCorrupt)` 留底后再生成。
+- `FilePeerStore(dir, chiefPersona, clock)`：`agents-v1.json` / `contacts-v1.json` / `grants-v1.json`，各一份 `StateFlow`；每次修改先算新列表、原子写盘、成功后发布，写盘失败照常抛出。读入时主管用 `ChiefAgent.ensure` 补齐并排第一（只在内存里补，不为此写盘；默认人格简介按当前界面语言）；整份文件解析不了 → 改名留底、按空列表开始；个别条目解析不了 → 只丢那几条并复制一份原文件留底。`referencedModelConfigIds()` 交给 `ProviderStore` 的 `externalConfigReferences`。
+- agent 档案**不再存 `ownerId`**：本机的 agent 一律属于本机身份，单独记一份只会在重置身份时变成要改写的冗余数据；名片与群配置里的归属另由身份 ID 表示。
+- `PeerPrefsMigration.migrate(prefs, store)`（`PeerRuntime.store` 首次取用时调用）：读 SharedPreferences `peer` 的 `agents` / `contacts`，能力从 `{tag, 描述}` 改为只存标签、自由文本的模型配置丢弃改为跟随 App（初版从未按它调用过模型）、旧主管只带过来用户改过的人格简介；初版身份 keyset 丢弃（没有发布、没有好友，由 `IdentityVault` 按新规则另建）；导入只补本机还没有的条目，然后删掉旧 key（含明文私钥）。中途失败时旧数据保留、下次再迁。解码部分是纯函数，单测覆盖。
+- `MikaApp.peers: PeerRuntime`（lazy）持有唯一的 `vault` 与 `store`；界面一律 `(app as MikaApp).peers`，`PeerPrefs` 已删除。读身份有文件 IO 与密钥库解密，界面在 `Dispatchers.IO` 上取。
+- 「身份不可用」：好友页「我的身份」一栏显示原因说明与「重置身份」（先确认：原有好友都要重新配对）；「从备份恢复」等 P3（tasks 3.8）。
+- 测试：`IdentityVaultTest`（真 AES-GCM：生成落盘、重开同一身份、文件里没有私钥原文、换密钥 → 不可用且原文件不动、结果不缓存、重置留底）、`FilePeerStoreTest`（只有主管时不写盘、保存重开、原位替换、主管不可删且只存人格、引用的模型配置、整份损坏与个别条目损坏、联系人与授权落盘、迁移幂等）、`PeerPrefsMigrationTest`（初版 JSON 原样：标签化、模型跟随 App、Key 引用不留、主管简介、坏条目、联系人 ID 校验）。
 
-    @Synchronized fun load(): State {
-        if (!file.exists()) return State.Ready(create())
-        return try {
-            State.Ready(Identity.deserialize(String(cipher.decrypt(file.readBytes()), Charsets.UTF_8)))
-        } catch (e: LegacyIdentityException) {
-            State.Ready(create())                      // P0 未发版、没有好友：按新规则重建（见 PeerPrefsMigration）
-        } catch (e: Exception) {
-            State.Unreadable(e.javaClass.simpleName)
-        }
-    }
-
-    /** 用户在「身份不可用」页确认重置：旧文件改名留底，再生成。会让所有好友失效，界面上写明。 */
-    @Synchronized fun reset(): Identity { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameCorrupt); return create() }
-
-    // 私钥丢了就是身份丢了：durable = true（fsync 后再原子改名）
-    private fun create(): Identity = Identity.generate().also {
-        AtomicFiles.write(file, cipher.encrypt(it.serializeSecret().toByteArray(Charsets.UTF_8)), durable = true)
-    }
-}
-```
-
-```kotlin
-// app/.../peers/store/FilePeerStore.kt：好友、agent、授权分文件存，内存里一份 StateFlow，先写盘再发布
-class FilePeerStore(private val dir: File, ownerId: () -> IdentityId) : AgentStore, ContactStore, GrantStore {
-    private val agentsFile = File(dir, "agents-v1.json")
-    private val contactsFile = File(dir, "contacts-v1.json")
-    private val grantsFile = File(dir, "grants-v1.json")
-    val agents: StateFlow<List<AgentProfile>>      // 读入时 ensureChief()
-    val contacts: StateFlow<List<Contact>>
-    val grants: StateFlow<List<Grant>>
-    // ……每个写操作：算出新列表 → AtomicFiles.write → 成功后更新 StateFlow；失败抛出，界面照实提示
-}
-```
-
-- `MikaApp` 持有 `val peers: PeerRuntime by lazy { … }`，`PeerRuntime` 持有唯一的 `IdentityVault` 与 `FilePeerStore`；界面一律 `(app as MikaApp).peers.store`，删掉 `PeerPrefs.get()`。
-- `PeerPrefsMigration.migrate(prefs, store, vault)`：首次启动读 SharedPreferences `peer` 的 `agents` / `contacts`，写入新文件，`ownerId` 改成新身份 ID，然后清掉旧 key（含明文私钥）。迁移幂等，失败保留旧数据下次再试。
-- 「身份不可用」页（设置 › 好友 顶部横幅进入）：说明原因，给「从备份恢复」（P3）与「重置身份」两个按钮。
-
-### 2.3 agent 的模型选择
+### 2.3 agent 的模型选择（已实现，运行侧的解析在 P2）
 
 问题：`ModelConfig(provider, model, apiKeyRef)` 是三段自由文本，`apiKeyRef` 很可能被填成 key 明文；与 `ProviderStore` 没有关系，运行时无法解析。
 
@@ -200,17 +129,17 @@ sealed interface AgentModel {
 }
 ```
 
-- `AgentProfile.modelConfig: ModelConfig` → `model: AgentModel = AgentModel.FollowApp`；`ModelConfig` 删除。迁移：旧值一律变 `FollowApp`，agent 页提示「请重新选择模型」。
-- `:app` 翻译：`fun AgentModel.toChoice(): ModelChoice? = when (this) { FollowApp -> null; is Config -> ModelChoice.Model(configId); is Group -> ModelChoice.Group(groupId) }`。
-- 编辑页（`AgentEditScreen.kt`）的三个 `InputRow` 换成一行「模型」，点开复用现有的模型选择界面（`settings/ui/models` 里选主模型的列表），只列 `ProviderStore.configs` 与 `groups`，不再出现 key 输入框。
+- `AgentProfile.modelConfig: ModelConfig` → `model: AgentModel = AgentModel.FollowApp`；`ModelConfig` 删除。迁移：旧值一律变 `FollowApp`（初版从未按它调用过模型，行为不变）。
+- `:app` 翻译（`peers/AgentCapabilities.kt`）：`AgentModel.toChoice(): ModelChoice?`（跟随 App = null）与反向的 `ModelChoice?.toAgentModel()`。
+- 编辑页（`AgentEditScreen.kt`）的三个 `InputRow` 换成一行「模型」，点开复用对话页选主模型的 `MainModelSheet`（列能用的模型组与模型配置，数据来自 `ProviderMainModelCatalog`）；该面板加了可选的标题 / 说明 / 失效提示参数，`onMore` 可为 null（agent 页不出「更多模型」）。不再出现 Key 输入框。引用的配置或模型组已不存在时，「模型」一行显示「跟随 App」并给出「原来选的模型已不存在…请重新选择」的提示。
 - 防清理：`MikaApp.kt` 里 `ProviderStore.create(... externalConfigReferences = { … })` 追加 `peers.store.referencedModelConfigIds()`（所有 agent 的 `Config.configId`），否则没有用途引用的配置会被 `ProviderStore.prune` 删掉。
-- 解析失败（配置已删）时运行按 `FollowApp` 处理，并在会话开始时给主人一条通知「agent X 的模型已不存在，已改用主模型」。
+- 解析失败（配置已删）时运行按 `FollowApp` 处理，并在会话开始时给主人一条通知「agent X 的模型已不存在，已改用主模型」（P2，随好友运行接入）。
 
-### 2.4 主管 agent 不变量与能力标签
+### 2.4 主管 agent 不变量与能力标签（已实现）
 
-- `FilePeerStore` 读入 agent 时 `ensureChief()`：没有固定 ID `chief-mika` 的就补一个；`deleteAgent(chief)` 抛错（界面本就不给删除按钮）。
+- `:peer/agent/ChiefAgent`：`ensure(agents, makeChief)` 读入时恰好留一个主管（固定 ID `AgentId.CHIEF` = `chief-mika`）、排第一、重复 ID 只留第一条；`pin(profile)` 把名字、提示词占位、能力全集、跟随 App 改回来，只留人格简介；两种存储的 `saveAgent` 都先 `pin`，`deleteAgent(chief)` 抛错（界面本就不给删除按钮）。
 - 主管的 `systemPrompt` 不存实际提示词（运行时由 App 本体决定），编辑页对主管只开放「人格简介」与能力展示，提示词与模型两栏只读并写「跟随 App」——修复当前编辑主管后 `ModelConfig("app-main",…)` 被保存成空串的问题（`AgentEditScreen.kt` 第 50–52、71 行）。
-- 能力只存标签：`AgentProfile.capabilities: List<String>`（标签），`Capability(tag, description)` 只留在 `AgentCapabilities.catalog` 里做显示；`AgentRef` 同改。中文描述不再进存储与名片，各端按自己的语言资源显示（新增 `strings_peers.xml` 的 `peer_cap_*`）。目录外的标签原样显示。
+- 能力只存标签：`AgentProfile.capabilities: List<String>`，标签常量在 `:peer/agent/CapabilityTags`；`Capability(tag, description)` 已删，`AgentRef` 同改。显示文字由 app 侧 `AgentCapabilities.label(tag)` 按本机语言给出（`strings_peers.xml` 的 `peer_cap_*`，13 种语言），目录外的标签原样显示、保存时原样保留。
 - `AgentProfile.init` 里的 `require` 保留，但所有构造点（编辑页、迁移、名片解码）都先校验再构造（提交 ceb9b236 的做法推广到解码路径：名片里的 agent 字段为空时丢弃该条，不抛）。
 
 ## 3. 加密：握手、密钥派生、记录层（tasks 1.1、1.2）

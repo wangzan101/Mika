@@ -60,7 +60,16 @@ class FilePeerStore(
     fun setNickname(name: String) {
         val trimmed = name.trim().let { if (it.codePointCount(0, it.length) > PeerProfile.MAX_NICKNAME) it.substring(0, it.offsetByCodePoints(0, PeerProfile.MAX_NICKNAME)) else it }
         require(trimmed.isNotBlank()) { "昵称不能为空" }
-        val next = PeerProfile(trimmed)
+        writeProfile(_profile.value.copy(nickname = trimmed))
+    }
+
+    /** 「让好友找到我」：关掉后不起好友服务、不广播、已有链路断开。 */
+    @Synchronized
+    fun setDiscoverable(on: Boolean) {
+        writeProfile(_profile.value.copy(discoverable = on))
+    }
+
+    private fun writeProfile(next: PeerProfile) {
         dir.mkdirs()
         AtomicFiles.write(profileFile, json.encodeToString(PeerProfile.serializer(), next), durable = true)
         _profile.value = next
@@ -199,9 +208,9 @@ class FilePeerStore(
     }
 }
 
-/** 本机的公开资料：目前只有名片上的昵称。 */
+/** 本机的资料：名片上的昵称（公开），以及「让好友找到我」开关（只在本机）。 */
 @kotlinx.serialization.Serializable
-data class PeerProfile(val nickname: String) {
+data class PeerProfile(val nickname: String, val discoverable: Boolean = true) {
     companion object {
         const val MAX_NICKNAME = 40
     }

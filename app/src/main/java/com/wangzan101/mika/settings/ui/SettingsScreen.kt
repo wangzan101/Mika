@@ -456,7 +456,7 @@ fun SettingsScreen(
         SettingsPage.Developer -> DeveloperOptionsScreen(
             speed, onSpeed = { flags.setSpeed(it); speed = it }, onBack = back,
             deviceFiles = deviceFiles, onDeviceFiles = { flags.setDeviceFiles(it); deviceFiles = it },
-            peers = peersEnabled, onPeers = { flags.setPeers(it); peersEnabled = it },
+            peers = peersEnabled, onPeers = { flags.setPeers(it); peersEnabled = it; (context.applicationContext as com.wangzan101.mika.MikaApp).peers.sync() },
             grounding = visionConfig?.let { GroundingSetting(it.model, it.capabilities.groundingVerified) },
             onGrounding = { verified -> scope.launch { withContext(Dispatchers.IO) { store.setVisionGroundingVerified(verified) } } },
             onOpenRunStats = { page = SettingsPage.RunStats },

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 好友「碰一碰」的卡模拟：专有 AID F0 + "MIKAP1"，类别 other（不涉及支付）。 -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/peers_nfc_service"
+    android:requireDeviceUnlock="true">
+    <aid-group
+        android:category="other"
+        android:description="@string/peers_nfc_service">
+        <aid-filter android:name="F04D494B415031" />
+    </aid-group>
+</host-apdu-service>

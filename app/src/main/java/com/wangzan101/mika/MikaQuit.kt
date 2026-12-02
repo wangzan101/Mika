@@ -103,6 +103,7 @@ object MikaQuit {
         runCatching { app.stopService(Intent(app, TaskService::class.java)) }
         runCatching { app.stopService(Intent(app, McpService::class.java)) }
         runCatching { app.stopService(Intent(app, WechatService::class.java)) }
+        runCatching { app.stopService(Intent(app, com.wangzan101.mika.peers.PeerService::class.java)) }
         runCatching { app.stopService(Intent(app, SandboxService::class.java)) }
         runCatching { app.stopService(Intent(app, ChatGptSignInService::class.java)) }
     }

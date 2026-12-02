@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,16 +15,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.peer.contact.Contact
+import com.wangzan101.mika.peer.identity.IdentityId
 import com.wangzan101.mika.peers.store.IdentityVault
+import com.wangzan101.mika.peers.store.PeerProfile
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaDialog
+import com.wangzan101.mika.ui.components.MikaSwitch
+import com.wangzan101.mika.ui.components.MikaTextField
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.components.SubPage
@@ -31,27 +36,40 @@ import com.wangzan101.mika.ui.components.ValueTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 好友页：我的身份（显示短码，点一下复制完整 ID）+ 好友列表。好友由 P1 的配对写入；名片点开进 [ContactCardScreen]。
- * 身份读不出来时显示「身份不可用」，只给「重置身份」（会让原有好友全部失效，先确认），绝不自动换新。
+ * 好友页：我的身份（短码，点一下复制完整 ID）、昵称、「让好友找到我」；加好友；好友列表（在线的标「在线」）。
+ * 身份读不出来时显示「身份不可用」，只给「重置身份」（原有好友全部失效，先确认），绝不自动换新。
  */
 @Composable
 fun PeersScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val runtime = (context.applicationContext as MikaApp).peers
     val contacts by runtime.store.contacts.collectAsState()
-    var selected by remember { mutableStateOf<Contact?>(null) }
+    val profile by runtime.store.profile.collectAsState()
+    val node by runtime.node.collectAsState()
+    val online = (node?.online ?: remember { MutableStateFlow(emptySet<IdentityId>()) }).collectAsState().value
+    var selected by remember { mutableStateOf<IdentityId?>(null) }
+    var adding by remember { mutableStateOf(false) }
     var identity by remember { mutableStateOf<IdentityVault.State?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
+    var editingNickname by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { identity = withContext(Dispatchers.IO) { runtime.identity() } }
 
-    selected?.let { card ->
-        ContactCardScreen(card, onBack = { selected = null })
+    if (adding) {
+        AddFriendScreen(onBack = { adding = false })
         return
+    }
+    selected?.let { id ->
+        val contact = contacts.firstOrNull { it.identityId == id }
+        if (contact != null) {
+            ContactCardScreen(contact, online = id in online, onBack = { selected = null })
+            return
+        }
     }
 
     SubPage(stringResource(R.string.peers_title), onBack) {
@@ -81,6 +99,27 @@ fun PeersScreen(onBack: () -> Unit) {
                     ListRow(MikaIcons.Refresh, stringResource(R.string.peers_identity_reset), onClick = { confirmReset = true }) { RowChevron() }
                 }
             }
+            ListRow(MikaIcons.Edit, stringResource(R.string.peers_nickname), note = stringResource(R.string.peers_nickname_hint), onClick = { editingNickname = true }) {
+                RowValue(profile.nickname)
+                RowChevron()
+            }
+            ListRow(
+                MikaIcons.Globe,
+                stringResource(R.string.peers_discoverable),
+                note = stringResource(R.string.peers_discoverable_sub),
+                onClick = { scope.launch(Dispatchers.IO) { runtime.setDiscoverable(!profile.discoverable) } },
+            ) {
+                MikaSwitch(profile.discoverable, { on -> scope.launch(Dispatchers.IO) { runtime.setDiscoverable(on) } })
+            }
+        }
+
+        GroupCard {
+            ListRow(
+                MikaIcons.Plus,
+                stringResource(R.string.peers_add_friend),
+                first = true,
+                onClick = if (identity is IdentityVault.State.Ready) ({ adding = true }) else null,
+            ) { RowChevron() }
         }
 
         GroupLabel(stringResource(R.string.peers_title))
@@ -89,20 +128,49 @@ fun PeersScreen(onBack: () -> Unit) {
                 ListRow(MikaIcons.Person, stringResource(R.string.peers_empty), stringResource(R.string.peers_empty_hint), first = true)
             } else {
                 contacts.forEachIndexed { index, contact ->
-                    ListRow(MikaIcons.Person, contact.displayName, contact.identityId.short(), first = index == 0, onClick = { selected = contact }) {
-                        RowValue(
-                            if (contact.agents.isEmpty()) {
-                                stringResource(R.string.peers_no_agents)
-                            } else {
-                                stringResource(R.string.peers_agent_count, contact.agents.size)
-                            },
-                            ValueTone.Plain,
-                        )
+                    ListRow(MikaIcons.Person, contact.displayName, contact.identityId.short(), first = index == 0, onClick = { selected = contact.identityId }) {
+                        if (contact.identityId in online) {
+                            RowValue(stringResource(R.string.peers_online), ValueTone.Ok)
+                        } else {
+                            RowValue(
+                                if (contact.agents.isEmpty()) stringResource(R.string.peers_no_agents)
+                                else stringResource(R.string.peers_agent_count, contact.agents.size),
+                                ValueTone.Plain,
+                            )
+                        }
                         RowChevron()
                     }
                 }
             }
         }
+    }
+
+    if (editingNickname) {
+        var text by remember { mutableStateOf(profile.nickname) }
+        MikaDialog(
+            onDismissRequest = { editingNickname = false },
+            title = { Text(stringResource(R.string.peers_nickname)) },
+            text = {
+                MikaTextField(
+                    value = text,
+                    onValueChange = { if (it.codePointCount(0, it.length) <= PeerProfile.MAX_NICKNAME) text = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = text.trim()
+                    if (name.isNotEmpty()) {
+                        editingNickname = false
+                        scope.launch(Dispatchers.IO) {
+                            runCatching { runtime.store.setNickname(name) }.onSuccess { runtime.profileChanged() }
+                        }
+                    }
+                }) { Text(stringResource(R.string.agents_save)) }
+            },
+            dismissButton = { TextButton(onClick = { editingNickname = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     if (confirmReset) {
@@ -118,6 +186,7 @@ fun PeersScreen(onBack: () -> Unit) {
                             runCatching { IdentityVault.State.Ready(runtime.vault.reset()) }.getOrElse { runtime.identity() }
                         }
                         if (identity is IdentityVault.State.Ready) {
+                            runtime.identityReset()
                             Toast.makeText(context, R.string.peers_identity_reset_done, Toast.LENGTH_SHORT).show()
                         }
                     }

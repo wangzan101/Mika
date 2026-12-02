@@ -79,6 +79,8 @@ class PeerNode(
     private val heartbeat: Heartbeat = Heartbeat(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val random: SecureRandom = SecureRandom(),
+    /** 这个地址是不是本机的（系统可能在重名时给本机的广播改名，按名字认不出时靠地址 + 端口认）。 */
+    private val isLocal: (InetAddress) -> Boolean = { runCatching { java.net.NetworkInterface.getByInetAddress(it) != null }.getOrDefault(false) },
 ) {
     val links = LinkRegistry<PeerLink>(identity.id)
 
@@ -87,6 +89,10 @@ class PeerNode(
 
     private val _nearby = MutableStateFlow<List<NearbyDevice>>(emptyList())
     val nearby: StateFlow<List<NearbyDevice>> = _nearby.asStateFlow()
+
+    private val _pairingsStarted = MutableStateFlow(0)
+    /** 已开始的配对次数（握手完成即加一）：界面据此判断「碰完之后对方到底连上来没有」。 */
+    val pairingsStarted: StateFlow<Int> = _pairingsStarted.asStateFlow()
 
     private val _pairing = MutableStateFlow<PairingSession?>(null)
     /** 当前（或刚结束的）配对；界面据此显示安全码页，看完调 [dismissPairing]。 */
@@ -111,6 +117,16 @@ class PeerNode(
     val port: Int get() = server?.port ?: -1
     val running: Boolean get() = server != null
 
+    private val _runningState = MutableStateFlow(false)
+    /** 给界面看的「在不在运行」（[start] 完成后才为 true）。 */
+    val runningState: StateFlow<Boolean> = _runningState.asStateFlow()
+
+    /** 本机身份公钥（放进 NFC 引导包）。 */
+    val publicKey: ByteArray get() = identity.publicKey
+
+    /** 本机昵称（放进 NFC 引导包）。 */
+    val nickname: String get() = store.profile.value.nickname
+
     /** 起监听、广播在线实例、开始发现。重复调用无副作用。 */
     @Synchronized
     fun start() {
@@ -126,12 +142,14 @@ class PeerNode(
             }
         }
         discovery.startDiscovery(listener)
+        _runningState.value = true
     }
 
     /** 停广播、停发现、断开所有链路与进行中的配对、关监听。 */
     @Synchronized
     fun stop() {
         val s = server ?: return
+        _runningState.value = false
         discovery.stopDiscovery()
         presenceAd?.let { discovery.unregister(it.name) }
         presenceAd = null
@@ -269,6 +287,7 @@ class PeerNode(
             clock = clock,
         )
         _pairing.value = session
+        _pairingsStarted.value += 1
         link.start()
         scope.launch {
             val ended = withTimeoutOrNull(PairingSession.CONFIRM_TIMEOUT_MS) { session.state.first { it !is PairingSession.State.Confirm } }
@@ -322,8 +341,8 @@ class PeerNode(
         when (e.t) {
             MessageTypes.CARD -> {
                 val card = WireJson.body(e, Card.serializer())
-                val existing = store.contactById(link.peerId) ?: return
-                store.upsertContact(Cards.toContact(link.peer, card, clock(), pairedVia = null, existing = existing))
+                // 原子地「还在才更新」：删好友时恰好到达的名片不会把好友写回来
+                store.updateContact(link.peerId) { existing -> Cards.toContact(link.peer, card, clock(), pairedVia = null, existing = existing) }
             }
             MessageTypes.CARD_GET -> link.send(cardEnvelope(re = e.id))
             MessageTypes.BYE -> link.close(CloseReason.Bye)
@@ -366,6 +385,7 @@ class PeerNode(
     private fun onFound(s: FoundService) {
         if (s.txt[DiscoveryTxt.VERSION] != "1") return
         if (s.name == presenceAd?.name || s.name == pairingAd?.name) return
+        if (s.port == port && isLocal(s.host)) return
         if (s.txt[DiscoveryTxt.MODE] == DiscoveryTxt.MODE_PAIR) {
             val nickname = PeerText.clean(s.txt[DiscoveryTxt.NICKNAME].orEmpty(), PeerText.MAX_NAME).ifBlank { s.name }
             pairAds[s.name] = NearbyDevice(s.name, nickname, s.host, s.port)

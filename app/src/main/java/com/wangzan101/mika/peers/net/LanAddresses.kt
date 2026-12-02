@@ -28,7 +28,7 @@ object LanAddresses {
     /** 引导包里最多带 3 个。 */
     fun endpoints(port: Int, limit: Int = 3): List<LanEndpoint> = current().take(limit).map { it.endpoint(port) }
 
-    internal fun rank(iface: String): Int = when {
+    fun rank(iface: String): Int = when {
         iface.startsWith("wlan") -> 0
         iface.startsWith("ap") || iface.startsWith("swlan") || iface.startsWith("softap") -> 1
         else -> 2

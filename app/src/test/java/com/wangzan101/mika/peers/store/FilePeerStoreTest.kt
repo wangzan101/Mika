@@ -141,6 +141,17 @@ class FilePeerStoreTest {
     }
 
     @Test
+    fun `只更新还在的联系人：删掉之后的更新不会把它写回来`() {
+        val friend = Identity.generate()
+        val store = store()
+        store.upsertContact(Contact(identityId = friend.id, displayName = "小王", addedAtMillis = 1))
+        assertEquals("小李", store.updateContact(friend.id) { it.copy(displayName = "小李") }?.displayName)
+        store.deleteContact(friend.id)
+        assertNull(store.updateContact(friend.id) { it.copy(displayName = "复活") })
+        assertNull(store().contactById(friend.id))
+    }
+
+    @Test
     fun `迁移旧数据可重复执行，不重复添加`() {
         val legacy = agent("旧助手")
         val store = store()

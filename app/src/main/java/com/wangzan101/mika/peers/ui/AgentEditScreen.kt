@@ -71,6 +71,7 @@ fun AgentEditScreen(
     fun persist(action: () -> Unit, done: Int) {
         scope.launch {
             val ok = withContext(Dispatchers.IO) { runCatching(action).isSuccess }
+            if (ok) app.peers.profileChanged()   // 在线好友马上拿到新名片
             Toast.makeText(context, if (ok) done else R.string.agents_save_failed, Toast.LENGTH_SHORT).show()
             if (ok) onBack()
         }

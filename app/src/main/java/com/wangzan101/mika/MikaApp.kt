@@ -776,6 +776,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         if (!quit) runRecovery.recover().let { if (it.isNotEmpty()) Log.w("MikaTask", "${it.size} runs interrupted by process restart") }
         // 用户已绑定并打开微信渠道时恢复监听；完全退出期间由各运行入口统一拒绝补起
         wechat.ensureRunning()
+        // 好友功能开着时恢复监听与在线广播（暂停、退出、没有好友时 sync 会停掉）
+        if (!quit && flags.peers()) peers.sync()
         if (flags.proactive()) proactive.start(paused = quit)
         // 小应用的通知数据来源开着时启用监听、请系统绑上(不看主动能力);退出期间不绑,重新打开时再对一遍
         if (!quit) scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
@@ -859,6 +861,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         autoArchiveNow()
         mcp.ensureRunning()
         wechat.ensureRunning()
+        if (FeatureFlags.get(this).peers()) peers.sync()
         if (FeatureFlags.get(this).proactive()) proactive.start(paused = false)
         scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
         scope.launch(Dispatchers.IO) {

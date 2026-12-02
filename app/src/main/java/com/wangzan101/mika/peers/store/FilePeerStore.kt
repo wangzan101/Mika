@@ -119,6 +119,21 @@ class FilePeerStore(
         _contacts.value = next
     }
 
+    /**
+     * 只更新还在的联系人：在同一把锁里读、改、写。与 [deleteContact] 互斥——删好友时恰好到达的名片不会把已删的好友写回来。
+     * 返回更新后的联系人；不在了返回 null、什么也不写。
+     */
+    @Synchronized
+    fun updateContact(identityId: IdentityId, transform: (Contact) -> Contact): Contact? {
+        val current = _contacts.value.firstOrNull { it.identityId == identityId } ?: return null
+        val updated = transform(current)
+        require(updated.identityId == identityId) { "不能改联系人的身份" }
+        val next = _contacts.value.map { if (it.identityId == identityId) updated else it }
+        write(contactsFile, Contact.serializer(), next)
+        _contacts.value = next
+        return updated
+    }
+
     @Synchronized
     override fun deleteContact(identityId: IdentityId) {
         val next = _contacts.value.filterNot { it.identityId == identityId }

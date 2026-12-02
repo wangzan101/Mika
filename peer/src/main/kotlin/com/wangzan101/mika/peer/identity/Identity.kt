@@ -9,7 +9,7 @@ import java.security.GeneralSecurityException
  * - 签名是 64 字节原始签名，好友只凭名片上的公钥（[PublicIdentity]）即可验证；
  * - 私钥只经 [serializeSecret] 交给 app 侧加密落盘，不进网络消息、日志与诊断。
  */
-class Identity private constructor(private val seed: ByteArray) {
+class Identity private constructor(private val seed: ByteArray) : Signer {
     private val signer = Ed25519Sign(seed)
 
     /** 公开部分：名片、引导包、握手都只带它。 */
@@ -18,10 +18,10 @@ class Identity private constructor(private val seed: ByteArray) {
     val id: IdentityId get() = public.id
 
     /** 原始 32 字节公钥的副本。 */
-    val publicKey: ByteArray get() = public.publicKey
+    override val publicKey: ByteArray get() = public.publicKey
 
     /** 64 字节原始签名；用 [PublicIdentity.verify] 验证。 */
-    fun sign(message: ByteArray): ByteArray = signer.sign(message)
+    override fun sign(message: ByteArray): ByteArray = signer.sign(message)
 
     /** 私钥的落盘格式：1 字节版本号 + 32 字节种子。只交给 app 侧加密保存。 */
     fun serializeSecret(): ByteArray = byteArrayOf(SECRET_V1) + seed

@@ -120,17 +120,19 @@ class PeerNsd(context: Context) : Discovery {
     }
 
     private fun deliver(info: NsdServiceInfo) {
-        val host = hostOf(info) ?: return
+        val all = addressesOf(info)
+        val host = all.firstOrNull { it is java.net.Inet4Address } ?: all.firstOrNull() ?: return
         val txt = info.attributes.orEmpty().mapNotNull { (k, v) -> v?.let { k to String(it, Charsets.UTF_8) } }.toMap()
-        listener?.found(FoundService(info.serviceName, host, info.port, txt))
+        listener?.found(FoundService(info.serviceName, host, info.port, txt, all))
     }
 
-    private fun hostOf(info: NsdServiceInfo): InetAddress? =
+    /** 解析到的全部地址（安卓 14 起有多个，之前只有一个）。拨号优先 IPv4，认人时全部比对。 */
+    private fun addressesOf(info: NsdServiceInfo): List<InetAddress> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            info.hostAddresses.firstOrNull { it is java.net.Inet4Address } ?: info.hostAddresses.firstOrNull()
+            info.hostAddresses.orEmpty()
         } else {
             @Suppress("DEPRECATION")
-            info.host
+            listOfNotNull(info.host)
         }
 
     private companion object {

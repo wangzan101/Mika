@@ -485,7 +485,9 @@ class NfcPairingReader(private val activity: Activity, private val session: NfcP
 }
 ```
 
-- 角色交替（实现为 `NfcPairing.cycleRoles`）：加好友页的协程循环「开 Reader Mode → 随机 400–900 ms → 不在读时关 → 随机 400–900 ms」。开着 Reader Mode 的手机不当卡，所以必须交替。卡方与读方任一端拿到对方的引导包都只回调一次；碰完（成功或失败）换一个新会话（新的配对随机数）。
+- 角色交替（实现为 `NfcPairing.cycleRoles`）：加好友页的协程循环「开 Reader Mode → 随机 400–900 ms → 不在读时关 → 随机 400–900 ms」，正在读时不切换。开着 Reader Mode 的手机不当卡，所以必须交替。卡方与读方任一端拿到对方的引导包都只回调一次；没连上则换一个新会话（新的配对随机数），可以再碰。会话随交替协程结束而释放（离开前台、换会话、安全码页接手时），卡模拟不再拿旧引导包回应。
+- 前台分发（`NfcPairing.dispatchTags` / `handleIntent`）：加好友页 resumed 期间开着。两台手机都在「关读卡」那半拍时，系统的常规轮询也会读到对方的卡模拟，不接住会弹出系统的「选择应用」；接住后在 `MainActivity.onNewIntent` 里交给会话当读方交换。安全码页显示期间没有会话，读到的标签直接忽略。
+- 界面状态：碰到后显示「碰到了，正在连接…」；本方拨号的握手完成、或本方当服务端 / 开热点时 15 秒内对方连进来（`pairingsStarted` 变化），即由安全码页接手并清掉这行状态；15 秒没开始或拨号失败显示「连不上对方…」并换新会话。
 - 实际文件：`peers/nfc/PairingApduService.kt`、`peers/nfc/NfcPairing.kt`（会话、读方、角色交替、偏好服务）、`res/xml/peer_apdu_service.xml`（类别 `other`，`requireDeviceUnlock`）；Manifest 声明 `NFC` 权限、`android.hardware.nfc(.hce)` 非必需。
 - 页面 `onResume` 里 `CardEmulation.getInstance(adapter).setPreferredService(activity, ComponentName(activity, PairingApduService::class.java))`，`onPause` 里 `unsetPreferredService`，确保 AID 落到本 App。
 - 手机没有 NFC / 没开 NFC：「碰一碰」入口显示原因并引导到「附近」（局域网）或系统 NFC 设置。
@@ -530,7 +532,7 @@ class NfcPairingReader(private val activity: Activity, private val session: NfcP
 - 注册：`NsdServiceInfo().apply { serviceName = "mika-" + 随机 8 位十六进制; serviceType = "_mika._tcp"; port = server.port; setAttribute("v", "1"); setAttribute("m", "pair"); setAttribute("nm", 昵称.take(20)) }`；只在「加好友 › 附近」页面期间注册配对实例，离开即 `unregisterService`。
 - 发现：`discoverServices("_mika._tcp", NsdManager.PROTOCOL_DNS_SD, listener)`；解析：API 34+ 用 `registerServiceInfoCallback`，以下用 `resolveService` 并**串行排队**（同时只能解析一个，否则 `FAILURE_ALREADY_ACTIVE`）；跳过本机自己的服务名。
 - 列表项点开 → `PeerNode.pairWith` → `Initiator(PAIR, ctx = null, acceptResponder = { true })` → 安全码页（`PairingScreen`）。响应方 `acceptInitiator` 只在本机处于「附近」页时对 PAIR 返回 true，且同一时刻只配对一位。
-- 实际实现：`PeerNsd`（`NsdManager`，服务类型 `_mika._tcp`，发现到的实例串行解析；安卓 14+ 取 `hostAddresses`）。配对实例 TXT：`v=1`、`m=pair`、`nm=昵称（≤ 20 字）`。发现是持续的：配对实例一直记着，只在附近页打开时列出。认不出自己的广播时（系统重名改名）按「本机地址 + 本机端口」排除。
+- 实际实现：`PeerNsd`（`NsdManager`，服务类型 `_mika._tcp`，发现到的实例串行解析；安卓 14+ 取 `hostAddresses`，拨号优先 IPv4，`FoundService.addresses` / `NearbyDevice.addresses` 保留全部地址——对方可能经 IPv6 连进来，响应方按全部地址认出是列表里哪一台，在安全码页显示它的昵称）。配对实例 TXT：`v=1`、`m=pair`、`nm=昵称（≤ 20 字）`。发现是持续的：配对实例一直记着，只在附近页打开时列出。认不出自己的广播时（系统重名改名）按「本机地址 + 本机端口」排除。
 
 ### 6.4 临时热点（`LocalHotspotHost` / `HotspotJoiner`）
 
@@ -571,7 +573,7 @@ suspend fun HotspotJoiner.join(h: HotspotInfo): Network = suspendCancellableCoro
 
 - 权限：开热点前按版本申请 `NEARBY_WIFI_DEVICES`（33+）或 `ACCESS_FINE_LOCATION`（29–32，且检查定位开关）；连入不需要位置权限。
 - 配对结束（成功、失败、离开页面）一律 `reservation.close()`、`unregisterNetworkCallback`。
-- 实际文件：`peers/hotspot/LocalHotspot.kt`（`LocalHotspotHost.start / address / stop`、`HotspotJoiner.join / release`）。开热点后本机在热点上的地址取 ap / swlan / softap 接口上出现的地址（最多等 3 秒）；热点信息与端点写进下一次碰一碰的引导包。加好友页上「开临时热点」按版本申请 `NEARBY_WIFI_DEVICES`（33+）或 `ACCESS_FINE_LOCATION`（29–32）。
+- 实际文件：`peers/hotspot/LocalHotspot.kt`（`LocalHotspotHost.start / address / stop`、`HotspotJoiner.join / release`）。开热点后本机在热点上的地址取开之后新出现的地址（`LanAddresses.hotspotAddress`：开之前记一份；接口名各家不同，小米系是 `wlan1`，所以不能只认 ap / swlan / softap；新地址里热点式命名优先、移动数据接口不算；最多等 5 秒）；热点信息与端点写进下一次碰一碰的引导包。加好友页上「开临时热点」按版本申请 `NEARBY_WIFI_DEVICES`（33+）或 `ACCESS_FINE_LOCATION`（29–32）。
 - 真机注意：部分机型开热点时本机 Wi-Fi 断开（STA/AP 不能并发）；WPA3 过渡模式按 WPA2 连。
 
 ### 6.5 配对协调（`PairingCoordinator`）

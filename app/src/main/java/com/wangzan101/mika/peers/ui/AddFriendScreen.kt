@@ -46,8 +46,9 @@ import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.SubPage
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.security.SecureRandom
 
 /**
@@ -85,11 +86,17 @@ fun AddFriendScreen(onBack: () -> Unit) {
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
                     resumed = true
-                    activity?.let { NfcPairing.preferService(it, true) }
+                    activity?.let {
+                        NfcPairing.preferService(it, true)
+                        NfcPairing.dispatchTags(it, true)
+                    }
                 }
                 Lifecycle.Event.ON_PAUSE -> {
                     resumed = false
-                    activity?.let { NfcPairing.preferService(it, false) }
+                    activity?.let {
+                        NfcPairing.preferService(it, false)
+                        NfcPairing.dispatchTags(it, false)
+                    }
                 }
                 else -> Unit
             }
@@ -97,7 +104,10 @@ fun AddFriendScreen(onBack: () -> Unit) {
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            activity?.let { NfcPairing.preferService(it, false) }
+            activity?.let {
+                NfcPairing.preferService(it, false)
+                NfcPairing.dispatchTags(it, false)
+            }
         }
     }
 
@@ -130,23 +140,25 @@ fun AddFriendScreen(onBack: () -> Unit) {
                 val before = n.pairingsStarted.value
                 nfcStatus = R.string.peers_add_nfc_connecting
                 val status = connectAfterTap(n, me, peer, joiner)
-                nfcStatus = status
-                if (status == null) {
-                    nfcGeneration++
-                } else if (status == R.string.peers_add_nfc_connecting) {
-                    // 本方当服务端 / 开热点等对方连进来：15 秒内没有开始配对就算没连上，换新会话可以再碰
-                    delay(NFC_CONNECT_WAIT_MS)
-                    if (n.pairingsStarted.value == before) {
-                        nfcStatus = R.string.peers_pair_failed_connect
-                        nfcGeneration++
-                    }
-                } else {
-                    nfcGeneration++
+                // 等配对开始：本方拨号的，握手已经完成；本方当服务端 / 开热点的，等对方连进来，15 秒没开始就算没连上
+                val started = status == R.string.peers_add_nfc_connecting &&
+                    withTimeoutOrNull(NFC_CONNECT_WAIT_MS) { n.pairingsStarted.first { it != before } } != null
+                // 配对开始后由安全码页接手；这次碰一碰的状态到此为止，回到这一页时不再显示「正在连接」
+                nfcStatus = when {
+                    started -> null
+                    status == null || status == R.string.peers_add_nfc_connecting -> R.string.peers_pair_failed_connect
+                    else -> status
                 }
+                if (!started) nfcGeneration++   // 没连上：换一个新会话（新的配对随机数），可以再碰
             }
         }
         NfcPairing.current = session
-        NfcPairing.cycleRoles(activity, session)
+        try {
+            NfcPairing.cycleRoles(activity, session)
+        } finally {
+            // 离开前台、换会话、安全码页接手时：卡模拟不再拿这次的引导包回应对方
+            if (NfcPairing.current === session) NfcPairing.current = null
+        }
     }
 
     val hotspotPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION

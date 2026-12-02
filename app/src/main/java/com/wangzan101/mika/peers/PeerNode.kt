@@ -54,8 +54,17 @@ import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import javax.net.SocketFactory
 
-/** 「加好友 › 附近」列表里的一项：一台正开着同一页面的 Mika。 */
-data class NearbyDevice(val serviceName: String, val nickname: String, val host: InetAddress, val port: Int)
+/**
+ * 「加好友 › 附近」列表里的一项：一台正开着同一页面的 Mika。拨号用 [host]；对方连进来时按 [addresses]（解析到的全部地址）
+ * 认出是谁，用来在安全码页上显示它的昵称。
+ */
+data class NearbyDevice(
+    val serviceName: String,
+    val nickname: String,
+    val host: InetAddress,
+    val port: Int,
+    val addresses: List<InetAddress> = listOf(host),
+)
 
 /**
  * 好友功能的网络核心：一个监听端口、两种连接——
@@ -388,7 +397,7 @@ class PeerNode(
         if (s.port == port && isLocal(s.host)) return
         if (s.txt[DiscoveryTxt.MODE] == DiscoveryTxt.MODE_PAIR) {
             val nickname = PeerText.clean(s.txt[DiscoveryTxt.NICKNAME].orEmpty(), PeerText.MAX_NAME).ifBlank { s.name }
-            pairAds[s.name] = NearbyDevice(s.name, nickname, s.host, s.port)
+            pairAds[s.name] = NearbyDevice(s.name, nickname, s.host, s.port, s.addresses)
             publishNearby()
             return
         }
@@ -442,7 +451,9 @@ class PeerNode(
             Purpose.LINK -> openLink(result, ps, initiatedByMe = false)
             Purpose.PAIR -> {
                 val viaNfc = nfc?.peer == result.peer
-                val hint = if (viaNfc) nfc?.nickname else pairAds.values.firstOrNull { it.host == ps.remoteAddress }?.nickname
+                // 对方可能从 IPv6 地址连进来，而列表里拨号用的是 IPv4：按解析到的全部地址认
+                val remote = ps.remoteAddress
+                val hint = if (viaNfc) nfc?.nickname else pairAds.values.firstOrNull { remote != null && remote in it.addresses }?.nickname
                 beginPairing(result, ps, initiatedByMe = false, via = if (viaNfc) VIA_NFC else VIA_LAN, hint = hint, redial = null)
             }
         }

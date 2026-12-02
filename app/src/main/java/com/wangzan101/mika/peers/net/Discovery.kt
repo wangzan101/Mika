@@ -24,7 +24,17 @@ interface DiscoveryListener {
 
 data class ServiceAd(val name: String, val port: Int, val txt: Map<String, String>)
 
-data class FoundService(val name: String, val host: InetAddress, val port: Int, val txt: Map<String, String>)
+/**
+ * 解析到的实例。[host] 是拨号用的地址（优先 IPv4）；[addresses] 是解析到的全部地址——对方可能从其中任一地址
+ * 连进来（比如经 IPv6 链路本地地址），认人时要全部比对。
+ */
+data class FoundService(
+    val name: String,
+    val host: InetAddress,
+    val port: Int,
+    val txt: Map<String, String>,
+    val addresses: List<InetAddress> = listOf(host),
+)
 
 /** TXT 的键与取值。 */
 object DiscoveryTxt {

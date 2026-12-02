@@ -132,6 +132,7 @@ import com.wangzan101.mika.settings.ui.LanguagePromptDialog
 import com.wangzan101.mika.settings.ui.PersonaScreen
 import com.wangzan101.mika.settings.ui.PhoneSetupScreen
 import com.wangzan101.mika.settings.ui.SettingsModelRoute
+import com.wangzan101.mika.peers.nfc.NfcPairing
 import com.wangzan101.mika.peers.ui.AgentsScreen
 import com.wangzan101.mika.peers.ui.PeersScreen
 import com.wangzan101.mika.settings.ui.SettingsScreen
@@ -244,6 +245,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // 加好友页开着前台分发时，系统读到的 NFC 标签送到这里：交给碰一碰，不当成一次普通打开
+        if (NfcPairing.handleIntent(intent)) return
         if (Build.VERSION.SDK_INT >= 35) {
             setIntent(intent, runCatching { currentCaller }.getOrNull())
         } else {

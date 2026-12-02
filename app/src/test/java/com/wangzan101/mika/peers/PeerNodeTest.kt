@@ -7,6 +7,7 @@ import com.wangzan101.mika.peer.pairing.TransportChoice
 import com.wangzan101.mika.peer.pairing.parseIpv4
 import com.wangzan101.mika.peers.net.Discovery
 import com.wangzan101.mika.peers.net.DiscoveryListener
+import com.wangzan101.mika.peers.net.DiscoveryTxt
 import com.wangzan101.mika.peers.net.FoundService
 import com.wangzan101.mika.peers.net.ServiceAd
 import com.wangzan101.mika.peers.pairing.PairingSession
@@ -47,8 +48,10 @@ class PeerNodeTest {
         scope.cancel()
     }
 
-    /** 内存里的「局域网发现」：所有节点共享，广播即时送达每个监听者。 */
-    private class Hub {
+    /** 内存里的「局域网发现」：所有节点共享，广播即时送达每个监听者。[resolve] 决定一条广播被解析成什么地址。 */
+    private class Hub(
+        private val resolve: (ServiceAd) -> FoundService = { FoundService(it.name, InetAddress.getLoopbackAddress(), it.port, it.txt) },
+    ) {
         private val ads = LinkedHashMap<String, ServiceAd>()
         private val listeners = mutableListOf<DiscoveryListener>()
 
@@ -73,7 +76,7 @@ class PeerNodeTest {
             listeners.toList().forEach { l -> ads.values.toList().forEach { l.found(found(it)) } }
         }
 
-        private fun found(ad: ServiceAd) = FoundService(ad.name, InetAddress.getLoopbackAddress(), ad.port, ad.txt)
+        private fun found(ad: ServiceAd) = resolve(ad)
     }
 
     private class HubDiscovery(private val hub: Hub) : Discovery {
@@ -155,6 +158,27 @@ class PeerNodeTest {
             delay(1_500)
             assertFalse(a.identity.id in b.node.online.value)
             assertTrue(a.node.online.value.isEmpty())
+        }
+    }
+
+    @Test
+    fun `对方从解析到的另一个地址连进来：安全码页照样认出昵称`() = runBlocking<Unit> {
+        withTimeout(30_000) {
+            // Alice 的配对实例解析出两个地址：列表里拨号用的 IPv6，和她实际连过来的回环地址（真机上常见：一方经 IPv6 拨号）
+            val v6 = InetAddress.getByName("fd00::1")
+            val hub = Hub { ad ->
+                if (ad.txt[DiscoveryTxt.NICKNAME] == "Alice") FoundService(ad.name, v6, ad.port, ad.txt, listOf(v6, loopback))
+                else FoundService(ad.name, loopback, ad.port, ad.txt)
+            }
+            val a = peer("Alice", hub)
+            val b = peer("Bob", hub)
+            a.node.start(); b.node.start()
+            a.node.enterPairingMode(); b.node.enterPairingMode()
+            b.node.nearby.first { list -> list.any { it.nickname == "Alice" } }
+
+            val bob = a.node.nearby.first { it.isNotEmpty() }.single()
+            assertTrue(a.node.pairWith(bob))
+            assertEquals("Alice", (b.node.session().state.value as PairingSession.State.Confirm).peerName)
         }
     }
 

@@ -31,7 +31,15 @@ class LocalHotspotHost(context: Context) {
     private val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
     private var reservation: WifiManager.LocalOnlyHotspotReservation? = null
 
-    suspend fun start(): HotspotInfo = suspendCancellableCoroutine { cont ->
+    /** 开热点之前已有的地址：开好后在新出现的地址里找热点地址（[address]）。 */
+    private var before: List<LanAddresses.Address> = emptyList()
+
+    suspend fun start(): HotspotInfo {
+        before = LanAddresses.current()
+        return open()
+    }
+
+    private suspend fun open(): HotspotInfo = suspendCancellableCoroutine { cont ->
         try {
             wifi.startLocalOnlyHotspot(object : WifiManager.LocalOnlyHotspotCallback() {
                 override fun onStarted(r: WifiManager.LocalOnlyHotspotReservation) {
@@ -65,11 +73,14 @@ class LocalHotspotHost(context: Context) {
         reservation = null
     }
 
-    /** 热点接口上的本机地址：开热点后出现在 ap / swlan / softap 接口上，最多等 [timeoutMs]。 */
-    suspend fun address(timeoutMs: Long = 3_000): Inet4Address? {
+    /**
+     * 本机在热点上的地址：[start] 之后新出现的地址（见 [LanAddresses.hotspotAddress]；接口名各家不同，小米系是 wlan1），
+     * 地址分配可能比「热点已开」晚一点，最多等 [timeoutMs]。
+     */
+    suspend fun address(timeoutMs: Long = 5_000): Inet4Address? {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            LanAddresses.current().firstOrNull { LanAddresses.rank(it.iface) == 1 }?.let { return it.ip }
+            LanAddresses.hotspotAddress(before, LanAddresses.current())?.let { return it.ip }
             delay(200)
         }
         return null

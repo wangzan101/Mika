@@ -31,8 +31,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+      # :peer（好友功能的纯 JVM 模块：身份、协议、授权求值等）的单测也在这里跑。
       - name: Unit tests
-        run: ./gradlew :core:test --stacktrace
+        run: ./gradlew :core:test :peer:test --stacktrace
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -41,6 +42,8 @@ jobs:
           path: |
             core/build/test-results/test
             core/build/reports/tests/test
+            peer/build/test-results/test
+            peer/build/reports/tests/test
           retention-days: 7
           if-no-files-found: ignore
 

@@ -13,10 +13,14 @@ data class Contact(
     val identityId: IdentityId,
     val displayName: String,
     val note: String? = null,
-    /** 对方的原始 Ed25519 公钥（base64url，见 PublicIdentity.encoded）；P1 配对后写入，[identityId] 必须由它派生。 */
+    /** 对方的原始 Ed25519 公钥（base64url，见 PublicIdentity.encoded）；配对时由握手验证，[identityId] 由它派生。 */
     val publicKey: String? = null,
-    /** 安全码：配对时双方确认后写入（P1）。 */
-    val verifiedCode: String? = null,
+    /** 双方核对安全码一致的时间（不存安全码本身）。 */
+    val verifiedAtMillis: Long? = null,
+    /** 怎么加的好友：`nfc` / `lan`。 */
+    val pairedVia: String? = null,
+    /** 对方的在线标签密钥（32 字节，base64url）：认出对方的匿名广播用；随名片更新。 */
+    val presenceKey: String? = null,
     val agents: List<AgentRef> = emptyList(),
     val addedAtMillis: Long,
 )

@@ -34,10 +34,13 @@ class FilePeerStore(
     /** 主管的默认人格简介（按当前界面语言）。 */
     private val chiefPersona: () -> String,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** 还没设昵称时名片上用的名字（如机型）。 */
+    private val defaultNickname: () -> String = { ChiefAgent.NAME },
 ) : AgentStore, ContactStore, GrantStore {
     private val agentsFile = File(dir, "agents-v1.json")
     private val contactsFile = File(dir, "contacts-v1.json")
     private val grantsFile = File(dir, "grants-v1.json")
+    private val profileFile = File(dir, "profile-v1.json")
 
     private val _agents = MutableStateFlow(withChief(read(agentsFile, AgentProfile.serializer())))
     val agents: StateFlow<List<AgentProfile>> = _agents.asStateFlow()
@@ -47,6 +50,21 @@ class FilePeerStore(
 
     private val _grants = MutableStateFlow(read(grantsFile, Grant.serializer()))
     val grants: StateFlow<List<Grant>> = _grants.asStateFlow()
+
+    private val _profile = MutableStateFlow(readProfile())
+    /** 本机的公开资料（名片上的昵称）。 */
+    val profile: StateFlow<PeerProfile> = _profile.asStateFlow()
+
+    /** 改昵称：去掉首尾空白，最多 [PeerProfile.MAX_NICKNAME] 个字符；空的不收。 */
+    @Synchronized
+    fun setNickname(name: String) {
+        val trimmed = name.trim().let { if (it.codePointCount(0, it.length) > PeerProfile.MAX_NICKNAME) it.substring(0, it.offsetByCodePoints(0, PeerProfile.MAX_NICKNAME)) else it }
+        require(trimmed.isNotBlank()) { "昵称不能为空" }
+        val next = PeerProfile(trimmed)
+        dir.mkdirs()
+        AtomicFiles.write(profileFile, json.encodeToString(PeerProfile.serializer(), next), durable = true)
+        _profile.value = next
+    }
 
     // ---- agent ----
 
@@ -141,6 +159,13 @@ class FilePeerStore(
         }
     }
 
+    private fun readProfile(): PeerProfile {
+        if (!profileFile.exists()) return PeerProfile(defaultNickname())
+        return runCatching { json.decodeFromString(PeerProfile.serializer(), profileFile.readText()) }
+            .getOrNull()?.takeIf { it.nickname.isNotBlank() }
+            ?: PeerProfile(defaultNickname()).also { AtomicFiles.quarantine(profileFile, AtomicFiles.Quarantine.RenameCorrupt) }
+    }
+
     private fun withChief(agents: List<AgentProfile>): List<AgentProfile> =
         ChiefAgent.ensure(agents) { ChiefAgent.create(chiefPersona(), clock()) }
 
@@ -171,5 +196,13 @@ class FilePeerStore(
         /** 逐条解码：坏掉的条目（字段缺失、校验不过）跳过，不连累整份列表。 */
         fun <T> decodeEach(array: JsonArray, serializer: KSerializer<T>): List<T> =
             array.mapNotNull { element -> runCatching { json.decodeFromJsonElement(serializer, element) }.getOrNull() }
+    }
+}
+
+/** 本机的公开资料：目前只有名片上的昵称。 */
+@kotlinx.serialization.Serializable
+data class PeerProfile(val nickname: String) {
+    companion object {
+        const val MAX_NICKNAME = 40
     }
 }

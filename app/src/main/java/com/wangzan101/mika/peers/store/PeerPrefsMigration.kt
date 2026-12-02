@@ -87,7 +87,6 @@ object PeerPrefsMigration {
         val identityId: LegacyId,
         val displayName: String,
         val note: String? = null,
-        val verifiedCode: String? = null,
         val agents: List<LegacyAgentRef> = emptyList(),
         val addedAtMillis: Long = 0L,
     ) {
@@ -96,7 +95,6 @@ object PeerPrefsMigration {
                 identityId = IdentityId(identityId.value),
                 displayName = displayName,
                 note = note,
-                verifiedCode = verifiedCode,
                 agents = agents.map { AgentRef(it.agentId, it.displayName, it.persona, it.capabilities.map { c -> c.tag }) },
                 addedAtMillis = addedAtMillis,
             )

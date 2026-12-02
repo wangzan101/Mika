@@ -61,7 +61,7 @@ object ConfirmationCopy {
     private val INVISIBLE = Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
     private val SPACES = Regex("[\\s\\u2028\\u2029\\u0085\\u00A0\\u3000]+")
 
-    private fun plain(s: String) = s.replace(INVISIBLE, "").replace(SPACES, " ")
+    internal fun plain(s: String) = s.replace(INVISIBLE, "").replace(SPACES, " ")
         .filterNot { Character.isISOControl(it) }
         .replace('·', '/').replace(':', '∶').replace('：', '∶')
         .trim()

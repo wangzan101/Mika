@@ -136,7 +136,7 @@ class PairingSessionTest {
         val contact = Cards.toContact(bob.public, dirty, 5L, "nfc", existing = null)
         assertFalse(contact.displayName.contains('\n'))
         assertFalse(contact.displayName.contains('‮'))
-        assertFalse(contact.displayName.contains('·'))
+        assertEquals("Bob · 金额：100", contact.displayName)   // 不可见字符、方向控制符、换行去掉；普通标点保留
         assertEquals(1, contact.agents.size)
         assertEquals("助手", contact.agents.single().displayName)
         assertEquals("多行 简介", contact.agents.single().persona)

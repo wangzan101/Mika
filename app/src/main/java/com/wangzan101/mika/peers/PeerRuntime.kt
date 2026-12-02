@@ -3,6 +3,7 @@ package com.wangzan101.mika.peers
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import com.wangzan101.mika.R
 import com.wangzan101.mika.peer.identity.IdentityId
 import com.wangzan101.mika.peers.net.PeerNsd
@@ -39,7 +40,7 @@ class PeerRuntime(private val app: Context) {
 
     /** 首次取用时顺带把旧版 SharedPreferences 里的数据迁过来（失败则保留旧数据，下次启动再迁）。 */
     val store: FilePeerStore by lazy {
-        FilePeerStore(dir, chiefPersona = { app.getString(R.string.agents_chief_persona) }, defaultNickname = { Build.MODEL ?: "Mika" }).also { store ->
+        FilePeerStore(dir, chiefPersona = { app.getString(R.string.agents_chief_persona) }, defaultNickname = ::deviceName).also { store ->
             runCatching {
                 PeerPrefsMigration.migrate(app.getSharedPreferences(PeerPrefsMigration.PREFS, Context.MODE_PRIVATE), store)
             }
@@ -60,6 +61,13 @@ class PeerRuntime(private val app: Context) {
             combine(MikaPause.get(app).state, FeatureFlags.get(app).quitChanges()) { _, _ -> }.drop(1).collect { sync() }
         }
     }
+
+    /** 还没设昵称时名片上的名字：系统设置里的设备名称（如「Xiaomi 17 Max」，用户改过就是改后的），取不到再用型号。 */
+    private fun deviceName(): String =
+        runCatching { Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME) }.getOrNull()
+            ?.trim()?.takeIf { it.isNotEmpty() }
+            ?: Build.MODEL?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "Mika"
 
     /** 读身份（首次会生成并落盘）：有文件 IO 与密钥库解密，不要在主线程调。 */
     fun identity(): IdentityVault.State = vault.load()

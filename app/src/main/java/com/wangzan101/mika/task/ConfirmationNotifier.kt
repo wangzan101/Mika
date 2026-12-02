@@ -61,10 +61,13 @@ object ConfirmationCopy {
     private val INVISIBLE = Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
     private val SPACES = Regex("[\\s\\u2028\\u2029\\u0085\\u00A0\\u3000]+")
 
-    internal fun plain(s: String) = s.replace(INVISIBLE, "").replace(SPACES, " ")
+    /** 去不可见字符与文字方向控制符、压缩空白、去控制字符：别人提供的文字按纯文本显示前都先过这一步。 */
+    internal fun plainText(s: String) = s.replace(INVISIBLE, "").replace(SPACES, " ")
         .filterNot { Character.isISOControl(it) }
-        .replace('·', '/').replace(':', '∶').replace('：', '∶')
         .trim()
+
+    /** 确认卡上再把形似字段分隔的「·」「:」换掉，伪造的「· 金额：」显示成一行普通文字。 */
+    private fun plain(s: String) = plainText(s).replace('·', '/').replace(':', '∶').replace('：', '∶').trim()
 }
 
 /** 确认关卡的醒目通知:和接管同一个高优先级频道,按钮「同意」「不同意」。 */

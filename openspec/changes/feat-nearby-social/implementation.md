@@ -56,7 +56,7 @@ app/src/main/java/com/wangzan101/mika/peers/
 - **可测**：`:peer` 里所有时间、随机数注入（`clock: () -> Long`、`random: SecureRandom`），状态机是纯函数或单线程对象，JVM 单测覆盖。
 - **存储**：`files/peer/` 下 JSON（`kotlinx.serialization`）+ `AtomicFiles.write`（`core/workspace/AtomicFiles.kt`）；私钥另经 `KeystoreKeyCipher`。坏文件改名 `.corrupt-<时间>` 留底，同 `FollowUpQueue` 的做法。
 - **并发**：链路读写各一个协程（`Dispatchers.IO`）；共享状态用 `Mutex` 或 `@Synchronized`，与仓库一致。阻塞 socket 调用包在 `runInterruptible`。
-- **好友提供的文字**：昵称、agent 名、人格、消息一律先过 `PeerText.clean()`（把 `ConfirmationCopy.plain` 的清洗规则抽成 `app/.../peers/PeerText.kt` 共用：去不可见字符与方向控制符、压空白、去控制字符），再按纯文本显示，不解析任何标记。
+- **好友提供的文字**：昵称、agent 名、人格、消息一律先过 `PeerText.clean()`（复用 `ConfirmationCopy.plainText`：去不可见字符与方向控制符、压空白、去控制字符），再按纯文本显示，不解析任何标记；普通的冒号、「·」保留，只有拼进确认卡「字段 · 字段」格式时才在显示那一刻按 `ConfirmationCopy.plain` 替换形似分隔符的字符。
 - **日志**：不记消息正文、密钥、安全码，只记类型、长度、身份 ID 短码。
 - **文案**：`res/values*/strings_peers.xml`，13 种语言；新增 key 同时补齐所有语言。
 
@@ -585,8 +585,8 @@ Idle → Bootstrapped(peerPayload?)          // NFC 拿到引导包，或「附�
 ```
 
 - 双方各自点「一致」后发 `pair.confirm{ok=true}`；收齐两边的 ok 才发 `card`。任一方 `ok=false` → 两边都作废。
-- 已实现 `PairingSession`（`app/peers/pairing`）：只管状态与收发，**不关链路**——进入终态后由调用方等 `CLOSE_GRACE_MS`（2 秒）再关：立刻关的话，本机接收缓冲里没读的回应会让关闭变成 RST，对端可能丢掉还在路上的名片，出现一边存了好友、一边失败。比对完之前到的名片不认；同名提示用握手前看到的对方昵称（「附近」列表的 `nm` 或 NFC 引导包里的昵称）在安全码页就给出。`Cards.toContact` 只从握手取身份与公钥，名片文字一律 `PeerText.clean`（复用 `ConfirmationCopy.plain` 的规则），名字为空的 agent、重复 ID、超长标签丢弃，在线标签密钥不是 32 字节当没有。
-- 存好友：`Contact(identityId, publicKey, displayName = PeerText.clean(card.name), agents, presenceKey, verifiedAtMillis, pairedVia = nfc|lan)`（已改：`publicKeysetJson` → `publicKey` 的 base64url，不存安全码本身）。本机名片上的昵称存在 `files/peer/profile-v1.json`（`FilePeerStore.profile`），在线标签密钥由 `PresenceKeys` 加密存 `presence-v1.bin`。
+- 已实现 `PairingSession`（`app/peers/pairing`）：只管状态与收发，**不关链路**——进入终态后由调用方等 `CLOSE_GRACE_MS`（2 秒）再关：立刻关的话，本机接收缓冲里没读的回应会让关闭变成 RST，对端可能丢掉还在路上的名片，出现一边存了好友、一边失败。比对完之前到的名片不认；同名提示用握手前看到的对方昵称（「附近」列表的 `nm` 或 NFC 引导包里的昵称）在安全码页就给出。`Cards.toContact` 只从握手取身份与公钥，名片文字一律 `PeerText.clean`（复用 `ConfirmationCopy.plainText` 的基础清洗；普通标点保留），名字为空的 agent、重复 ID、超长标签丢弃，在线标签密钥不是 32 字节当没有。
+- 存好友：`Contact(identityId, publicKey, displayName = PeerText.clean(card.name), agents, presenceKey, verifiedAtMillis, pairedVia = nfc|lan)`（已改：`publicKeysetJson` → `publicKey` 的 base64url，不存安全码本身）。本机名片上的昵称存在 `files/peer/profile-v1.json`（`FilePeerStore.profile`；没设过时用系统设置里的设备名称，如「Xiaomi 17 Max」，取不到再用型号），在线标签密钥由 `PresenceKeys` 加密存 `presence-v1.bin`。
 - 同名提示：`store.contacts.any { it.displayName == card.name && it.identityId != peer.id }` → 安全码页上方红色提示，「一致」按钮需二次确认。
 - 删好友：撤销全部授权 → 结束会话 → 退出与他的群 → 换本机在线标签密钥 → 发 `bye{reason="unfriend"}` → 删联系人。实际顺序（`PeerNode.unfriend`）：撤销授权 → **先删联系人** → 发 bye 并关链路 → 换在线标签密钥并重新广播 → 推新名片给其余在线好友；新链路登记后会再核对一次好友关系，删好友时正在进行的握手不会留下链路。收到名片时用 `FilePeerStore.updateContact`（同一把锁里「还在才更新」，与删除互斥），删好友时恰好到达的名片不会把已删的好友写回来。
 - 界面：「加好友」页（`AddFriendScreen`：碰一碰 + 临时热点 + 附近）、安全码页（`PairingScreen`：大字号安全码、同名提示与二次确认、等对方、结果）、好友页加昵称与「让好友找到我」、好友列表与名片页标「在线」、名片页「删除好友」（先确认）。

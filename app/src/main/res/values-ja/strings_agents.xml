@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">非公開（名刺には表示されません）</string>
     <string name="agents_capabilities">できること</string>
     <string name="agents_model">モデル</string>
-    <string name="agents_provider">プロバイダ</string>
-    <string name="agents_model_name">モデル名</string>
-    <string name="agents_key_ref">キー参照</string>
-    <string name="agents_model_note">空欄ならアプリのメインモデルを使用</string>
     <string name="agents_chief">チーフ</string>
     <string name="agents_save">保存</string>
     <string name="agents_delete">削除</string>
     <string name="agents_saved">保存しました</string>
     <string name="agents_deleted">削除しました</string>
     <string name="agents_save_failed">保存失敗：名前・性格紹介・システムプロンプトは必須です</string>
+    <string name="agents_chief_persona">内蔵のチーフ：Mika 本体。Mika にできることは何でもできます</string>
+    <string name="agents_follow_app">アプリに従う</string>
+    <string name="agents_model_sheet_title">このエージェントのモデル</string>
+    <string name="agents_model_sheet_note">友だちがあなたのモデルでこのエージェントを動かすときに使います。選ばない場合はアプリのメインモデルに従います。</string>
+    <string name="agents_model_missing">以前選んだモデルはもうありません。アプリのメインモデルを使っています。選び直してください。</string>
 </resources>

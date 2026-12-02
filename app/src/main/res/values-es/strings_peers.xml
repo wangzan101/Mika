@@ -9,4 +9,17 @@
     <string name="peers_agents">Agentes</string>
     <string name="peers_agent_count">%1$d agentes</string>
     <string name="peers_no_agents">Esta tarjeta aún no tiene agentes públicos</string>
+    <string name="peer_cap_app_operate">Usar apps</string>
+    <string name="peer_cap_web_browse">Navegar por la web</string>
+    <string name="peer_cap_files_manage">Archivos y hojas de cálculo</string>
+    <string name="peer_cap_code_run">Ejecutar código</string>
+    <string name="peer_cap_calls">Llamadas telefónicas</string>
+    <string name="peer_cap_automation">Tareas programadas</string>
+    <string name="peers_identity_unavailable">Identidad no disponible</string>
+    <string name="peers_identity_unavailable_body">No se puede leer la clave de tu identidad de amigos en este teléfono (por ejemplo, tras restaurar en un teléfono nuevo o borrar el almacén de claves del sistema). Las funciones de amigos están en pausa y Mika no cambiará a una identidad nueva por su cuenta.</string>
+    <string name="peers_identity_reset">Restablecer identidad</string>
+    <string name="peers_identity_reset_confirm">Se creará una identidad nueva. Todos tus amigos actuales tendrán que emparejarse contigo de nuevo.</string>
+    <string name="peers_identity_reset_done">Identidad nueva creada</string>
+    <string name="dev_peers">Amigos y agentes (en desarrollo)</string>
+    <string name="dev_peers_sub">Muestra Amigos y Agentes en la página principal de Ajustes. Aún en desarrollo; desactivado de forma predeterminada.</string>
 </resources>

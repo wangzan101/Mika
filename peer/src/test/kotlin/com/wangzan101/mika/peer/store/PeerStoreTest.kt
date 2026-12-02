@@ -1,9 +1,10 @@
 package com.wangzan101.mika.peer.store
 
 import com.wangzan101.mika.peer.agent.AgentId
+import com.wangzan101.mika.peer.agent.AgentModel
 import com.wangzan101.mika.peer.agent.AgentProfile
-import com.wangzan101.mika.peer.agent.Capability
-import com.wangzan101.mika.peer.agent.ModelConfig
+import com.wangzan101.mika.peer.agent.CapabilityTags
+import com.wangzan101.mika.peer.agent.ChiefAgent
 import com.wangzan101.mika.peer.contact.AgentRef
 import com.wangzan101.mika.peer.contact.Contact
 import com.wangzan101.mika.peer.grant.Grant
@@ -14,45 +15,76 @@ import com.wangzan101.mika.peer.identity.Identity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PeerStoreTest {
 
-    private val me = Identity.generate()
     private val friend = Identity.generate()
 
     private fun agentProfile(id: AgentId = AgentId()) = AgentProfile(
         agentId = id,
-        ownerId = me.id,
         displayName = "工作助手",
         persona = "干练、直接",
         systemPrompt = "你是用户的效率助手",
-        capabilities = listOf(Capability("app.operate", "操作应用"), Capability("web.browse", "浏览网页")),
-        modelConfig = ModelConfig("openai", "gpt-5", "keyref-1"),
+        capabilities = listOf(CapabilityTags.APP_OPERATE, CapabilityTags.WEB_BROWSE),
+        model = AgentModel.Config("cfg-1"),
         createdAtMillis = 1000L,
         updatedAtMillis = 1000L,
     )
 
     @Test
-    fun `agent 档案增删查`() {
+    fun `agent 档案增删查，主管始终排第一`() {
         val store = InMemoryPeerStore()
         val profile = agentProfile()
         store.saveAgent(profile)
-        assertEquals(1, store.listAgents().size)
+        assertEquals(listOf(AgentId.CHIEF, profile.agentId), store.listAgents().map { it.agentId })
         assertNotNull(store.agentById(profile.agentId))
         store.deleteAgent(profile.agentId)
         assertNull(store.agentById(profile.agentId))
+        assertEquals(listOf(AgentId.CHIEF), store.listAgents().map { it.agentId })
+    }
+
+    @Test
+    fun `主管不可删除`() {
+        val store = InMemoryPeerStore()
+        assertThrows(IllegalArgumentException::class.java) { store.deleteAgent(AgentId.CHIEF) }
+        assertNotNull(store.agentById(AgentId.CHIEF))
+    }
+
+    @Test
+    fun `保存主管只留下人格简介，提示词与模型仍跟随 App`() {
+        val store = InMemoryPeerStore(chiefPersona = "默认简介")
+        val chief = store.agentById(AgentId.CHIEF)!!
+        store.saveAgent(
+            chief.copy(
+                displayName = "改名",
+                persona = "新的简介",
+                systemPrompt = "试图覆盖",
+                capabilities = emptyList(),
+                model = AgentModel.Config("cfg-x"),
+            ),
+        )
+        val saved = store.agentById(AgentId.CHIEF)!!
+        assertEquals("新的简介", saved.persona)
+        assertEquals(ChiefAgent.NAME, saved.displayName)
+        assertEquals(ChiefAgent.PROMPT_FOLLOWS_APP, saved.systemPrompt)
+        assertEquals(AgentModel.FollowApp, saved.model)
+        assertEquals(CapabilityTags.ALL, saved.capabilities)
+    }
+
+    @Test
+    fun `读入的列表去重并补回主管`() {
+        val a = agentProfile()
+        val list = ChiefAgent.ensure(listOf(a, a.copy(displayName = "重复"))) { ChiefAgent.create("简介", 5L) }
+        assertEquals(listOf(AgentId.CHIEF, a.agentId), list.map { it.agentId })
+        assertEquals("工作助手", list[1].displayName)
     }
 
     @Test
     fun `agent 档案必填校验`() {
-        try {
-            agentProfile().copy(displayName = " ")
-            throw AssertionError("应抛出 IllegalArgumentException")
-        } catch (e: IllegalArgumentException) {
-            // 预期
-        }
+        assertThrows(IllegalArgumentException::class.java) { agentProfile().copy(displayName = " ") }
     }
 
     @Test
@@ -61,6 +93,7 @@ class PeerStoreTest {
         val contact = Contact(
             identityId = friend.id,
             displayName = "好友 A",
+            publicKey = friend.public.encoded(),
             agents = listOf(AgentRef(profile.agentId, profile.displayName, profile.persona, profile.capabilities)),
             addedAtMillis = 2000L,
         )
@@ -70,16 +103,14 @@ class PeerStoreTest {
         val got = store.contactById(friend.id)
         assertNotNull(got)
         assertEquals("干练、直接", got!!.agents.first().persona)
-        // system prompt 与模型配置不进名片：AgentRef 结构上就不含它们
+        assertEquals(listOf(CapabilityTags.APP_OPERATE, CapabilityTags.WEB_BROWSE), got.agents.first().capabilities)
+        // system prompt 与模型选择不进名片：AgentRef 结构上就不含它们
     }
 
     @Test
     fun `SCOPED_WRITE 必须带范围`() {
-        try {
+        assertThrows(IllegalArgumentException::class.java) {
             Grant(friendId = friend.id, agentId = AgentId(), level = GrantLevel.SCOPED_WRITE, createdAtMillis = 1L)
-            throw AssertionError("应抛出 IllegalArgumentException")
-        } catch (e: IllegalArgumentException) {
-            // 预期
         }
     }
 

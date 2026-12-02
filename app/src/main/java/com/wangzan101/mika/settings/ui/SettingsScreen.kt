@@ -230,6 +230,7 @@ fun SettingsScreen(
     var selfConfig by remember { mutableStateOf(flags.selfConfig()) }
     var selfOperate by remember { mutableStateOf(flags.selfOperate()) }
     var deviceFiles by remember { mutableStateOf(flags.deviceFiles()) }
+    var peersEnabled by remember { mutableStateOf(flags.peers()) }
     var pipOperate by remember { mutableStateOf(flags.pipOperate()) }
     var externalSchedule by remember { mutableStateOf(flags.externalSchedule()) }
     var autoArchiveDays by remember { mutableStateOf(flags.autoArchiveDays()) }
@@ -332,7 +333,7 @@ fun SettingsScreen(
             mainModel = roles.main?.let { id -> configs.firstOrNull { it.id == id } }?.let(ProviderConnection::displayName)
                 ?: roles.mainGroup?.let { id -> groups.firstOrNull { it.id == id }?.name },
             onBack = onBack, onProblem = onProblem, onOpenModels = onOpenModels,
-            onOpenPeers = onOpenPeers, onOpenAgents = onOpenAgents,
+            peers = peersEnabled, onOpenPeers = onOpenPeers, onOpenAgents = onOpenAgents,
             onOpenPhoneOps = { page = SettingsPage.PhoneOps },
             onOpenCalls = { page = SettingsPage.Calls },
             wechatState = wechatState, wechatBound = wechat.store.account() != null,
@@ -455,6 +456,7 @@ fun SettingsScreen(
         SettingsPage.Developer -> DeveloperOptionsScreen(
             speed, onSpeed = { flags.setSpeed(it); speed = it }, onBack = back,
             deviceFiles = deviceFiles, onDeviceFiles = { flags.setDeviceFiles(it); deviceFiles = it },
+            peers = peersEnabled, onPeers = { flags.setPeers(it); peersEnabled = it },
             grounding = visionConfig?.let { GroundingSetting(it.model, it.capabilities.groundingVerified) },
             onGrounding = { verified -> scope.launch { withContext(Dispatchers.IO) { store.setVisionGroundingVerified(verified) } } },
             onOpenRunStats = { page = SettingsPage.RunStats },
@@ -575,6 +577,8 @@ internal fun SettingsContent(
     onBack: () -> Unit,
     onProblem: (Problem) -> Unit,
     onOpenModels: () -> Unit,
+    /** 「好友」「我的智能体」一组:功能开关([com.wangzan101.mika.settings.FeatureFlags.peers])打开时才显示。 */
+    peers: Boolean = false,
     onOpenPeers: () -> Unit = {},
     onOpenAgents: () -> Unit = {},
     onOpenPhoneOps: () -> Unit = {},
@@ -647,13 +651,15 @@ internal fun SettingsContent(
             }
         }
 
-        GroupLabel(stringResource(R.string.peers_title))
-        GroupCard {
-            ListRow(MikaIcons.Person, stringResource(R.string.peers_title), first = true, onClick = onOpenPeers) {
-                RowChevron()
-            }
-            ListRow(MikaIcons.Spark, stringResource(R.string.agents_title), onClick = onOpenAgents) {
-                RowChevron()
+        if (peers) {
+            GroupLabel(stringResource(R.string.peers_title))
+            GroupCard {
+                ListRow(MikaIcons.Person, stringResource(R.string.peers_title), first = true, onClick = onOpenPeers) {
+                    RowChevron()
+                }
+                ListRow(MikaIcons.Spark, stringResource(R.string.agents_title), onClick = onOpenAgents) {
+                    RowChevron()
+                }
             }
         }
 

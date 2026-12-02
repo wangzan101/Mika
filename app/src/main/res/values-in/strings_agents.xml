@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">Privat, tidak tampil di kartu</string>
     <string name="agents_capabilities">Kemampuan</string>
     <string name="agents_model">Model</string>
-    <string name="agents_provider">Penyedia</string>
-    <string name="agents_model_name">Nama model</string>
-    <string name="agents_key_ref">Referensi kunci</string>
-    <string name="agents_model_note">Kosongkan untuk mengikuti model utama aplikasi</string>
     <string name="agents_chief">Kepala</string>
     <string name="agents_save">Simpan</string>
     <string name="agents_delete">Hapus</string>
     <string name="agents_saved">Tersimpan</string>
     <string name="agents_deleted">Terhapus</string>
     <string name="agents_save_failed">Gagal menyimpan: nama, kepribadian, dan prompt sistem wajib diisi</string>
+    <string name="agents_chief_persona">Kepala bawaan: Mika sendiri, bisa melakukan semua yang bisa dilakukan Mika</string>
+    <string name="agents_follow_app">Mengikuti aplikasi</string>
+    <string name="agents_model_sheet_title">Model untuk agen ini</string>
+    <string name="agents_model_sheet_note">Dipakai saat teman menjalankan agen ini dengan model Anda. Jika tidak dipilih, mengikuti model utama aplikasi.</string>
+    <string name="agents_model_missing">Model yang dipilih sebelumnya sudah tidak ada, jadi model utama aplikasi yang dipakai. Silakan pilih lagi.</string>
 </resources>

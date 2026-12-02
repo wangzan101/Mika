@@ -2,20 +2,26 @@ package com.wangzan101.mika.peer.store
 
 import com.wangzan101.mika.peer.agent.AgentId
 import com.wangzan101.mika.peer.agent.AgentProfile
+import com.wangzan101.mika.peer.agent.ChiefAgent
 import com.wangzan101.mika.peer.contact.Contact
 import com.wangzan101.mika.peer.grant.Grant
 import com.wangzan101.mika.peer.grant.GrantStatus
 import com.wangzan101.mika.peer.identity.IdentityId
 
 /**
- * P0 的存储接口：纯内存实现先跑通数据模型；
- * app 侧接入本机私有存储（身份 keyset 需加密落盘）在后续阶段完成。
+ * 好友功能的存储接口。app 侧是加密目录下的文件实现（FilePeerStore），
+ * [InMemoryPeerStore] 留给测试与纯逻辑使用。
  */
 
 interface AgentStore {
+    /** 主管「Mika」始终在、排第一（见 [ChiefAgent]）。 */
     fun listAgents(): List<AgentProfile>
     fun agentById(agentId: AgentId): AgentProfile?
+
+    /** 新建或更新；主管只保存可改的部分（人格简介）。 */
     fun saveAgent(profile: AgentProfile)
+
+    /** 删除自定义 agent；删主管抛 [IllegalArgumentException]。 */
     fun deleteAgent(agentId: AgentId)
 }
 
@@ -33,20 +39,25 @@ interface GrantStore {
     fun upsertGrant(grant: Grant)
 }
 
-class InMemoryPeerStore : AgentStore, ContactStore, GrantStore {
-    private val agents = mutableMapOf<AgentId, AgentProfile>()
-    private val contacts = mutableMapOf<IdentityId, Contact>()
-    private val grants = mutableMapOf<String, Grant>()
+class InMemoryPeerStore(
+    private val chiefPersona: String = ChiefAgent.NAME,
+    private val clock: () -> Long = { 0L },
+) : AgentStore, ContactStore, GrantStore {
+    private val agents = linkedMapOf<AgentId, AgentProfile>()
+    private val contacts = linkedMapOf<IdentityId, Contact>()
+    private val grants = linkedMapOf<String, Grant>()
 
-    override fun listAgents(): List<AgentProfile> = agents.values.toList()
+    override fun listAgents(): List<AgentProfile> =
+        ChiefAgent.ensure(agents.values.toList()) { ChiefAgent.create(chiefPersona, clock()) }
 
-    override fun agentById(agentId: AgentId): AgentProfile? = agents[agentId]
+    override fun agentById(agentId: AgentId): AgentProfile? = listAgents().firstOrNull { it.agentId == agentId }
 
     override fun saveAgent(profile: AgentProfile) {
-        agents[profile.agentId] = profile
+        agents[profile.agentId] = if (profile.isChief) ChiefAgent.pin(profile) else profile
     }
 
     override fun deleteAgent(agentId: AgentId) {
+        require(agentId != AgentId.CHIEF) { "内置主管 agent 不可删除" }
         agents.remove(agentId)
     }
 

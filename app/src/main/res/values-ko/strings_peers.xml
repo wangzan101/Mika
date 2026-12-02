@@ -9,4 +9,17 @@
     <string name="peers_agents">에이전트</string>
     <string name="peers_agent_count">에이전트 %1$d개</string>
     <string name="peers_no_agents">이 명함에는 아직 공개 에이전트가 없습니다</string>
+    <string name="peer_cap_app_operate">앱 조작</string>
+    <string name="peer_cap_web_browse">웹 탐색</string>
+    <string name="peer_cap_files_manage">파일과 표</string>
+    <string name="peer_cap_code_run">코드 실행</string>
+    <string name="peer_cap_calls">전화 걸고 받기</string>
+    <string name="peer_cap_automation">예약 작업</string>
+    <string name="peers_identity_unavailable">신원을 사용할 수 없음</string>
+    <string name="peers_identity_unavailable_body">이 휴대폰에서 친구용 신원 키를 읽을 수 없습니다(새 휴대폰으로 복원했거나 시스템 키 저장소가 지워진 경우 등). 친구 기능은 일시 중지되며, Mika가 임의로 새 신원으로 바꾸지 않습니다.</string>
+    <string name="peers_identity_reset">신원 재설정</string>
+    <string name="peers_identity_reset_confirm">새 신원이 만들어집니다. 기존 친구와는 모두 다시 페어링해야 합니다.</string>
+    <string name="peers_identity_reset_done">새 신원을 만들었습니다</string>
+    <string name="dev_peers">친구와 에이전트(개발 중)</string>
+    <string name="dev_peers_sub">설정 첫 화면에 ‘친구’와 ‘에이전트’를 표시합니다. 아직 개발 중이며 기본값은 꺼짐입니다.</string>
 </resources>

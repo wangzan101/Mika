@@ -355,6 +355,13 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(DEVICE_FILES, on).commit()
     }
 
+    /** 好友与智能体(近场社交,开发中):设置首页的「好友」「我的智能体」入口只在打开时显示。默认关。 */
+    fun peers(): Boolean = prefs.getBoolean(PEERS, false)
+
+    fun setPeers(on: Boolean) {
+        prefs.edit().putBoolean(PEERS, on).commit()
+    }
+
     /** 自动归档:多久没有新消息的对话自动归档;0 表示关闭(默认)。 */
     fun autoArchiveDays(): Int = prefs.getInt(AUTO_ARCHIVE_DAYS, 0).takeIf { it in AutoArchive.DAYS } ?: 0
 
@@ -585,6 +592,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val SELF_CONFIG = "self_config"
         private const val SELF_OPERATE = "self_operate"
         private const val DEVICE_FILES = "device_files"
+        private const val PEERS = "peers_enabled"
         private const val PIP_OPERATE = "pip_operate"
         private const val EXTERNAL_SCHEDULE = "external_schedule"
         private const val PROACTIVE = "proactive"

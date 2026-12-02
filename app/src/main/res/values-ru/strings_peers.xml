@@ -9,4 +9,17 @@
     <string name="peers_agents">Агенты</string>
     <string name="peers_agent_count">Агентов: %1$d</string>
     <string name="peers_no_agents">У этой карточки пока нет публичных агентов</string>
+    <string name="peer_cap_app_operate">Работа с приложениями</string>
+    <string name="peer_cap_web_browse">Просмотр веб-страниц</string>
+    <string name="peer_cap_files_manage">Файлы и таблицы</string>
+    <string name="peer_cap_code_run">Запуск кода</string>
+    <string name="peer_cap_calls">Телефонные звонки</string>
+    <string name="peer_cap_automation">Задачи по расписанию</string>
+    <string name="peers_identity_unavailable">Личность недоступна</string>
+    <string name="peers_identity_unavailable_body">Не удаётся прочитать ключ вашей личности для друзей на этом телефоне (например, после восстановления на новом телефоне или очистки системного хранилища ключей). Функции друзей приостановлены; Mika не перейдёт на новую личность сам.</string>
+    <string name="peers_identity_reset">Сбросить личность</string>
+    <string name="peers_identity_reset_confirm">Будет создана новая личность. Всем текущим друзьям придётся заново выполнить сопряжение с вами.</string>
+    <string name="peers_identity_reset_done">Новая личность создана</string>
+    <string name="dev_peers">Друзья и агенты (в разработке)</string>
+    <string name="dev_peers_sub">Показывать «Друзья» и «Агенты» на главной странице настроек. Ещё в разработке; по умолчанию выключено.</string>
 </resources>

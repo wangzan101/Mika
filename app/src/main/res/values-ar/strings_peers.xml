@@ -9,4 +9,17 @@
     <string name="peers_agents">الوكلاء</string>
     <string name="peers_agent_count">%1$d وكيل</string>
     <string name="peers_no_agents">لا توجد وكلاء عامة في هذه البطاقة بعد</string>
+    <string name="peer_cap_app_operate">تشغيل التطبيقات</string>
+    <string name="peer_cap_web_browse">تصفّح الويب</string>
+    <string name="peer_cap_files_manage">الملفات والجداول</string>
+    <string name="peer_cap_code_run">تشغيل الشيفرة</string>
+    <string name="peer_cap_calls">المكالمات الهاتفية</string>
+    <string name="peer_cap_automation">المهام المجدولة</string>
+    <string name="peers_identity_unavailable">الهوية غير متاحة</string>
+    <string name="peers_identity_unavailable_body">تعذّرت قراءة مفتاح هويتك للأصدقاء على هذا الهاتف (مثلًا بعد الاستعادة على هاتف جديد أو مسح مخزن مفاتيح النظام). ميزات الأصدقاء متوقفة، ولن ينتقل Mika إلى هوية جديدة من تلقاء نفسه.</string>
+    <string name="peers_identity_reset">إعادة تعيين الهوية</string>
+    <string name="peers_identity_reset_confirm">سيتم إنشاء هوية جديدة، وسيحتاج جميع أصدقائك الحاليين إلى الاقتران بك من جديد.</string>
+    <string name="peers_identity_reset_done">تم إنشاء هوية جديدة</string>
+    <string name="dev_peers">الأصدقاء والوكلاء (قيد التطوير)</string>
+    <string name="dev_peers_sub">إظهار «الأصدقاء» و«الوكلاء» في الصفحة الرئيسية للإعدادات. ما زالت قيد التطوير ومتوقفة افتراضيًا.</string>
 </resources>

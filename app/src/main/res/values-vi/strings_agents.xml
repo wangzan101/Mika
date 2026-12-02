@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">Riêng tư, không hiển thị trên danh thiếp</string>
     <string name="agents_capabilities">Khả năng</string>
     <string name="agents_model">Mô hình</string>
-    <string name="agents_provider">Nhà cung cấp</string>
-    <string name="agents_model_name">Tên mô hình</string>
-    <string name="agents_key_ref">Tham chiếu khóa</string>
-    <string name="agents_model_note">Để trống để dùng mô hình chính của ứng dụng</string>
     <string name="agents_chief">Trưởng nhóm</string>
     <string name="agents_save">Lưu</string>
     <string name="agents_delete">Xóa</string>
     <string name="agents_saved">Đã lưu</string>
     <string name="agents_deleted">Đã xóa</string>
     <string name="agents_save_failed">Lưu thất bại: tên, tính cách và prompt hệ thống không được để trống</string>
+    <string name="agents_chief_persona">Trưởng nhóm tích hợp: chính là Mika, làm được mọi việc Mika làm được</string>
+    <string name="agents_follow_app">Theo ứng dụng</string>
+    <string name="agents_model_sheet_title">Mô hình của tác nhân này</string>
+    <string name="agents_model_sheet_note">Dùng khi bạn bè chạy tác nhân này bằng mô hình của bạn. Nếu không chọn, sẽ theo mô hình chính của ứng dụng.</string>
+    <string name="agents_model_missing">Mô hình đã chọn trước đó không còn nữa nên đang dùng mô hình chính của ứng dụng. Hãy chọn lại.</string>
 </resources>

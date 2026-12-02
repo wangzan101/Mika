@@ -9,4 +9,17 @@
     <string name="peers_agents">智能體</string>
     <string name="peers_agent_count">%1$d 個智能體</string>
     <string name="peers_no_agents">這張名片還沒有公開的智能體</string>
+    <string name="peer_cap_app_operate">操作應用程式</string>
+    <string name="peer_cap_web_browse">瀏覽網頁</string>
+    <string name="peer_cap_files_manage">檔案與試算表</string>
+    <string name="peer_cap_code_run">執行程式碼</string>
+    <string name="peer_cap_calls">接打電話</string>
+    <string name="peer_cap_automation">定時任務</string>
+    <string name="peers_identity_unavailable">身分無法使用</string>
+    <string name="peers_identity_unavailable_body">這支手機讀不出好友身分的金鑰（例如還原到新手機，或系統金鑰庫被清除）。好友功能已暫停；Mika 不會自動換成新身分。</string>
+    <string name="peers_identity_reset">重設身分</string>
+    <string name="peers_identity_reset_confirm">重設後會產生新的身分，原有好友都需要重新配對。</string>
+    <string name="peers_identity_reset_done">已產生新身分</string>
+    <string name="dev_peers">好友與智能體（開發中）</string>
+    <string name="dev_peers_sub">在設定首頁顯示「好友」「智能體」入口。功能仍在開發，預設關閉。</string>
 </resources>

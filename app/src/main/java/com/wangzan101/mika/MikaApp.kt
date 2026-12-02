@@ -217,6 +217,9 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     /** 记忆、个人技能、开关与结果卡片提示。 */
     override val memory: MemoryRuntime by lazy { MemoryRuntime(this) }
 
+    /** 好友与智能体（近场社交）：本机身份与好友、agent、授权的存储。 */
+    val peers: com.wangzan101.mika.peers.PeerRuntime by lazy { com.wangzan101.mika.peers.PeerRuntime(this) }
+
     /** 本机的 token 用量账本:经模型配置建出的每个模型的每次调用都记在这里。 */
     val usage: UsageLedger by lazy { UsageLedger(java.io.File(filesDir, "usage-v1.json")) }
 
@@ -227,7 +230,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             proactiveCalls = usage::proactiveCallsToday,
             externalConfigReferences = {
                 conversations.referencedModelConfigIds() +
-                    com.wangzan101.mika.voice.model.VoiceModelEnvironment.referencedThinkConfigIds(this)
+                    com.wangzan101.mika.voice.model.VoiceModelEnvironment.referencedThinkConfigIds(this) +
+                    peers.store.referencedModelConfigIds()
             },
         ).also { store ->
             voiceSettings.reconcileTtsChoice(store)

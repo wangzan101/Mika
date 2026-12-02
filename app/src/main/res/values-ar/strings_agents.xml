@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">خاص، لا يظهر في البطاقة</string>
     <string name="agents_capabilities">الإمكانات</string>
     <string name="agents_model">النموذج</string>
-    <string name="agents_provider">المزوّد</string>
-    <string name="agents_model_name">اسم النموذج</string>
-    <string name="agents_key_ref">مرجع المفتاح</string>
-    <string name="agents_model_note">اتركه فارغًا لاتباع النموذج الرئيسي للتطبيق</string>
     <string name="agents_chief">الرئيسي</string>
     <string name="agents_save">حفظ</string>
     <string name="agents_delete">حذف</string>
     <string name="agents_saved">تم الحفظ</string>
     <string name="agents_deleted">تم الحذف</string>
     <string name="agents_save_failed">فشل الحفظ: الاسم والشخصية وموجّه النظام مطلوبة</string>
+    <string name="agents_chief_persona">الوكيل الرئيسي المدمج: Mika نفسه، يستطيع فعل كل ما يفعله Mika</string>
+    <string name="agents_follow_app">يتبع التطبيق</string>
+    <string name="agents_model_sheet_title">نموذج هذا الوكيل</string>
+    <string name="agents_model_sheet_note">يُستخدم عندما يشغّل صديق هذا الوكيل بنموذجك. إن لم تختر نموذجًا فسيتبع النموذج الرئيسي للتطبيق.</string>
+    <string name="agents_model_missing">النموذج الذي اخترته سابقًا لم يعد موجودًا، لذا يُستخدم النموذج الرئيسي للتطبيق. يُرجى الاختيار مجددًا.</string>
 </resources>

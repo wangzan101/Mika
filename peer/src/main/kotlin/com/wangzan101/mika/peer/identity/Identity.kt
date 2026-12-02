@@ -1,73 +1,47 @@
 package com.wangzan101.mika.peer.identity
-import kotlinx.serialization.Serializable
 
-import com.google.crypto.tink.InsecureSecretKeyAccess
-import com.google.crypto.tink.KeysetHandle
-import com.google.crypto.tink.PublicKeySign
-import com.google.crypto.tink.PublicKeyVerify
-import com.google.crypto.tink.TinkJsonProtoKeysetFormat
-import com.google.crypto.tink.config.TinkConfig
-import com.google.crypto.tink.signature.PredefinedSignatureParameters
-import java.security.MessageDigest
-import java.util.Base64
+import com.google.crypto.tink.subtle.Ed25519Sign
+import java.security.GeneralSecurityException
 
 /**
- * 本机身份：一对 Ed25519 密钥。身份 ID 由公钥指纹派生（短码），
- * 密钥只在本机生成与保存，不导出；备份/恢复走 [serialize] 的完整 keyset。
+ * 本机身份：一对 Ed25519 密钥，用原始格式（不经 Tink keyset，不带输出前缀）。
+ * - 身份 ID 由 32 字节原始公钥派生（[IdentityId.of]），与任何库的序列化格式无关；
+ * - 签名是 64 字节原始签名，好友只凭名片上的公钥（[PublicIdentity]）即可验证；
+ * - 私钥只经 [serializeSecret] 交给 app 侧加密落盘，不进网络消息、日志与诊断。
  */
-class Identity private constructor(
-    val id: IdentityId,
-    private val handle: KeysetHandle,
-) {
-    /** 用本机私钥签名（后续配对握手 token、消息信封用）。 */
-    fun sign(message: ByteArray): ByteArray =
-        handle.getPrimitive(PublicKeySign::class.java).sign(message)
+class Identity private constructor(private val seed: ByteArray) {
+    private val signer = Ed25519Sign(seed)
 
-    /** 校验一段签名是否出自本身份的公钥（好友侧验证用）。 */
-    fun verify(message: ByteArray, signature: ByteArray): Boolean = try {
-        handle.publicKeysetHandle.getPrimitive(PublicKeyVerify::class.java).verify(signature, message)
-        true
-    } catch (e: java.security.GeneralSecurityException) {
-        false
-    }
+    /** 公开部分：名片、引导包、握手都只带它。 */
+    val public: PublicIdentity = PublicIdentity(Ed25519Sign.KeyPair.newKeyPairFromSeed(seed).publicKey)
 
-    /** 完整密钥 JSON（含私钥），只允许落到本机私有存储；备份/恢复用。 */
-    fun serialize(): String =
-        TinkJsonProtoKeysetFormat.serializeKeyset(handle, InsecureSecretKeyAccess.get())
+    val id: IdentityId get() = public.id
 
-    companion object {
-        init {
-            TinkConfig.register()
-        }
+    /** 原始 32 字节公钥的副本。 */
+    val publicKey: ByteArray get() = public.publicKey
 
-        /** 生成新身份。 */
-        fun generate(): Identity {
-            val handle = KeysetHandle.generateNew(PredefinedSignatureParameters.ED25519)
-            return Identity(IdentityId.fromPublicKeyset(handle.publicKeysetHandle), handle)
-        }
+    /** 64 字节原始签名；用 [PublicIdentity.verify] 验证。 */
+    fun sign(message: ByteArray): ByteArray = signer.sign(message)
 
-        /** 从备份恢复身份；内容损坏时抛异常，由调用方处理。 */
-        fun deserialize(json: String): Identity {
-            val handle = TinkJsonProtoKeysetFormat.parseKeyset(json, InsecureSecretKeyAccess.get())
-            return Identity(IdentityId.fromPublicKeyset(handle.publicKeysetHandle), handle)
-        }
-    }
-}
+    /** 私钥的落盘格式：1 字节版本号 + 32 字节种子。只交给 app 侧加密保存。 */
+    fun serializeSecret(): ByteArray = byteArrayOf(SECRET_V1) + seed
 
-/** 身份短码：公钥指纹，形如 mika:AbCdEf1234（base64url 无填充）。 */
-@Serializable
-data class IdentityId(val value: String) {
-    init {
-        require(value.startsWith("mika:")) { "身份 ID 必须以 mika: 开头" }
-    }
+    /** 不打印任何密钥材料。 */
+    override fun toString(): String = "Identity(${id.value})"
 
     companion object {
-        private val base64url = Base64.getUrlEncoder().withoutPadding()
+        private const val SECRET_V1: Byte = 1
+        private const val SEED_BYTES = 32
 
-        fun fromPublicKeyset(publicHandle: KeysetHandle): IdentityId {
-            val json = TinkJsonProtoKeysetFormat.serializeKeysetWithoutSecret(publicHandle)
-            val digest = MessageDigest.getInstance("SHA-256").digest(json.toByteArray())
-            return IdentityId("mika:" + base64url.encodeToString(digest.copyOf(16)))
+        /** 生成新身份（系统安全随机数）。 */
+        fun generate(): Identity = Identity(Ed25519Sign.KeyPair.newKeyPair().privateKey)
+
+        /** 从 [serializeSecret] 的输出恢复；版本或长度不对时抛 [GeneralSecurityException]，由调用方进入「身份不可用」。 */
+        fun fromSecret(secret: ByteArray): Identity {
+            if (secret.size != 1 + SEED_BYTES || secret[0] != SECRET_V1) {
+                throw GeneralSecurityException("unsupported identity secret")
+            }
+            return Identity(secret.copyOfRange(1, secret.size))
         }
     }
 }

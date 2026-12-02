@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">私有，不随名片公开</string>
     <string name="agents_capabilities">能力清单</string>
     <string name="agents_model">模型配置</string>
-    <string name="agents_provider">服务商</string>
-    <string name="agents_model_name">模型名</string>
-    <string name="agents_key_ref">Key 引用</string>
-    <string name="agents_model_note">留空则跟随 App 主模型</string>
     <string name="agents_chief">主管</string>
     <string name="agents_save">保存</string>
     <string name="agents_delete">删除</string>
     <string name="agents_saved">已保存</string>
     <string name="agents_deleted">已删除</string>
     <string name="agents_save_failed">保存失败：名字、人格简介与 system prompt 不能为空</string>
+    <string name="agents_chief_persona">内置主管：Mika 本体助手，能做 Mika 能做的一切</string>
+    <string name="agents_follow_app">跟随 App</string>
+    <string name="agents_model_sheet_title">这个智能体用的模型</string>
+    <string name="agents_model_sheet_note">好友用你的模型运行这个智能体时，按这里选的模型调用；不另选就跟随 App 的主模型。</string>
+    <string name="agents_model_missing">原来选的模型已不存在，暂时改用 App 主模型，请重新选择。</string>
 </resources>

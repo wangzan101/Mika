@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">Приватно, не показывается в карточке</string>
     <string name="agents_capabilities">Возможности</string>
     <string name="agents_model">Модель</string>
-    <string name="agents_provider">Провайдер</string>
-    <string name="agents_model_name">Название модели</string>
-    <string name="agents_key_ref">Ссылка на ключ</string>
-    <string name="agents_model_note">Оставьте пустым, чтобы использовать основную модель приложения</string>
     <string name="agents_chief">Главный</string>
     <string name="agents_save">Сохранить</string>
     <string name="agents_delete">Удалить</string>
     <string name="agents_saved">Сохранено</string>
     <string name="agents_deleted">Удалено</string>
     <string name="agents_save_failed">Не удалось сохранить: имя, личность и промпт обязательны</string>
+    <string name="agents_chief_persona">Встроенный главный агент: сам Mika, умеет всё, что умеет Mika</string>
+    <string name="agents_follow_app">Как в приложении</string>
+    <string name="agents_model_sheet_title">Модель этого агента</string>
+    <string name="agents_model_sheet_note">Используется, когда друг запускает этого агента на вашей модели. Если ничего не выбрать, используется основная модель приложения.</string>
+    <string name="agents_model_missing">Выбранной ранее модели больше нет, поэтому используется основная модель приложения. Выберите заново.</string>
 </resources>

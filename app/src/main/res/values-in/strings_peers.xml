@@ -9,4 +9,17 @@
     <string name="peers_agents">Agen</string>
     <string name="peers_agent_count">%1$d agen</string>
     <string name="peers_no_agents">Kartu ini belum punya agen publik</string>
+    <string name="peer_cap_app_operate">Mengoperasikan aplikasi</string>
+    <string name="peer_cap_web_browse">Menjelajah web</string>
+    <string name="peer_cap_files_manage">File dan spreadsheet</string>
+    <string name="peer_cap_code_run">Menjalankan kode</string>
+    <string name="peer_cap_calls">Panggilan telepon</string>
+    <string name="peer_cap_automation">Tugas terjadwal</string>
+    <string name="peers_identity_unavailable">Identitas tidak tersedia</string>
+    <string name="peers_identity_unavailable_body">Kunci identitas teman Anda tidak bisa dibaca di ponsel ini (misalnya setelah dipulihkan ke ponsel baru atau penyimpanan kunci sistem dihapus). Fitur teman dijeda, dan Mika tidak akan beralih ke identitas baru dengan sendirinya.</string>
+    <string name="peers_identity_reset">Atur ulang identitas</string>
+    <string name="peers_identity_reset_confirm">Identitas baru akan dibuat. Semua teman Anda saat ini perlu memasangkan ulang dengan Anda.</string>
+    <string name="peers_identity_reset_done">Identitas baru dibuat</string>
+    <string name="dev_peers">Teman dan agen (dalam pengembangan)</string>
+    <string name="dev_peers_sub">Tampilkan Teman dan Agen di halaman utama Pengaturan. Masih dalam pengembangan; nonaktif secara default.</string>
 </resources>

@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">خصوصی، در کارت نمایش داده نمی‌شود</string>
     <string name="agents_capabilities">قابلیت‌ها</string>
     <string name="agents_model">مدل</string>
-    <string name="agents_provider">ارائه‌دهنده</string>
-    <string name="agents_model_name">نام مدل</string>
-    <string name="agents_key_ref">مرجع کلید</string>
-    <string name="agents_model_note">خالی بگذارید تا از مدل اصلی برنامه پیروی کند</string>
     <string name="agents_chief">سرپرست</string>
     <string name="agents_save">ذخیره</string>
     <string name="agents_delete">حذف</string>
     <string name="agents_saved">ذخیره شد</string>
     <string name="agents_deleted">حذف شد</string>
     <string name="agents_save_failed">ذخیره ناموفق: نام، شخصیت و پرامپت سیستم نمی‌توانند خالی باشند</string>
+    <string name="agents_chief_persona">سرپرست داخلی: خودِ Mika؛ هر کاری که Mika می‌تواند انجام می‌دهد</string>
+    <string name="agents_follow_app">پیروی از برنامه</string>
+    <string name="agents_model_sheet_title">مدل این عامل</string>
+    <string name="agents_model_sheet_note">وقتی دوستی این عامل را با مدل شما اجرا می‌کند استفاده می‌شود. اگر انتخاب نکنید، از مدل اصلی برنامه پیروی می‌کند.</string>
+    <string name="agents_model_missing">مدلی که قبلاً انتخاب کرده بودید دیگر وجود ندارد و مدل اصلی برنامه استفاده می‌شود. لطفاً دوباره انتخاب کنید.</string>
 </resources>

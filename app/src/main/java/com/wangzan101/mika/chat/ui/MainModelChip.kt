@@ -62,14 +62,20 @@ fun MainModelChip(ui: MainModelUi, onClick: () -> Unit, onReset: () -> Unit, mod
     }
 }
 
-/** 本对话的主模型选择；失效选择留在对话文件里，但这里只列当前能解析的项。 */
+/**
+ * 本对话的主模型选择；失效选择留在对话文件里，但这里只列当前能解析的项。
+ * 智能体编辑页也用它选 agent 的模型：[title]、[note]、[unavailable] 换成那边的说法，[onMore] 为 null 时不出「更多模型」。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainModelSheet(
     ui: MainModelUi,
     onPick: (ModelChoice?) -> Unit,
-    onMore: () -> Unit,
+    onMore: (() -> Unit)?,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.chat_model_sheet_title),
+    note: String = stringResource(R.string.chat_model_sheet_note),
+    unavailable: String = stringResource(R.string.chat_model_unavailable),
 ) {
     val c = MikaTheme.colors
     ModalBottomSheet(
@@ -79,10 +85,10 @@ fun MainModelSheet(
         shape = MikaShapes.SheetTop,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("main-model-sheet")) {
-            Text(stringResource(R.string.chat_model_sheet_title), Modifier.padding(horizontal = 16.dp), style = MikaType.BodyStrong, color = c.ink)
-            Text(stringResource(R.string.chat_model_sheet_note), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Caption, color = c.ink3)
+            Text(title, Modifier.padding(horizontal = 16.dp), style = MikaType.BodyStrong, color = c.ink)
+            Text(note, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Caption, color = c.ink3)
             if (ui.fallback) {
-                Text(stringResource(R.string.chat_model_unavailable), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Caption, color = c.warn)
+                Text(unavailable, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Caption, color = c.warn)
             }
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
                 item(key = "follow") {
@@ -106,8 +112,10 @@ fun MainModelSheet(
                         onClick = { onPick(option.choice); onDismiss() },
                     )
                 }
-                item(key = "more") {
-                    RadioRow(title = stringResource(R.string.chat_model_more), selected = false, onClick = { onMore(); onDismiss() })
+                if (onMore != null) {
+                    item(key = "more") {
+                        RadioRow(title = stringResource(R.string.chat_model_more), selected = false, onClick = { onMore(); onDismiss() })
+                    }
                 }
             }
         }

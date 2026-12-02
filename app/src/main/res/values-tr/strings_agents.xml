@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">Gizli, kartta gösterilmez</string>
     <string name="agents_capabilities">Yetenekler</string>
     <string name="agents_model">Model</string>
-    <string name="agents_provider">Sağlayıcı</string>
-    <string name="agents_model_name">Model adı</string>
-    <string name="agents_key_ref">Anahtar referansı</string>
-    <string name="agents_model_note">Boş bırakırsanız uygulamanın ana modeli kullanılır</string>
     <string name="agents_chief">Şef</string>
     <string name="agents_save">Kaydet</string>
     <string name="agents_delete">Sil</string>
     <string name="agents_saved">Kaydedildi</string>
     <string name="agents_deleted">Silindi</string>
     <string name="agents_save_failed">Kaydetme başarısız: ad, kişilik ve sistem istemi boş olamaz</string>
+    <string name="agents_chief_persona">Yerleşik şef: Mika asistanının kendisi; Mika ne yapabiliyorsa yapar</string>
+    <string name="agents_follow_app">Uygulamayı izler</string>
+    <string name="agents_model_sheet_title">Bu aracının modeli</string>
+    <string name="agents_model_sheet_note">Bir arkadaşınız bu aracıyı sizin modelinizle çalıştırdığında kullanılır. Seçmezseniz uygulamanın ana modeli kullanılır.</string>
+    <string name="agents_model_missing">Daha önce seçilen model artık yok; uygulamanın ana modeli kullanılıyor. Lütfen yeniden seçin.</string>
 </resources>

@@ -9,4 +9,17 @@
     <string name="peers_agents">Aracılar</string>
     <string name="peers_agent_count">%1$d aracı</string>
     <string name="peers_no_agents">Bu kartta henüz herkese açık aracı yok</string>
+    <string name="peer_cap_app_operate">Uygulamaları kullanma</string>
+    <string name="peer_cap_web_browse">Web tarama</string>
+    <string name="peer_cap_files_manage">Dosyalar ve tablolar</string>
+    <string name="peer_cap_code_run">Kod çalıştırma</string>
+    <string name="peer_cap_calls">Telefon aramaları</string>
+    <string name="peer_cap_automation">Zamanlanmış görevler</string>
+    <string name="peers_identity_unavailable">Kimlik kullanılamıyor</string>
+    <string name="peers_identity_unavailable_body">Bu telefonda arkadaş kimliğinizin anahtarı okunamıyor (örneğin yeni bir telefona geri yüklemeden ya da sistem anahtar deposu silindikten sonra). Arkadaş özellikleri duraklatıldı; Mika kendiliğinden yeni bir kimliğe geçmez.</string>
+    <string name="peers_identity_reset">Kimliği sıfırla</string>
+    <string name="peers_identity_reset_confirm">Yeni bir kimlik oluşturulacak. Mevcut tüm arkadaşlarınızın sizinle yeniden eşleşmesi gerekecek.</string>
+    <string name="peers_identity_reset_done">Yeni kimlik oluşturuldu</string>
+    <string name="dev_peers">Arkadaşlar ve aracılar (geliştiriliyor)</string>
+    <string name="dev_peers_sub">Ayarlar ana sayfasında Arkadaşlar ve Aracılar girişlerini gösterir. Hâlâ geliştiriliyor; varsayılan olarak kapalı.</string>
 </resources>

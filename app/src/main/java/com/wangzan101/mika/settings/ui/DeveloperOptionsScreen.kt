@@ -80,6 +80,9 @@ fun DeveloperOptionsScreen(
     onOpenRunStats: (() -> Unit)? = null,
     deviceFiles: Boolean = false,
     onDeviceFiles: (Boolean) -> Unit = {},
+    /** 「好友与智能体(开发中)」:打开后设置首页显示「好友」「我的智能体」。 */
+    peers: Boolean = false,
+    onPeers: (Boolean) -> Unit = {},
     onDeviceDirectories: (() -> Unit)? = null,
     /** 「小应用库自检」：返回失败项，空即全过；为 null 时不显示这一行。 */
     onMiniAppSelfTest: (suspend () -> List<String>)? = null,
@@ -97,6 +100,9 @@ fun DeveloperOptionsScreen(
         SwitchGroup(DeveloperSwitches.experimental(speed), onSpeed) {
             ListRow(null, tr(R.string.dev_device_files), note = tr(R.string.dev_device_files_sub), onClick = { onDeviceFiles(!deviceFiles) }) {
                 MikaSwitch(deviceFiles, onDeviceFiles, Modifier.testTag("dev-device-files"))
+            }
+            ListRow(null, tr(R.string.dev_peers), note = tr(R.string.dev_peers_sub), onClick = { onPeers(!peers) }) {
+                MikaSwitch(peers, onPeers, Modifier.testTag("dev-peers"))
             }
             if (onDeviceDirectories != null) {
                 ListRow(null, tr(R.string.device_dirs_entry), onClick = onDeviceDirectories) { RowChevron() }

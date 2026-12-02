@@ -9,4 +9,17 @@
     <string name="peers_agents">عامل‌ها</string>
     <string name="peers_agent_count">%1$d عامل</string>
     <string name="peers_no_agents">این کارت هنوز عامل عمومی ندارد</string>
+    <string name="peer_cap_app_operate">کار با برنامه‌ها</string>
+    <string name="peer_cap_web_browse">مرور وب</string>
+    <string name="peer_cap_files_manage">فایل‌ها و جدول‌ها</string>
+    <string name="peer_cap_code_run">اجرای کد</string>
+    <string name="peer_cap_calls">تماس تلفنی</string>
+    <string name="peer_cap_automation">کارهای زمان‌بندی‌شده</string>
+    <string name="peers_identity_unavailable">هویت در دسترس نیست</string>
+    <string name="peers_identity_unavailable_body">کلید هویت دوستان شما روی این گوشی خوانده نمی‌شود (مثلاً پس از بازیابی روی گوشی جدید یا پاک شدن مخزن کلید سیستم). امکانات دوستان متوقف شده و Mika خودبه‌خود به هویت جدید تغییر نمی‌کند.</string>
+    <string name="peers_identity_reset">بازنشانی هویت</string>
+    <string name="peers_identity_reset_confirm">هویت جدیدی ساخته می‌شود و همه دوستان فعلی باید دوباره با شما جفت شوند.</string>
+    <string name="peers_identity_reset_done">هویت جدید ساخته شد</string>
+    <string name="dev_peers">دوستان و عامل‌ها (در حال توسعه)</string>
+    <string name="dev_peers_sub">«دوستان» و «عامل‌ها» را در صفحه اصلی تنظیمات نشان می‌دهد. هنوز در حال توسعه است و به‌طور پیش‌فرض خاموش است.</string>
 </resources>

@@ -9,4 +9,17 @@
     <string name="peers_agents">Agents</string>
     <string name="peers_agent_count">%1$d agents</string>
     <string name="peers_no_agents">No public agents on this card yet</string>
+    <string name="peer_cap_app_operate">Operate apps</string>
+    <string name="peer_cap_web_browse">Browse the web</string>
+    <string name="peer_cap_files_manage">Files and spreadsheets</string>
+    <string name="peer_cap_code_run">Run code</string>
+    <string name="peer_cap_calls">Phone calls</string>
+    <string name="peer_cap_automation">Scheduled tasks</string>
+    <string name="peers_identity_unavailable">Identity unavailable</string>
+    <string name="peers_identity_unavailable_body">The key of your friends identity can\'t be read on this phone (for example after restoring to a new phone, or after the system keystore was cleared). Friends features are paused, and Mika won\'t switch to a new identity on its own.</string>
+    <string name="peers_identity_reset">Reset identity</string>
+    <string name="peers_identity_reset_confirm">A new identity will be created. All your current friends will need to pair with you again.</string>
+    <string name="peers_identity_reset_done">New identity created</string>
+    <string name="dev_peers">Friends and agents (in development)</string>
+    <string name="dev_peers_sub">Show Friends and Agents on the Settings home page. Still in development; off by default.</string>
 </resources>

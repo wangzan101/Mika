@@ -11,14 +11,15 @@
     <string name="agents_prompt_hint">Privado, no aparece en la tarjeta</string>
     <string name="agents_capabilities">Capacidades</string>
     <string name="agents_model">Modelo</string>
-    <string name="agents_provider">Proveedor</string>
-    <string name="agents_model_name">Nombre del modelo</string>
-    <string name="agents_key_ref">Referencia de clave</string>
-    <string name="agents_model_note">Deja en blanco para seguir el modelo principal de la app</string>
     <string name="agents_chief">Jefe</string>
     <string name="agents_save">Guardar</string>
     <string name="agents_delete">Eliminar</string>
     <string name="agents_saved">Guardado</string>
     <string name="agents_deleted">Eliminado</string>
     <string name="agents_save_failed">Error al guardar: nombre, personalidad y prompt no pueden estar vacíos</string>
+    <string name="agents_chief_persona">Jefe integrado: el propio Mika; puede hacer todo lo que hace Mika</string>
+    <string name="agents_follow_app">Igual que la app</string>
+    <string name="agents_model_sheet_title">Modelo de este agente</string>
+    <string name="agents_model_sheet_note">Se usa cuando un amigo ejecuta este agente con tu modelo. Si no eliges uno, sigue el modelo principal de la app.</string>
+    <string name="agents_model_missing">El modelo elegido ya no existe, así que se usa el modelo principal de la app. Vuelve a elegir uno.</string>
 </resources>

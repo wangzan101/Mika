@@ -142,7 +142,7 @@ sealed interface AgentModel {
 - 能力只存标签：`AgentProfile.capabilities: List<String>`，标签常量在 `:peer/agent/CapabilityTags`；`Capability(tag, description)` 已删，`AgentRef` 同改。显示文字由 app 侧 `AgentCapabilities.label(tag)` 按本机语言给出（`strings_peers.xml` 的 `peer_cap_*`，13 种语言），目录外的标签原样显示、保存时原样保留。
 - `AgentProfile.init` 里的 `require` 保留，但所有构造点（编辑页、迁移、名片解码）都先校验再构造（提交 ceb9b236 的做法推广到解码路径：名片里的 agent 字段为空时丢弃该条，不抛）。
 
-## 3. 加密：握手、密钥派生、记录层（tasks 1.1、1.2）
+## 3. 加密：握手、密钥派生、记录层（tasks 1.1、1.2，已实现）
 
 全部在 `:peer/crypto`，只用 Tink 现成原语：`subtle.X25519`、`subtle.Ed25519Verify`、`subtle.Hkdf`，AES-GCM 用 JCA `AES/GCM/NoPadding`（显式 nonce）。不自造原语。
 
@@ -154,7 +154,7 @@ sealed interface AgentModel {
 M1  I→R  Hello1 { v=1, purpose: pair|link, e_I: X25519 公钥 32B, n_I: 16B, ctx?: 32B（NFC 配对上下文） }
 M2  R→I  Hello2 { e_R: 32B, n_R: 16B }
          shared = X25519(e_sk, e_peer)；全 0 即中止
-         th2    = SHA256("mika-peer/1" ‖ M1 帧字节 ‖ M2 帧字节)
+         th2    = SHA256("mika-peer/1" ‖ len‖M1 ‖ len‖M2)（每段前加 4 字节大端长度，拼接无歧义）
          k_i‖k_r = HKDF-SHA256(ikm=shared, salt=th2, info="mika-peer/1 hs", 64)
 M3  I→R  AuthI { box = AES-GCM(k_i, nonce=0¹², aad=th2, ik_I(32) ‖ Sign_I("mika-peer/1 I" ‖ th2)(64)) }
          th3 = SHA256(th2 ‖ M3 帧字节)
@@ -165,7 +165,8 @@ M4  R→I  AuthR { box = AES-GCM(k_r, nonce=0¹², aad=th3, ik_R(32) ‖ Sign_R(
          I：解开、验签；LINK 要求 ik_R == 想连的那位好友；NFC 配对要求 == 碰到的公钥；局域网配对首次信任
 ```
 
-- 握手帧是明文的长度前缀 JSON（§4 的同一种帧），转录摘要按**实际收发的帧字节**算，不重新序列化。
+- 握手帧是明文的长度前缀 JSON（§4 的同一种帧，`{"t":"hs1",…}`），转录摘要按**实际收发的帧字节**算，不重新序列化；th3 / th4 同样是 `SHA256(上一个摘要 ‖ len‖帧)`。
+- 二进制字段一律 base64url 无填充，且只收**规范编码**：Java 的解码器不检查末位多余的比特，改了它们的帧会解出同样的字节、却让两端摘要不同（M4 上就会出现「发起方成功、两端会话密钥却不同」），所以解码后再编码比对，不同即格式错误。
 - 每个握手密钥只用一次，固定零 nonce 是安全的。整段握手 10 秒超时，任何失败都只断开、不回说明。
 - 主动攻击者在同网重放好友的在线标签，最多让发起方的身份暴露给它（M3），无法冒充好友（过不了 M4）。
 
@@ -207,9 +208,10 @@ class Initiator(
     /** 给出对方证明持有的身份公钥，决定接不接受。 */
     private val acceptResponder: (PublicIdentity) -> Boolean,
 ) {
-    fun hello1(): HandshakeFrame.Hello1
-    fun onHello2(m: HandshakeFrame.Hello2): HandshakeFrame.AuthI
-    fun onAuthR(m: HandshakeFrame.AuthR): HandshakeResult          // 失败抛 HandshakeException
+    // 进出都是帧字节（HandshakeCodec 编解码），转录摘要直接用这些字节
+    fun hello1(): ByteArray
+    fun onHello2(m2: ByteArray): ByteArray
+    fun onAuthR(m4: ByteArray): HandshakeResult          // 失败抛 HandshakeException(code)，并清零临时密钥
 }
 
 class Responder(
@@ -217,8 +219,8 @@ class Responder(
     /** 先于亮明身份调用：LINK 查好友名单；PAIR 查配对状态与 ctx。 */
     private val acceptInitiator: (Purpose, ByteArray?, PublicIdentity) -> Boolean,
 ) {
-    fun onHello1(m: HandshakeFrame.Hello1): HandshakeFrame.Hello2
-    fun onAuthI(m: HandshakeFrame.AuthI): Pair<HandshakeFrame.AuthR, HandshakeResult>
+    fun onHello1(m1: ByteArray): ByteArray
+    fun onAuthI(m3: ByteArray): Pair<ByteArray, HandshakeResult>   // 不接受 → 抛 REJECTED，不产生 M4
 }
 
 class HandshakeResult(
@@ -228,7 +230,8 @@ class HandshakeResult(
 )
 ```
 
-- 状态机只处理帧对象，不碰 socket；`app/peers/net` 负责收发帧、超时与断开。这样握手可在 JVM 单测里两端直接对跑。
+- 状态机只处理帧字节，不碰 socket；`app/peers/net`（`HandshakeIo`）负责收发帧、整段截止时间与断开。这样握手可在 JVM 单测里两端直接对跑。`Signer` 在 `:peer/identity`，`Identity` 实现它。
+- 临时私钥取自注入的 `SecureRandom` 并按 RFC 7748 夹紧，测试向量因此可复现；对方公钥是小阶点或算出全 0 → `BAD_KEY`。
 
 ### 3.4 记录层
 
@@ -272,12 +275,12 @@ class SecureChannel(sendKey: ByteArray, recvKey: ByteArray, private val sendDir:
 
 ### 3.5 测试（`peer/src/test/.../crypto/`）
 
-- `HandshakeVectorTest`：固定 X25519 私钥、固定 Ed25519 种子（测试用 `Ed25519Sign.KeyPair.newKeyPairFromSeed`）、固定随机数 → 四条帧字节、`th4`、两把会话密钥、安全码与 `src/test/resources/handshake-v1.json` 完全一致。改动协议必须同时改版本号与向量。
-- `HandshakeTest`：PAIR / LINK 正常完成且两端密钥交叉相等、安全码相同；陌生人 LINK 在 M3 后被拒且收不到 M4；NFC 配对公钥不符被拒；篡改任一帧任一字节失败；M1 重放（新的 R 临时密钥）在 M3 签名处失败；中间人两段转发时两端安全码不同。
+- `HandshakeVectorTest`：固定 Ed25519 种子、确定性的「随机数」→ 四条帧、两把会话密钥、安全码、连接编号与 `peer/src/test/resources/handshake-v1.json` 完全一致。改动协议必须同时改版本号并用 `MIKA_WRITE_VECTORS=1 ./gradlew :peer:test --tests '*HandshakeVectorTest'` 重新生成。
+- `HandshakeTest`：PAIR / LINK 正常完成且两端密钥交叉相等、安全码相同；陌生人 LINK 在 M3 后被拒且收不到 M4；发起方只接受想连的那位；篡改任一帧（逐字节抽样）都失败；重放旧 M1 + M3 在 M3 处失败；中间人两段转发时两端安全码不同；版本、帧格式、调用顺序、低阶点。
 - `SecureChannelTest`：往返；乱序、重放、丢帧后的下一帧都解不开；方向反射解不开；超长帧拒绝；空明文可用。
-- `KeyScheduleTest`：HKDF 标签互不相同；安全码恒为 6 位且分布大致均匀（10⁵ 次抽样卡方检验，只在 `-Pslow` 下跑也可）。
+- 密钥派生：握手 / 会话密钥互不相同；安全码恒为 6 位且末位分布通过卡方检验（2 万次抽样，放在 `SecureChannelTest`）。
 
-## 4. 线协议（tasks 1.3）
+## 4. 线协议（tasks 1.3，P1 部分已实现）
 
 ### 4.1 外层信封与编解码
 
@@ -329,9 +332,10 @@ object WireJson {
 | `group.msg` / `group.sync` / `group.config` | 见 §13 | | |
 | `ack` / `nack` | 双向 | re, code? | |
 
-- 测试 `WireTest`：每种类型编解码往返；未知字段忽略；未知类型 → `nack`；`body` 缺必填字段 → 解码失败、回 `nack{code="bad_request"}`、不断链。
+- 已实现：`Envelope` / `WireJson`（`encode` / `decode` / `body` / `envelope` / `bare` / `ack` / `nack`）、P1 的正文（`Card`、`CardAgent`、`GrantView`、`PairConfirm`、`Bye`、`Nack`）、`MessageTypes.needsAck`、`RecentIds`、`FrameCodec`。会话、中转、群的正文在各自阶段加。
+- 测试 `WireTest`：编解码往返；未知字段忽略；`body` 缺必填字段 → `WireException(bad_request)`；外层坏 → `bad_envelope`；ack / nack 引用原编号；去重的容量与过期；帧的超长、负长度与截断。未知类型回 nack、不断链由链路测试覆盖（§5.2）。
 
-## 5. 网络与链路（tasks 1.4、1.5）
+## 5. 网络与链路（tasks 1.4 已实现，1.5 待做）
 
 ### 5.1 监听与拨号
 
@@ -358,8 +362,9 @@ class PeerServer(private val scope: CoroutineScope, private val accept: suspend 
 }
 ```
 
-- `PeerConnector.connect(target: InetSocketAddress, network: Network?)`：有 `network`（热点）时用 `network.socketFactory.createSocket()`，否则 `Socket()`；`tcpNoDelay = true`，连接超时 5 秒，握手期 `soTimeout` 10 秒，握手后改 0 并靠心跳判活。
-- 每个来源地址握手连续失败 5 次冷却 1 分钟（对齐 `RemoteAccess` 的失败冷却思路），防止同网有人刷连接。
+- 实际实现：`PeerSocket`（一条连接 + 一对缓冲流，握手与链路共用，握手读多了的字节不会丢）；`PeerSocket.connect(host, port, factory)`（热点时传那个 `Network` 的 `SocketFactory`；`tcpNoDelay`，连接超时 5 秒）；`HandshakeIo.initiate / respond`（整段 10 秒截止，按剩余时间设读超时，成功后改回 0、靠心跳判活）。
+- `PeerServer` 的名额（8）限的是**进行中的握手**（防陌生人刷连接耗资源）；握手成功后的链路不占名额（每位好友一条，由 `LinkRegistry` 管）。`onAccepted` 返回 false / 抛出即关连接并记一次失败。
+- 每个来源地址握手连续失败 5 次冷却 1 分钟（`FailureCooldown`），防止同网有人刷连接。
 
 ### 5.2 链路
 
@@ -403,7 +408,8 @@ class PeerLink(
 }
 ```
 
-- `LinkRegistry`：`Map<IdentityId, PeerLink>` + `online: StateFlow<Set<IdentityId>>`。同一好友出现第二条链路时保留「发起方身份 ID 较小」的那条，另一条以 `duplicate` 关闭——两端算出的结论一致，不会都关。
+- 实际实现的读写结构：读循环只做读帧、解密、唤醒等回应的请求、答 ping、去重，业务消息放进有上限（64）的收件箱；另一个协程按到达顺序交给处理器——处理器慢了也不耽误读，对端断开、心跳、回应都能及时收到；收件箱满时读循环暂停，靠 TCP 反压。处理器正常返回 → 需要 ack 的类型自动回 ack；抛 `WireException(code)` → 回 nack（未知类型用 `unsupported`）；抛别的 → `nack{internal}`；都不断链。心跳：每 30 秒 ping、等 10 秒，连续 2 次无应答断开。关闭原因：`Local / Remote / Timeout / ProtocolError / Duplicate / Bye / Io`。
+- `LinkRegistry`：`Map<IdentityId, PeerLink>` + `online: StateFlow<Set<IdentityId>>`。同一好友出现第二条链路时：两条的发起方不同 → 保留「发起方身份 ID 较小」的那条，另一条以 `Duplicate` 关闭——两端算出的结论一致，不会都关；发起方相同（对方重连）→ 新的替换旧的。
 - 分发：`PeerRuntime.onMessage` 按 `t` 的前缀交给 `card`/`pair` → `PairingCoordinator`、`session.*`/`chat.*` → `PeerSessionHub`、`relay.*` → 中转两端、`group.*` → `GroupRuntime`、`blob.chunk` → `BlobReceiver`。处理器抛异常只回 `nack{code="internal"}`，不断链。
 - 测试（`app/src/test/.../peers/net/`）：用 `PipedInputStream`/本机回环 socket 把两端接起来，跑握手 + 链路：收发、ack 等待超时、重复 id 只处理一次、心跳超时关闭、重复链路裁决、关闭时所有 waiters 被唤醒。
 
@@ -507,9 +513,10 @@ class NfcPairingReader(private val activity: Activity, private val session: NfcP
 - 配对上下文：`ctx = SHA256("mika-peer/1 pair" ‖ min(A, B) ‖ max(A, B))`，A、B 各是「公钥 ‖ 随机数」48 字节，按字节序比较。两端各自算，结果相同。
 - `TransportChoice.choose(me, peer)`：
   1. 两边有同网段（按前缀长度）的局域网端点 → `Lan`，身份公钥摘要较小的一方当服务端；
-  2. 否则对方带热点 → `JoinHotspot(对方热点, 对方热点端点)`，本方当客户端；
-  3. 否则本方带热点 → `HostHotspot`，等对方连入；
+  2. 两边都带热点 → 公钥较小的一方 `HostHotspot`、另一方 `JoinHotspot`（否则两边会互相去连对方的热点）；
+  3. 只有对方带热点 → `JoinHotspot(对方热点, 对方热点端点)`，本方当客户端；只有本方带 → `HostHotspot`；
   4. 都没有 → `NeedHotspot`（界面提示一方开热点后再碰）。
+  （已实现：`BootstrapPayload`、`ApduProtocol.Card / Reader`、`PairingContext`、`TransportChoice`，单测覆盖往返、边界、两端对接与全组合。）
   两端用同样的输入得到互补的结论（单测枚举所有组合核对）。
 
 ### 6.3 局域网引导（`PeerNsd`）
@@ -570,11 +577,12 @@ Idle → Bootstrapped(peerPayload?)          // NFC 拿到引导包，或「附�
 ```
 
 - 双方各自点「一致」后发 `pair.confirm{ok=true}`；收齐两边的 ok 才发 `card`。任一方 `ok=false` → 两边都作废。
-- 存好友：`Contact(identityId, publicKey, displayName = PeerText.clean(card.name), agents, presenceKey, verifiedAt, pairedVia = NFC|LAN)`；`Contact` 相应加字段（`publicKeysetJson` 换成 `publicKey: ByteArray` 的 base64，`verifiedCode` 不存安全码本身，只存 `verifiedAt`）。
+- 已实现 `PairingSession`（`app/peers/pairing`）：只管状态与收发，**不关链路**——进入终态后由调用方等 `CLOSE_GRACE_MS`（2 秒）再关：立刻关的话，本机接收缓冲里没读的回应会让关闭变成 RST，对端可能丢掉还在路上的名片，出现一边存了好友、一边失败。比对完之前到的名片不认；同名提示用握手前看到的对方昵称（「附近」列表的 `nm` 或 NFC 引导包里的昵称）在安全码页就给出。`Cards.toContact` 只从握手取身份与公钥，名片文字一律 `PeerText.clean`（复用 `ConfirmationCopy.plain` 的规则），名字为空的 agent、重复 ID、超长标签丢弃，在线标签密钥不是 32 字节当没有。
+- 存好友：`Contact(identityId, publicKey, displayName = PeerText.clean(card.name), agents, presenceKey, verifiedAtMillis, pairedVia = nfc|lan)`（已改：`publicKeysetJson` → `publicKey` 的 base64url，不存安全码本身）。本机名片上的昵称存在 `files/peer/profile-v1.json`（`FilePeerStore.profile`），在线标签密钥由 `PresenceKeys` 加密存 `presence-v1.bin`。
 - 同名提示：`store.contacts.any { it.displayName == card.name && it.identityId != peer.id }` → 安全码页上方红色提示，「一致」按钮需二次确认。
 - 删好友：撤销全部授权 → 结束会话 → 退出与他的群 → 换本机在线标签密钥 → 发 `bye{reason="unfriend"}` → 删联系人。
 
-## 7. 在线状态（tasks 1.10）
+## 7. 在线状态（tasks 1.10；`PresenceTag` 已实现）
 
 ```kotlin
 // peer/presence/PresenceTag.kt

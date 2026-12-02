@@ -21,18 +21,18 @@ class PeerRunPolicyTest {
 
     @Test
     fun `每个等级拒的动词与归类表一致`() {
-        for (level in GrantLevel.entries) for (code in listOf(false, true)) {
+        for (level in GrantLevel.entries) for (code in listOf(false, true)) for (network in listOf(false, true)) {
             val tags = if (code) allTags else allTags - CapabilityTags.CODE_RUN
-            val p = PeerRunPolicy.of(access(level, tags), isolatedWeb = true)
+            val p = PeerRunPolicy.of(access(level, tags, network = network), isolatedWeb = true)
             for (v in Verb.entries) {
                 val expected = when (PeerVerbs.classify(v)) {
                     VerbClass.Neutral -> false
                     VerbClass.OwnerOnly -> true
                     VerbClass.Input, VerbClass.FileWrite -> level == GrantLevel.READ
-                    VerbClass.Code -> level == GrantLevel.READ || !code
+                    VerbClass.Code -> level == GrantLevel.READ || !code || !network
                     VerbClass.Share -> level != GrantLevel.FULL
                 }
-                assertEquals("$level code=$code $v", expected, v in p.deniedVerbs)
+                assertEquals("$level code=$code network=$network $v", expected, v in p.deniedVerbs)
             }
         }
     }

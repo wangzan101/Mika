@@ -238,6 +238,8 @@ class MainActivity : ComponentActivity() {
                         requestedCallStandby = requestedCallStandby,
                         onCallStandbyOpened = { requestedCallStandby = false },
                     )
+                    // 好友请求用我的 agent:在任何页面上弹出确认页(批准只在这里做)
+                    com.wangzan101.mika.peers.ui.PeerRequestsOverlay()
                 }
             }
         }

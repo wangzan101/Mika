@@ -1209,6 +1209,14 @@ class PeerRunStream(private val send: (Envelope) -> Unit, private val sid: Strin
 - 主人侧传回：任务里明确导出的图片与文件（`Delivery.Image` 与导出文件）→ `blob.chunk` → `chat.out{kind=image|file, blobId, name, size, sha256}`；发起方存到 `files/peer/chats/<sid>/files/`，可预览、保存、分享。
 - 测试：分块收齐与校验、校验失败丢弃、超限拒收、附件路径随任务文字出现、传回文件可打开。
 
+### 10.8 已实现的第一段（与上文的差别）
+
+- **入站不走 `ChannelGateway`**：好友的消息由 `PeerNode` 收到后交给 `PeerSessionHub.onMessage`，先进 agent 队列，轮到时 `TaskService.startPeer`。会话核对放在运行开局（`TaskRun.execute` 里 `runContext`，拿不到就以「好友会话已结束」失败），不另设 `PeerSessionGate`。出站（结果、提问、进度、通知）照设计经 `PeerChannel` → `PeerSessionHub.deliver` → `chat.out`；付款确认与接管类提问不外发。
+- **派发并在会话中心里**：`PeerSessionHub` 持有 `AgentTaskQueue`，执行它的 `Effect`（开始、排位、移除、忙闲），`TaskRunEndOps.onRunEnded` 对好友运行调 `runEnded` 放出下一件；队列写 `files/peer/queue-v1.json`，重启时在做的算中断。
+- **确认页**：`PeerRequestsOverlay` 挂在 `MainActivity` 的根上，有待批准的请求就在任何页面上整页弹出 `SessionApprovalScreen`（点「稍后」之后这次不再自动弹，好友页「会话」一节里还能打开）；通知只负责把人带回 App。
+- **名片带授权副本**：`Card.yourGrants` 按好友分别填（`PeerNode.myCard(friend)`），收到后存进 `Contact.grantsToMe`，发起方据此显示「我的权限」；改授权后 `PeerRuntime.grantsChanged()` 结束受影响的会话并推新名片。
+- **暂缺**：好友运行的独立网页配置（在那之前 `isolatedWeb() = false`，不给网页能力）、沙箱按次断网（见 §9.7；在那之前没有联网授权就不给跑代码）、权限申请（2.9）、文件往来（2.11）、删除 agent 的对账（2.16）、离线待发（发起时对方须在线）。
+
 ## 11. 任务队列（tasks 2.8、3.5）
 
 ### 11.1 `:peer/session/AgentTaskQueue`（纯状态机）

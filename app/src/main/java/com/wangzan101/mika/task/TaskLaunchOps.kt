@@ -134,7 +134,8 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     val store = ConversationStore.shared(this)
     val conversationId = requestedConversation ?: store.newConversation()
     // 定时和电脑交来的任务不丢:这个对话还有任务时排在它后面
-    val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel
+    val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel ||
+        provenance.origin == RunOrigin.Peer
     when (val r = center.tryStart(conversationId, newGoal, queueInConversation = queueHere,
         channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp)) {
         StartResult.DuplicateChannelMessage -> acknowledgeChannel(channelPeer, channelMessageId)
@@ -343,7 +344,10 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
                 }
             }) {
                 // 交出之后:回答按用户的要求判结局(记进运行记录和这一轮对话),只从办成的学
-                val judged = if (run.workflowAttemptId != null) workflowJudged else runCatching { run.settleOutcome(end, store) }.onFailure { Log.w(TAG, "outcome judging failed", it) }.getOrNull()
+                // 好友运行不判结局:要再调一次主人的模型,而且好友运行本来就不学
+                val judged = if (run.workflowAttemptId != null) workflowJudged
+                    else if (run.provenance.origin == RunOrigin.Peer) null
+                    else runCatching { run.settleOutcome(end, store) }.onFailure { Log.w(TAG, "outcome judging failed", it) }.getOrNull()
                 // 回答如实说没办成、只办了一部分的,和放弃一样记成没办成;没判成的照交出算
                 val notDone = judged?.outcome == RunOutcome.Partial || judged?.outcome == RunOutcome.NotPossible
                 if (delivered && notDone && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->

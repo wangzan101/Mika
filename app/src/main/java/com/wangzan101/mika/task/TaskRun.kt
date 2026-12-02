@@ -256,6 +256,9 @@ class TaskRun(
     internal val session = ModelSession.of(conversationId)
     /** execute 开局构造一次；主/轻量/视觉、备援与失败提示都只读这份。 */
     @Volatile internal var modelSnapshot: TaskModelSnapshot? = null
+
+    /** 好友运行:开跑时按会话现算的上下文(人格、权限、App 范围);其它来源为 null。 */
+    @Volatile internal var peer: com.wangzan101.mika.peers.session.PeerRunContext? = null
         private set
     /** App 给的手机服务(共用的 shell 连接、「去设置」提示)、记忆、经验路线、异常退出后的恢复。 */
     internal val phoneServices = PhoneServices.of(service)
@@ -740,6 +743,11 @@ class TaskRun(
             // 前一个任务替这个拿着的那份,自己的拿上了就放开
             wakeHandoff?.release()
             wakeHandoff = null
+            // 好友运行:不信任落盘的来源,开跑时向会话中心要当下的会话与授权;会话结束、授权撤销、agent 删了就直接失败
+            if (provenance.origin == RunOrigin.Peer) {
+                peer = (service.application as MikaApp).peers.sessions.runContext(conversationId)
+                    ?: return TaskState.Failed(tr(R.string.peer_run_session_ended), FailKind.Environment)
+            }
             // 每次启动（UI、定时、渠道都一样）重读所属对话（前台派出的子对话跟着前台对话）；此后整次运行只用这一份不可变路由。
             val (choice, effort) = withContext(Dispatchers.IO) {
                 runCatching {

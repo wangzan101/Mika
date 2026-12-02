@@ -248,6 +248,14 @@ class TaskService : Service() {
                     provenance = RunProvenance(RunOrigin.Channel, Attendance.Reachable),
                     channelPeer = peer, channelMessageId = intent.getStringExtra(EXTRA_CHANNEL_MESSAGE_ID))
             }
+            // 好友会话里的一件任务：风险上限与能力不在这里给，开跑时按会话现算（会话不在了就直接失败）
+            ACTION_START_PEER -> {
+                val peer = ChannelPeer(com.wangzan101.mika.peers.session.PeerChannel.ID,
+                    intent.getStringExtra(EXTRA_PEER_ID).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION).orEmpty())
+                begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), peer.threadId,
+                    provenance = RunProvenance(RunOrigin.Peer, Attendance.Reachable),
+                    channelPeer = peer, channelMessageId = intent.getStringExtra(EXTRA_CHANNEL_MESSAGE_ID))
+            }
             ACTION_CANCEL_MCP -> intent.getStringExtra(EXTRA_MCP_ID)?.let { id -> center.runs().firstOrNull { it.mcpExternalId == id } }
                 ?.let { r -> if (center.cancelIfQueued(r)) cancelQueued(r) else r.cancel() }
             ACTION_CANCEL -> if (run != null && center.cancelIfQueued(run)) cancelQueued(run) else run?.cancel()
@@ -376,6 +384,7 @@ class TaskService : Service() {
         internal const val EXTRA_WORKFLOW_ATTEMPT = "workflow_attempt"
         const val ACTION_START_MCP = "com.wangzan101.mika.task.START_MCP"
         const val ACTION_START_CHANNEL = "com.wangzan101.mika.task.START_CHANNEL"
+        const val ACTION_START_PEER = "com.wangzan101.mika.task.START_PEER"
         const val ACTION_CANCEL_MCP = "com.wangzan101.mika.task.CANCEL_MCP"
         const val ACTION_CANCEL = "com.wangzan101.mika.task.CANCEL"
         internal const val ACTION_PAUSE_ALL = "com.wangzan101.mika.task.PAUSE_ALL"
@@ -566,6 +575,14 @@ class TaskService : Service() {
                 .putExtra(EXTRA_GOAL, PageValues.plain(goal)).putExtra(EXTRA_CONVERSATION, peer.threadId)
                 .putExtra(EXTRA_CHANNEL_ID, peer.channelId).putExtra(EXTRA_PEER_ID, peer.peerId)
                 .putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
+        }
+
+        /** 好友会话里轮到的一件任务:记在会话对话([ChannelPeer.threadId])里,来源记成好友。 */
+        fun startPeer(context: Context, peer: ChannelPeer, messageId: String, goal: String) {
+            if (FeatureFlags.get(context).quitRequested()) return
+            context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_PEER)
+                .putExtra(EXTRA_GOAL, PageValues.plain(goal)).putExtra(EXTRA_CONVERSATION, peer.threadId)
+                .putExtra(EXTRA_PEER_ID, peer.peerId).putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
         }
 
         /** 电脑交来的任务([RemoteTaskHub]):记在 [conversation] 这个对话里,来源记成 MCP。 */

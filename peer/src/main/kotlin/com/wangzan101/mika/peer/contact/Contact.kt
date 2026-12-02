@@ -2,6 +2,7 @@ package com.wangzan101.mika.peer.contact
 
 import com.wangzan101.mika.peer.agent.AgentId
 import com.wangzan101.mika.peer.identity.IdentityId
+import com.wangzan101.mika.peer.wire.GrantView
 import kotlinx.serialization.Serializable
 
 /**
@@ -23,6 +24,8 @@ data class Contact(
     val presenceKey: String? = null,
     val agents: List<AgentRef> = emptyList(),
     val addedAtMillis: Long,
+    /** 对方给我的授权（随对方名片更新，只供显示；真正的权限以对方手机上的为准）。 */
+    val grantsToMe: List<GrantView> = emptyList(),
 )
 
 /** 好友 agent 的名片快照：只含公开信息。能力只有标签，按本机语言显示。 */

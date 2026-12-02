@@ -94,7 +94,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     val agent = AgentLoop(
         model, tools,
         basePrompt,
-        promptTransform = { promptHook.transform(it) },
+        // 插件的提示词钩子是主人装的,好友运行不经过它
+        promptTransform = { if (peer != null) it else promptHook.transform(it) },
         // 助手断开、被挪走只在这一步用的是手机时才查
         gate = { w ->
             // 记下任务要动屏幕了:之后 Mika 屏上冒出来的 App 才算任务打开的(见 AndroidScreen.openedByUser)
@@ -110,7 +111,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
             val registry = WebSites.registry(service)
             ChannelFacts(
                 installed = apps.map { it.first }.toSet(),
-                loggedInSites = withContext(Dispatchers.IO) { registry.list().filter { it.loggedInByUser }.map { it.host }.toSet() },
+                // 主人在 Mika 里登录过哪些网站不告诉好友运行(也用不上:好友运行不带主人的登录)
+                loggedInSites = if (peer != null) emptySet() else withContext(Dispatchers.IO) { registry.list().filter { it.loggedInByUser }.map { it.host }.toSet() },
                 webAvailable = web != null,
                 challengedSites = withContext(Dispatchers.IO) { registry.challengedSites() },
             )
@@ -124,7 +126,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         approvals = runApproval,
         autonomous = runApproval.startedAutonomous,
         observed = observed,
-        deskNote = brief,
+        deskNote = brief.takeIf { peer == null },
         miniapps = miniAppIndex,
         confirmTimeoutMs = TaskService.CONFIRM_TIMEOUT_MS,
         selfPackage = service.packageName,
@@ -151,6 +153,14 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     )
     loop = agent
     liveFeed = agent.events.subscribe(liveEvents)
+    // 好友运行:每一步与流式文字转给发起方(不含截图与原始结果);任务结束时旁路作用域取消,订阅随之关掉
+    peer?.let { p ->
+        val hub = (service.application as MikaApp).peers.sessions
+        val stream = com.wangzan101.mika.peers.session.PeerRunStream(p.sessionId, key) { e -> hub.sendProgress(conversationId, e) }
+        val subscription = agent.events.subscribe(stream)
+        stream.watch(state, a.side)
+        a.side.coroutineContext[kotlinx.coroutines.Job]?.invokeOnCompletion { subscription.close() }
+    }
     mcpExternalId?.let { mcpEvents = (service.application as MikaApp).remoteTasks.attach(it, agent.events) }
     kit = LearnKit(switches, memory, utterances, tools, agent, catalog, knowledge, model, light, runStore, agent.flags.replay, priorTurns)
     return agent

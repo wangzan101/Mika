@@ -41,8 +41,9 @@ data class PeerRunPolicy(
                     VerbClass.Neutral -> false
                     VerbClass.OwnerOnly -> true
                     VerbClass.Input, VerbClass.FileWrite -> a.level == GrantLevel.READ
-                    // 可读一律不给跑代码（求值时已去掉 code.run，这里再拦一道，不依赖上游）
-                    VerbClass.Code -> a.level == GrantLevel.READ || CapabilityTags.CODE_RUN !in a.tags
+                    // 可读一律不给跑代码（求值时已去掉 code.run，这里再拦一道，不依赖上游）；
+                    // 沙箱还不能按次断网（联网跟着主人的沙箱设置），所以没有联网授权也不给跑代码
+                    VerbClass.Code -> a.level == GrantLevel.READ || CapabilityTags.CODE_RUN !in a.tags || !a.network
                     VerbClass.Share -> a.level != GrantLevel.FULL
                 }
             }
@@ -63,7 +64,7 @@ enum class VerbClass {
     Input,
     /** 写文件：可读不给。 */
     FileWrite,
-    /** 跑代码：可读不给，授权里没有 code.run 也不给。 */
+    /** 跑代码：可读不给，授权里没有 code.run 不给，没有联网授权也不给（沙箱还不能按次断网）。 */
     Code,
     /** 分享出去：只有完全允许给。 */
     Share,

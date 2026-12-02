@@ -87,8 +87,16 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
             withContext(Dispatchers.IO) { CalendarBulkWriter.insert(service, events) }
         },
     ) { connectPhone(a, appAccess, metrics, pace, shellUp, states) }
+    // 好友运行:主人自己的设置之上再加授权里的 App 允许名单,每次现读(会话结束、撤销授权后一个 App 也不让碰)
+    val runAccess: com.wangzan101.mika.core.device.access.AppAccessPolicy = if (peer == null) appAccess else {
+        val sessions = (service.application as MikaApp).peers.sessions
+        com.wangzan101.mika.peers.run.PeerAppAccess(appAccess,
+            // 会话不在了:一个 App 也不让碰;在的话 null 表示完全允许、不限 App
+            allowed = { val ctx = sessions.runContext(conversationId); if (ctx == null) emptySet() else ctx.policy.allowedApps },
+            ime = { defaultImePackage() })
+    }
     val accessedPhone = com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort(
-        phoneScreen, appAccess,
+        phoneScreen, runAccess,
         packages = { phone?.screen?.accessPackages().orEmpty() },
         protectedUi = { appAccess.sensitiveUi }, ownPackage = service.packageName,
         windowToken = { ScreenAccessibility.windowGeneration() },
@@ -329,3 +337,9 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     gate = taskGate
     return taskGate
 }
+
+/** 当前默认输入法的包名(打字时输入法窗口在屏上,好友运行的允许名单要放行它);读不到为空。 */
+private fun TaskRun.defaultImePackage(): Set<String> = runCatching {
+    android.provider.Settings.Secure.getString(service.contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD)
+        ?.substringBefore('/')?.takeIf { it.isNotBlank() }?.let { setOf(it) }
+}.getOrNull().orEmpty()

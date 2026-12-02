@@ -67,6 +67,11 @@ internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: S
 
 /** 任务收尾之后:都结束了就退出前台;还有别的任务就把前台交给它们,并放出排队的任务。 */
 internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
+    // 好友会话里的一件做完了(成功、失败、取消都算):放出这个 agent 排着的下一件
+    if (run.provenance.origin == com.wangzan101.mika.core.run.RunOrigin.Peer) {
+        runCatching { (application as com.wangzan101.mika.MikaApp).peers.sessions.runEnded(run.conversationId) }
+            .onFailure { Log.w(TAG, "peer queue could not release the next task", it) }
+    }
     val wasShown = taskState.shownRun === run
     val started = center.onEnded(run)
     // 收尾时替接班的拿着的屏幕锁交给第一个放出来的;没有放出来的(排着的被取消、同一对话还有任务在跑)就放开

@@ -11,9 +11,33 @@ import com.wangzan101.mika.task.ConfirmationCopy
 object PeerText {
     const val MAX_NAME = 40
     const val MAX_PERSONA = 200
+    /** 会话里一条消息、一个结果（代码点）。 */
+    const val MAX_MESSAGE = 8000
 
-    fun clean(text: String, max: Int): String {
-        val plain = ConfirmationCopy.plainText(text)
+    fun clean(text: String, max: Int): String = truncate(ConfirmationCopy.plainText(text), max)
+
+    /**
+     * 多行文字（会话里的消息、结果）：同样去掉不可见字符、文字方向控制符与控制字符，但保留换行与缩进；
+     * 连续空行最多留一行。按纯文本显示，Markdown 由显示层决定渲不渲染。
+     */
+    fun cleanBlock(text: String, max: Int = MAX_MESSAGE): String {
+        val kept = buildString {
+            var i = 0
+            while (i < text.length) {
+                val cp = text.codePointAt(i)
+                i += Character.charCount(cp)
+                when {
+                    cp == '\n'.code || cp == '\t'.code -> appendCodePoint(cp)
+                    Character.getType(cp) == Character.FORMAT.toInt() -> Unit   // 零宽字符、方向控制符
+                    Character.isISOControl(cp) -> Unit
+                    else -> appendCodePoint(cp)
+                }
+            }
+        }
+        return truncate(kept.replace(Regex("\n{3,}"), "\n\n").trim(), max)
+    }
+
+    private fun truncate(plain: String, max: Int): String {
         if (plain.codePointCount(0, plain.length) <= max) return plain
         return plain.substring(0, plain.offsetByCodePoints(0, max)).trimEnd()
     }

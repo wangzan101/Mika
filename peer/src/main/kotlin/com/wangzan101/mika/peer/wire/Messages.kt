@@ -166,6 +166,10 @@ data class ChatOut(
         const val KIND_PROGRESS = "progress"
         const val KIND_NOTICE = "notice"
         const val KIND_QUEUED = "queued"
+        /** 这件被移出队列（[text] 是原因编码，收方按自己的语言显示）。 */
+        const val KIND_REMOVED = "removed"
+        /** 收到了，开始做（[text] 为空）。 */
+        const val KIND_STARTED = "started"
     }
 }
 

@@ -3,6 +3,7 @@ package com.wangzan101.mika.peers.ui
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -12,12 +13,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.peer.agent.AgentProfile
+import com.wangzan101.mika.peer.contact.AgentRef
 import com.wangzan101.mika.peer.contact.Contact
+import com.wangzan101.mika.peer.grant.GrantContext
 import com.wangzan101.mika.peers.AgentCapabilities
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaDialog
+import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.components.SubPage
 import com.wangzan101.mika.ui.components.ValueTone
@@ -32,10 +37,19 @@ import kotlinx.coroutines.withContext
  * system prompt 与模型选择不公开）。「删除好友」先确认：撤销给他的授权、断开、换本机在线标签密钥。
  */
 @Composable
-fun ContactCardScreen(contact: Contact, online: Boolean, onBack: () -> Unit) {
+fun ContactCardScreen(
+    contact: Contact,
+    online: Boolean,
+    onBack: () -> Unit,
+    onOpenChat: (AgentRef) -> Unit = {},
+    onEditGrant: (AgentProfile) -> Unit = {},
+) {
     val runtime = (LocalContext.current.applicationContext as MikaApp).peers
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
+    val myAgents by runtime.store.agents.collectAsState()
+    val grants by runtime.store.grants.collectAsState()
+    val busy by runtime.sessions.agentStatus.collectAsState()
 
     SubPage(contact.displayName, onBack) {
         GroupLabel(stringResource(R.string.peers_identity_id))
@@ -50,10 +64,34 @@ fun ContactCardScreen(contact: Contact, online: Boolean, onBack: () -> Unit) {
             if (contact.agents.isEmpty()) {
                 ListRow(MikaIcons.Spark, stringResource(R.string.peers_no_agents), first = true)
             } else {
+                // 点一下和对方的这个 agent 会话（对方批准后开始）；右边是我在对方那里的权限与它忙不忙
                 contact.agents.forEachIndexed { index, agent ->
-                    ListRow(MikaIcons.Spark, agent.displayName, agent.persona, first = index == 0) {
-                        RowValue(AgentCapabilities.summary(agent.capabilities), ValueTone.Plain)
+                    val mine = contact.grantsToMe.firstOrNull { it.agentId == agent.agentId.value }
+                    val status = busy[contact.identityId to agent.agentId.value]
+                    ListRow(
+                        MikaIcons.Spark, agent.displayName,
+                        listOf(agent.persona, AgentCapabilities.summary(agent.capabilities)).filter { it.isNotBlank() }.joinToString("\n"),
+                        first = index == 0,
+                        onClick = { onOpenChat(agent) },
+                    ) {
+                        RowValue(
+                            if (status?.busy == true) stringResource(R.string.peers_agent_busy, status.waiting) else levelName(mine?.level),
+                            if (mine != null) ValueTone.Ok else ValueTone.Plain,
+                        )
+                        RowChevron()
                     }
+                }
+            }
+        }
+
+        // 我给 TA 的授权：按我的每个 agent 显示等级，点开修改或撤销
+        GroupLabel(stringResource(R.string.peers_grants_given))
+        GroupCard {
+            myAgents.forEachIndexed { index, agent ->
+                val g = grants.firstOrNull { it.active && it.friendId == contact.identityId && it.agentId == agent.agentId && it.context == GrantContext.DIRECT }
+                ListRow(MikaIcons.Shield, agent.displayName, first = index == 0, onClick = { onEditGrant(agent) }) {
+                    RowValue(g?.let { levelName(it.level.name) } ?: stringResource(R.string.peers_grant_none), if (g != null) ValueTone.Ok else ValueTone.Plain)
+                    RowChevron()
                 }
             }
         }

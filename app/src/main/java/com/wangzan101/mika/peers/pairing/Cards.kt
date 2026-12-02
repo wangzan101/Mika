@@ -9,6 +9,7 @@ import com.wangzan101.mika.peer.presence.PresenceTag
 import com.wangzan101.mika.peer.wire.Card
 import com.wangzan101.mika.peer.wire.CardAgent
 import com.wangzan101.mika.peer.wire.Features
+import com.wangzan101.mika.peer.wire.GrantView
 import com.wangzan101.mika.peers.PeerText
 import java.util.Base64
 
@@ -18,15 +19,19 @@ object Cards {
     const val MAX_CAPS = 16
     const val MAX_TAG = 32
     const val MAX_ID = 64
+    const val MAX_APPS = 200
+    const val MAX_PACKAGE = 120
+    private val LEVELS = setOf("READ", "SCOPED_WRITE", "FULL")
 
     private val b64 = Base64.getUrlEncoder().withoutPadding()
 
     /** 本机的名片：昵称、各 agent 的名字 / 人格简介 / 能力标签、在线标签密钥、功能声明。没有提示词、模型与 Key。 */
-    fun mine(nickname: String, agents: List<AgentProfile>, presenceKey: ByteArray): Card = Card(
+    fun mine(nickname: String, agents: List<AgentProfile>, presenceKey: ByteArray, yourGrants: List<GrantView> = emptyList()): Card = Card(
         name = nickname,
         agents = agents.map { CardAgent(it.agentId.value, it.displayName, it.persona, it.capabilities) },
         presenceKey = b64.encodeToString(presenceKey),
         features = Features.CURRENT,
+        yourGrants = yourGrants,
     )
 
     /**
@@ -43,7 +48,19 @@ object Cards {
         presenceKey = presenceKey(card.presenceKey) ?: existing?.presenceKey,
         agents = agents(card),
         addedAtMillis = existing?.addedAtMillis ?: nowMillis,
+        grantsToMe = grants(card),
     )
+
+    /** 名片里「你在我这里的授权」：只留指向名片上 agent、等级认得出的；App 名单清洗、限长。 */
+    fun grants(card: Card): List<GrantView> {
+        val ids = card.agents.map { it.id.trim() }.toSet()
+        return card.yourGrants.asSequence()
+            .filter { it.agentId in ids && it.level in LEVELS }
+            .distinctBy { it.agentId }
+            .take(MAX_AGENTS)
+            .map { g -> g.copy(apps = g.apps?.map { PeerText.clean(it, MAX_PACKAGE) }?.filter { it.isNotBlank() }?.take(MAX_APPS)) }
+            .toList()
+    }
 
     fun agents(card: Card): List<AgentRef> = card.agents.asSequence()
         .mapNotNull { a ->

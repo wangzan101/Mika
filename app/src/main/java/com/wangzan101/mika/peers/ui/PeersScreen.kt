@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.peer.agent.AgentId
 import com.wangzan101.mika.peer.identity.IdentityId
 import com.wangzan101.mika.peers.store.IdentityVault
 import com.wangzan101.mika.peers.store.PeerProfile
@@ -53,6 +54,9 @@ fun PeersScreen(onBack: () -> Unit) {
     val node by runtime.node.collectAsState()
     val online = (node?.online ?: remember { MutableStateFlow(emptySet<IdentityId>()) }).collectAsState().value
     var selected by remember { mutableStateOf<IdentityId?>(null) }
+    var chatWith by remember { mutableStateOf<Pair<IdentityId, AgentId>?>(null) }
+    var editingGrant by remember { mutableStateOf<Pair<IdentityId, AgentId>?>(null) }
+    val sessions by runtime.sessions.sessions.collectAsState()
     var adding by remember { mutableStateOf(false) }
     var identity by remember { mutableStateOf<IdentityVault.State?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -64,10 +68,30 @@ fun PeersScreen(onBack: () -> Unit) {
         AddFriendScreen(onBack = { adding = false })
         return
     }
+    chatWith?.let { (id, agentId) ->
+        val contact = contacts.firstOrNull { it.identityId == id }
+        val agent = contact?.agents?.firstOrNull { it.agentId == agentId }
+        if (contact != null && agent != null) {
+            PeerChatScreen(contact, agent, online = id in online, onBack = { chatWith = null })
+            return
+        }
+    }
+    editingGrant?.let { (id, agentId) ->
+        val contact = contacts.firstOrNull { it.identityId == id }
+        val agent = runtime.store.agentById(agentId)
+        if (contact != null && agent != null) {
+            GrantEditScreen(contact, agent, onBack = { editingGrant = null })
+            return
+        }
+    }
     selected?.let { id ->
         val contact = contacts.firstOrNull { it.identityId == id }
         if (contact != null) {
-            ContactCardScreen(contact, online = id in online, onBack = { selected = null })
+            ContactCardScreen(
+                contact, online = id in online, onBack = { selected = null },
+                onOpenChat = { agent -> chatWith = id to agent.agentId },
+                onEditGrant = { agent -> editingGrant = id to agent.agentId },
+            )
             return
         }
     }
@@ -121,6 +145,8 @@ fun PeersScreen(onBack: () -> Unit) {
                 onClick = if (identity is IdentityVault.State.Ready) ({ adding = true }) else null,
             ) { RowChevron() }
         }
+
+        PeerSessionsSection(sessions, contacts, onOpenChat = { id, agentId -> chatWith = id to agentId })
 
         GroupLabel(stringResource(R.string.peers_title))
         GroupCard {

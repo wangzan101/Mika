@@ -61,8 +61,12 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     val basePrompt = pr.basePrompt
     val personaLabel = pr.personaLabel
     val runSpec = pr.runSpec
+    // 好友运行去掉主人私有的端口(见 PeerToolPorts);其它来源一律照旧
+    val peerNetwork = peer?.policy?.network == true
+    fun allow(port: com.wangzan101.mika.peers.run.PeerToolPorts.Port) =
+        com.wangzan101.mika.peers.run.PeerToolPorts.allows(provenance.origin, port, peerNetwork)
     // 外部 MCP server 只在主任务接;子任务/条件检查/评测不接,避免绕过父任务审批、影响评测可复现
-    if (!conditionCheck) {
+    if (!conditionCheck && allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Mcp)) {
         // 连上的当场归 resources:收尾(含取消、失败、连到一半被停)关作用域时一起关,stdio server 的进程和沙箱租约跟着放掉
         mcpConnections = (service.application as MikaApp).mcpServers.connectionsFor(
             resources,
@@ -93,7 +97,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     // 子任务也拿这一份:它的 RunSpec 只读,只剩 miniapp_open、miniapp_query,范围跟着父任务。取不到就当没有,不挡任务
     val miniApps = runCatching {
         val apps = com.wangzan101.mika.miniapp.MiniApps
-        if (apps.toolsWanted(conditionCheck)) apps.get(service).taskPort(this::addMiniApp) else null
+        if (apps.toolsWanted(conditionCheck) && allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.MiniApps)) apps.get(service).taskPort(this::addMiniApp) else null
     }.onFailure { android.util.Log.w(TaskRun.TAG, "mini apps unavailable for this task", it) }.getOrNull()
     // 子代理(spawn_agent):手机上的对话和电脑交来的任务(MCP)都给;子任务和主任务同一套确认,MCP 里付款照样先问
     val childRunner = if ((provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Mcp) && web != null) ChildAgentRunner(
@@ -149,8 +153,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             com.wangzan101.mika.cap.phone.sms.AndroidSmsLogin(service, phoneServices.smsLogin, appAccess,
                 accessedPhone, privatePhone) { phone?.screen }.also { smsLogin = it }
         } else null,
-        phoneData = (service.application as MikaApp).phoneData.takeIf { !conditionCheck },
-        mediaImporter = mediaImports?.takeIf { !conditionCheck }?.let { imports ->
+        phoneData = (service.application as MikaApp).phoneData.takeIf { !conditionCheck && allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.PhoneData) },
+        mediaImporter = mediaImports?.takeIf { !conditionCheck && allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.MediaImporter) }?.let { imports ->
             val phoneData = (service.application as MikaApp).phoneData
             com.wangzan101.mika.core.cap.phonedata.MediaImporter { id, workspace ->
                 val (uri, name) = phoneData.mediaSource(id)
@@ -160,16 +164,18 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             }
         },
         phoneCalls = (service.application as MikaApp).callPort.takeIf {
-            !conditionCheck && (service.application as MikaApp).calls.settings.state.value.enabled
+            !conditionCheck && (service.application as MikaApp).calls.settings.state.value.enabled &&
+                allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.PhoneCalls)
         },
         // 设置里允许 Mika 改自己时,才把 settings_list、settings_set 发给模型
-        selfConfig = if (FeatureFlags.get(service).selfConfig()) {
+        selfConfig = if (FeatureFlags.get(service).selfConfig() && allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.SelfConfig)) {
             com.wangzan101.mika.settings.SelfConfigImpl(FeatureFlags.get(service))
         } else null,
         stableRefs = speed.inlineScreen, inlineScreen = speed.inlineScreen,
         adaptiveVision = speed.adaptiveVision,
-        deepLinks = speed.deepLinks, memory = memory, profile = if (memory != null) memoryRuntime.profile() else null,
-        taskMemory = taskMemory,
+        deepLinks = speed.deepLinks, memory = memory.takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Memory) },
+        profile = if (memory != null && allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Profile)) memoryRuntime.profile() else null,
+        taskMemory = taskMemory.takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.TaskMemory) },
         utterances = utterances, conversationId = conversationId,
         web = web,
         // 同一个网站一页一页看:换页前补足停留,不连着秒开
@@ -193,18 +199,18 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         folderFileImporter = if (deviceImports != null && folders != null) {
             FolderFileImporter { path, workspace -> deviceImports.fromFolder(path, workspace, folders::openForImport) }
         } else null,
-        audio = audioPort,
-        image = imagePort,
+        audio = audioPort.takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Audio) },
+        image = imagePort.takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Image) },
         imageSaveEnabled = imageSettings.state.value.saveEnabled,
         imageAskBeforeSave = imageSettings.state.value.askBeforeSave,
         imageMaxPerTask = imageSettings.state.value.maxPerTask,
-        video = videoPort,
-        videoGeneration = videoGenerationPort,
+        video = videoPort.takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Video) },
+        videoGeneration = videoGenerationPort.takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Video) },
         videoMaxPerTask = videoSettings.state.value.maxPerTask,
         videoDurationSec = videoSettings.state.value.durationSec,
         videoAspect = videoSettings.state.value.aspect,
         videoResolution = videoSettings.state.value.resolution,
-        transcribeProvider = ::transcribePort,
+        transcribeProvider = if (allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Transcribe)) ::transcribePort else null,
         audioSaveEnabled = audioSettings.state.value.saveEnabled,
         audioAskBeforeSave = audioSettings.state.value.askBeforeSave,
         audioSpeakTool = audioSettings.state.value.speakTool,
@@ -218,9 +224,9 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         scheduleAdmin = if (provenance.origin == RunOrigin.Ui) LocalScheduleAdmin(service) else null,
         childHost = childRunner,
         // 用户要求时写下或改写个人技能(和自学收下的放在同一处,设置里立刻能看到)
-        personalSkills = memoryRuntime.skills(),
+        personalSkills = memoryRuntime.skills().takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.PersonalSkills) },
         // 用户在对话里给链接时导入别人的技能(进待确认)
-        skillFetch = com.wangzan101.mika.skills.SkillSources.fetch,
+        skillFetch = com.wangzan101.mika.skills.SkillSources.fetch.takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.SkillFetch) },
         // 这个对话之前几轮的运行记录(只读;history_read 只认 runSpec 里这个对话的轮次)
         runRecords = RunStore(service).reader(),
         // 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的):只给用户在手机上发起的任务;主动能力没开时不去碰它
@@ -231,16 +237,18 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         wechatOwner = if (provenance.origin == RunOrigin.Ui && !conditionCheck && explicitWechatOwnerRequest(goal)) {
             AndroidWechatOwnerPort(service.application as MikaApp, key)
         } else null,
-        mcpServers = mcpEndpoints(),
-        // 仅用户明确配置并启用时提供通用搜索;否则继续用浏览器搜索。
-        webSearch = com.wangzan101.mika.settings.WebSearchSettings.get(service).service(),
+        mcpServers = if (allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Mcp)) mcpEndpoints() else emptyList(),
+        // 仅用户明确配置并启用时提供通用搜索;否则继续用浏览器搜索。好友运行只在授权联网时给
+        webSearch = com.wangzan101.mika.settings.WebSearchSettings.get(service).service()
+            .takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.WebSearch) },
         // 已 root 的手机上用户打开了「允许 Mika 执行 root 命令」才登记 root 工具(子任务、条件检查不给)
-        root = phoneServices.shellManager.root.takeIf { !conditionCheck && it.commandsAllowed() }
+        root = phoneServices.shellManager.root.takeIf { !conditionCheck && it.commandsAllowed() && allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Root) }
             ?.let { r -> RootCommands(RootShell::su, r::commandsAllowed) { a -> if (a == null) r.suGone() else r.commandsDenied(a) } },
         // 看/操作 Mika 自己;开关关着时只给只读状态
         self = selfPort,
         selfOperate = selfPort?.takeIf { FeatureFlags.get(service).selfOperate() },
-        pluginTools = pluginTools, pluginScriptRunner = pluginRunner,
+        pluginTools = if (allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Plugins)) pluginTools else emptyList(),
+        pluginScriptRunner = pluginRunner.takeIf { allow(com.wangzan101.mika.peers.run.PeerToolPorts.Port.Plugins) },
         pluginArgsDir = java.io.File(service.cacheDir, "plugin-args"),
         miniapps = miniApps)
     dispatcher = tools

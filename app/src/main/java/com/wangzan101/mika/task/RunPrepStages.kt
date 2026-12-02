@@ -5,6 +5,7 @@ import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.core.agent.SystemPrompt
+import com.wangzan101.mika.core.prompt.PeerPrompt
 import com.wangzan101.mika.core.prompt.PersonaPrompt
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.learn.memory.UserUtterances
@@ -50,8 +51,8 @@ internal suspend fun TaskRun.assembleModels(snapshot: TaskModelSnapshot): RunMod
     val lightFallbacks = snapshot.lightFallbacks
 
     val (knowledge, skills) = withContext(Dispatchers.IO) {
-        // 用户对某个 App/站点的补充放在私有目录 personal/apps、personal/sites 下
-        val userNotes = KnowledgeStore.loadNotes(File(service.filesDir, "personal"))
+        // 用户对某个 App/站点的补充放在私有目录 personal/apps、personal/sites 下;好友运行不带(那是主人自己写的笔记)
+        val userNotes = if (peer != null) emptyMap() else KnowledgeStore.loadNotes(File(service.filesDir, "personal"))
         // 自学的 App 知识里改名前写下的工具名换成现在的
         val learnedNotes = legacyNames().let { legacy -> memoryRuntime.appKnowledge().notes().mapValues { it.value.copy(text = legacy.rewrite(it.value.text)) } }
         KnowledgeStore(KnowledgeStore.loadBundled(), userNotes, learnedNotes) to GuideCatalog.loadBundled()
@@ -89,9 +90,17 @@ internal suspend fun TaskRun.assembleRecord(a: RunAssembly): RunRecord {
 internal suspend fun TaskRun.assembleMemory(m: RunModels, ph: RunPhone): RunMemory {
     val skills = m.skills
     val phoneScreen = ph.phoneScreen
-    // 装了哪些 App:每个任务读一次,读不到就当没有;参考资料用
-    val apps = try { phoneScreen.listApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
-    val speed = FeatureFlags.get(service).speedFlags()
+    // 装了哪些 App:每个任务读一次,读不到就当没有;参考资料用。好友运行只看得到授权名单里的
+    val installed = try { phoneScreen.listApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+    val peerApps = peer?.policy?.allowedApps
+    val apps = if (peer != null && peerApps != null) installed.filter { (p, _) -> p in peerApps } else installed
+    // 好友运行不回放主人用过的路线(路线里可能带着主人的操作习惯与内容)
+    val speed = FeatureFlags.get(service).speedFlags().let { if (peer != null) it.copy(replay = false) else it }
+    if (peer != null) {
+        // 好友运行:不碰主人的记忆、任务记忆、个人资料与个人技能(只用内置技能),也不从这次运行里学任何东西
+        val off = memoryRuntime.settings().switches.value.let { sw -> sw.copy(useMemory = false, autoRemember = false, learnSkills = false, rememberTasks = false) }
+        return RunMemory(apps, speed, off, null, null, emptyList(), UserUtterances(), skills)
+    }
     // 记忆与个人技能:进程内同一份;总开关关着就不给记忆(不检索、不注入、不提取、没有记忆工具)
     val switches = memoryRuntime.settings().switches.value.let { sw ->
         sw.copy(learnSkills = env.evalHooks.learnSkills ?: sw.learnSkills, autoRemember = env.evalHooks.rememberMemory ?: sw.autoRemember)
@@ -182,6 +191,7 @@ internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Tur
     val tokenBudget = a.tokenBudget
     // 这个对话里用户发来的屏幕(跟着对话存在工作区里)
     val userScreens = (service.application as MikaApp).userScreens.source(conversationId)
+    peer?.let { return assemblePeerPrompt(it, priorTurns, tokenBudget, userScreens) }
     // 人格是设置里选的在用的那一套,对所有对话一样;条件检查是内部只读 JSON 检查,不继承人格。
     // 评测换掉模型来源时也不带(和备援链一样):这台设备上选了什么人格不该改变评测结果。
     // 对话旁文件里以前存的绑定不再读。
@@ -208,4 +218,31 @@ internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Tur
         // 条件检查只读、不装小应用,限定只给写入的那一次
         miniappScope = miniappScope.takeIf { !conditionCheck }, miniappFeed = miniappFeed.takeIf { !conditionCheck })
     return RunPrompt(userScreens, basePrompt, personaLabel, runSpec)
+}
+
+/**
+ * 好友运行的提示词与开局信息:agent 的名字当自称;主管(Mika 本体)不带主人的人格层,自定义 agent 带它自己的私有提示词;
+ * 后面接好友会话说明([PeerPrompt]);按好友的语言回复。能力、拒绝的工具与风险上限都按会话现算的授权给。
+ */
+private fun TaskRun.assemblePeerPrompt(
+    peer: com.wangzan101.mika.peers.session.PeerRunContext,
+    priorTurns: List<Turn>,
+    tokenBudget: Long?,
+    userScreens: com.wangzan101.mika.core.screen.user.UserScreenSource,
+): RunPrompt {
+    val assistant = PersonaPrompt.nickname(peer.agentName)
+    val personaLayer = if (peer.isChief) null else PersonaPrompt.layer(peer.agentName, peer.systemPrompt, assistant = assistant)
+    val level = when (peer.level) {
+        com.wangzan101.mika.peer.grant.GrantLevel.READ -> PeerPrompt.Level.Read
+        com.wangzan101.mika.peer.grant.GrantLevel.SCOPED_WRITE -> PeerPrompt.Level.ScopedWrite
+        com.wangzan101.mika.peer.grant.GrantLevel.FULL -> PeerPrompt.Level.Full
+    }
+    val guest = PeerPrompt.section(assistant, peer.friendName, peer.ownerName, level, peer.policy.allowedApps?.sorted(), peer.policy.network)
+    val identity = SystemPrompt.withPersona(SystemPrompt.identity(assistant), personaLayer)
+    val basePrompt = SystemPrompt.withLanguage("$identity\n\n$guest", peer.lang)
+    val stepLimit = FeatureFlags.get(service).taskStepLimit()
+    val runSpec = RunSpec(RunId(key), goal, conversationId, priorTurns,
+        provenance.copy(actionCeiling = peer.policy.actionCeiling), peer.policy.capabilities,
+        stepBudget = stepLimit, tokenBudget = tokenBudget, deniedVerbs = peer.policy.deniedVerbs)
+    return RunPrompt(userScreens, basePrompt, null, runSpec)
 }

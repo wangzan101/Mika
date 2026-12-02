@@ -5,6 +5,7 @@ import com.wangzan101.mika.peer.crypto.HandshakeResult
 import com.wangzan101.mika.peer.crypto.Initiator
 import com.wangzan101.mika.peer.crypto.Purpose
 import com.wangzan101.mika.peer.crypto.Responder
+import com.wangzan101.mika.peer.grant.GrantContext
 import com.wangzan101.mika.peer.identity.Identity
 import com.wangzan101.mika.peer.identity.IdentityId
 import com.wangzan101.mika.peer.identity.PublicIdentity
@@ -89,6 +90,8 @@ class PeerNode(
     private val random: SecureRandom = SecureRandom(),
     /** 这个地址是不是本机的（系统可能在重名时给本机的广播改名，按名字认不出时靠地址 + 端口认）。 */
     private val isLocal: (InetAddress) -> Boolean = { runCatching { java.net.NetworkInterface.getByInetAddress(it) != null }.getOrDefault(false) },
+    /** 会话类消息（session.*、chat.*、run.*、agent.status）交给会话中心；返回 false 表示不认识。 */
+    private val sessionMessages: (suspend (IdentityId, Envelope) -> Boolean)? = null,
 ) {
     val links = LinkRegistry<PeerLink>(identity.id)
 
@@ -289,7 +292,7 @@ class PeerNode(
             peerHint = hint,
             via = via,
             link = { link.send(it) },
-            myCard = ::myCard,
+            myCard = { myCard(result.peer.id) },
             contacts = { store.listContacts() },
             save = { store.upsertContact(it) },
             clock = clock,
@@ -341,7 +344,7 @@ class PeerNode(
             return false
         }
         link.start()
-        scope.launch { runCatching { link.send(cardEnvelope()) } }   // 每次连上都交换名片（昵称、agent、在线标签密钥可能变了）
+        scope.launch { runCatching { link.send(cardEnvelope(link.peerId)) } }   // 每次连上都交换名片（昵称、agent、在线标签密钥、给对方的授权可能变了）
         return true
     }
 
@@ -352,15 +355,15 @@ class PeerNode(
                 // 原子地「还在才更新」：删好友时恰好到达的名片不会把好友写回来
                 store.updateContact(link.peerId) { existing -> Cards.toContact(link.peer, card, clock(), pairedVia = null, existing = existing) }
             }
-            MessageTypes.CARD_GET -> link.send(cardEnvelope(re = e.id))
+            MessageTypes.CARD_GET -> link.send(cardEnvelope(link.peerId, re = e.id))
             MessageTypes.BYE -> link.close(CloseReason.Bye)
-            else -> throw WireException(Nack.UNSUPPORTED)
+            else -> if (sessionMessages?.invoke(link.peerId, e) != true) throw WireException(Nack.UNSUPPORTED)
         }
     }
 
-    /** 本机 agent 增删改、改昵称之后：把新名片推给在线的好友。 */
+    /** 本机 agent 增删改、改昵称、改了给好友的授权之后：把新名片推给在线的好友（每位好友的名片带各自的授权副本）。 */
     fun pushCard() {
-        links.all().forEach { link -> scope.launch { runCatching { link.send(cardEnvelope()) } } }
+        links.all().forEach { link -> scope.launch { runCatching { link.send(cardEnvelope(link.peerId)) } } }
     }
 
     /**
@@ -430,9 +433,16 @@ class PeerNode(
 
     // ---- 工具 ----
 
-    private fun myCard(): Card = Cards.mine(store.profile.value.nickname, store.listAgents(), presenceKeys.current())
+    /** 给 [friend] 的名片：公开资料 + 「你在我这里的授权」副本（只给单聊授权）。 */
+    private fun myCard(friend: IdentityId?): Card = Cards.mine(
+        store.profile.value.nickname, store.listAgents(), presenceKeys.current(),
+        yourGrants = friend?.let { f ->
+            store.listGrants().filter { it.active && it.friendId == f && it.context == GrantContext.DIRECT }.map { it.view() }
+        }.orEmpty(),
+    )
 
-    private fun cardEnvelope(re: String? = null): Envelope = WireJson.envelope(MessageTypes.CARD, Card.serializer(), myCard(), re = re)
+    private fun cardEnvelope(friend: IdentityId?, re: String? = null): Envelope =
+        WireJson.envelope(MessageTypes.CARD, Card.serializer(), myCard(friend), re = re)
 
     private fun hex(bytes: Int): String = ByteArray(bytes).also(random::nextBytes).joinToString("") { "%02x".format(it) }
 

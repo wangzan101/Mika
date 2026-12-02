@@ -613,6 +613,9 @@ unknown argument for {{tool}}; allowed: {{allowed}}.
 ## own_app
 This is Mika's own screen (or opens Mika itself), and Mika does not operate itself: nothing was done. Try another way, or ask the user to handle it.
 
+## over_grant
+This step is outside what the owner granted to the friend you are working for, so it was not run. Do not retry it or work around it with another tool, app, link or shell. Finish what the grant allows, then tell the friend plainly which step you could not do and that it needs a higher grant from the owner.
+
 ## described.ambiguous
 {{count}} elements match 「{{text}}」, so nothing was done: {{candidates}}. Use one of these refs with snapshotId {{snapshot}}, or describe it more exactly (full text, or add role).
 

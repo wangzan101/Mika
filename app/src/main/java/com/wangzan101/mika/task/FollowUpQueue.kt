@@ -74,7 +74,8 @@ class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {
                     createdAt = o["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L,
                     source = QueuedSource.entries.firstOrNull { it.name == o["source"]?.jsonPrimitive?.contentOrNull }
                         ?: QueuedSource.Explicit,
-                    provenance = provenance(o),
+                    // 认不出的来源(装回旧版时遇到新版写的好友任务等)整条丢掉,不能回落成主人的任务
+                    provenance = provenance(o) ?: return@mapNotNull null,
                     channelPeer = channelPeer(o),
                     channelMessageId = o["channelMessageId"]?.jsonPrimitive?.contentOrNull,
                 )
@@ -113,11 +114,12 @@ class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {
         }
     }
 
-    private fun provenance(o: JsonObject): RunProvenance {
+    /** 没写来源的是旧版的主人任务;写了却认不出的返回 null(由调用方丢弃)。 */
+    private fun provenance(o: JsonObject): RunProvenance? {
         val value = o["provenance"] as? JsonObject ?: return RunProvenance()
+        val name = value["origin"]?.jsonPrimitive?.contentOrNull
         return RunProvenance(
-            origin = RunOrigin.entries.firstOrNull { it.name == value["origin"]?.jsonPrimitive?.contentOrNull }
-                ?: RunOrigin.Ui,
+            origin = if (name == null) RunOrigin.Ui else RunOrigin.entries.firstOrNull { it.name == name } ?: return null,
             attendance = Attendance.entries.firstOrNull { it.name == value["attendance"]?.jsonPrimitive?.contentOrNull }
                 ?: Attendance.Present,
         )

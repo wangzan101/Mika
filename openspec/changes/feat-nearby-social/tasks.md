@@ -34,10 +34,10 @@
 
 ## 2. P2 授权与会话（owner 模型）
 
-- [ ] 2.1 `:peer/grant`：`GrantScope`（App 名单对所有等级生效、联网开关、允许好友模型（默认关）、默认租约时长）、单聊 / 群授权区分、撤销；`PeerAccess.resolve(agent, grant)` 纯函数与全组合用例（§8.1）
-- [ ] 2.2 `:core`：`RunOrigin.Peer`、`RunProvenance.actionCeiling`、`RunSpec.deniedVerbs`；`RunAssembler` 过滤；`ApprovalPolicy` 风险上限；处理所有穷举 `when`；core 单测（§9.1–9.3）
-- [ ] 2.3 `:core`：`AppAccessState.allowOnly` 与 `AppAccessScreenPort` 早退条件改为 `restricted`；`AppAccessEnforcementTest` / `AppAccessScreenPortTest` 补用例（§9.4）
-- [ ] 2.4 `:app` 翻译层 `PeerRunPolicy`：标签 → 能力 id、等级 → 风险上限与禁用动词、始终不给的清单；全表测试（§8.2）
+- [x] 2.1 `:peer/grant`：`GrantScope`（App 名单对所有等级生效、联网开关、允许好友模型（默认关）、默认租约时长）、单聊 / 群授权区分、撤销；`PeerAccess.resolve(agent, grant)` 纯函数与全组合用例（§8.1）
+- [x] 2.2 `:core`：`RunOrigin.Peer`、`RunProvenance.actionCeiling`、`RunSpec.deniedVerbs`；`RunAssembler` 过滤；`ApprovalPolicy` 风险上限；处理所有穷举 `when`；core 单测（§9.1–9.3）
+- [x] 2.3 `:core`：`AppAccessState.allowOnly` 与 `AppAccessScreenPort` 早退条件改为 `restricted`；`AppAccessEnforcementTest` / `AppAccessScreenPortTest` 补用例（§9.4）
+- [x] 2.4 `:app` 翻译层 `PeerRunPolicy`：标签 → 能力 id、等级 → 风险上限与禁用动词、始终不给的清单；全表测试（§8.2）
 - [ ] 2.5 `RunToolStage` / `RunPrepStages` / `TaskRun` 的好友分支：去掉私有端口、agent 人格与好友会话提示词段、回复语言、独立网页配置、沙箱联网、不起标题、不学习、不解锁；提示词金样更新（§9.5–9.8）
 - [ ] 2.6 `PeerChannel`（`Channel`）+ `PeerSessionGate`（`OwnerIdentity`）+ `TaskService.startPeer`；`Delivery` ↔ 线消息映射、进度节流（§10.1–10.3）
 - [ ] 2.7 `PeerSessionHub`：请求受理、确认通知与确认页（含租约时长选择）、批准即开始、到期提醒与延长、空闲超时、结束原因、撤销即停（§10.4）

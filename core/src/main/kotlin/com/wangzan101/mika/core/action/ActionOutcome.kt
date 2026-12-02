@@ -19,7 +19,7 @@ sealed interface ActionOutcome {
 
     /**
      * 没有执行。[code]:guard_stopped / guard_warning / confirmation_required / confirmation_mismatch / confirmation_declined /
-     * approval_unavailable / target_unresolved / own_app。
+     * approval_unavailable / over_grant / target_unresolved / own_app。
      * [content] 是交给这次调用方的结果(脚本子步、模型单步照它回;批和回放按 [code] 自己说明)。
      */
     data class Refused(
@@ -53,12 +53,17 @@ fun ActionOutcome.execution(): ToolExecution = when (this) {
 internal object Refusals {
     const val SINGLE_USE = "One approval lets through only the next matching action, and that action uses it up whether it succeeds or not."
     const val OWN_APP = "own_app"
+    /** 好友运行里超出授权等级的一步(见 Approval.OverGrant)。 */
+    const val OVER_GRANT = "over_grant"
     const val PAYMENT_TAKEOVER = "The user completes payment with their own hands; do not use request_confirmation: after opening the payment page, call hand_to_user(reason=payment), " +
         "with item as the product (variant, quantity), amount as the amount due shown on screen, and address as the delivery address."
 
     fun content(code: String, style: RefusalStyle, before: List<GuardVerdict>, hit: Irreversible?, reason: String?): JsonObject = when (style) {
         // 模型单步被守卫叫停时任务就此结束,用不到说明
-        RefusalStyle.Model -> if (code == "approval_unavailable") notRun(code,
+        RefusalStyle.Model -> if (code == OVER_GRANT) notRun(code, Feedback["over_grant"]) {
+            hit?.let { put("action", it.action.name); put("matched", it.matched) }
+            put("counts_as_failure", false)
+        } else if (code == "approval_unavailable") notRun(code,
             "This step spends money, but this run cannot collect the user's approval. The action was not run. " +
                 "Do not retry this action in this run; explain the limitation to the user.") {
             hit?.let { put("action", it.action.name); put("matched", it.matched) }
@@ -74,6 +79,7 @@ internal object Refusals {
                 "confirmation_required" -> "this step spends money (${hit?.matched})"
                 "confirmation_mismatch" -> "this payment step (${hit?.matched}) does not match what the user approved ($reason)"
                 "approval_unavailable" -> "this step spends money and this run cannot get the user's approval; the action was not run"
+                OVER_GRANT -> "this step is outside what the owner granted to this friend; the action was not run"
                 "target_unresolved" -> "that ref is not on the latest snapshot; call mika.snapshot() again"
                 OWN_APP -> Feedback["own_app"]
                 else -> error("unknown refusal $code")

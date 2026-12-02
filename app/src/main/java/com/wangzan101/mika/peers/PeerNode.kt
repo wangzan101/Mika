@@ -5,7 +5,6 @@ import com.wangzan101.mika.peer.crypto.HandshakeResult
 import com.wangzan101.mika.peer.crypto.Initiator
 import com.wangzan101.mika.peer.crypto.Purpose
 import com.wangzan101.mika.peer.crypto.Responder
-import com.wangzan101.mika.peer.grant.GrantStatus
 import com.wangzan101.mika.peer.identity.Identity
 import com.wangzan101.mika.peer.identity.IdentityId
 import com.wangzan101.mika.peer.identity.PublicIdentity
@@ -370,7 +369,7 @@ class PeerNode(
      */
     suspend fun unfriend(friend: IdentityId) {
         val now = clock()
-        store.listGrants().filter { it.friendId == friend && it.status == GrantStatus.ACTIVE }.forEach { store.upsertGrant(it.revoke(now)) }
+        store.revokeGrants(now) { it.friendId == friend }
         // 先删联系人、再关链路（见 openLink 里的再次核对）
         store.deleteContact(friend)
         links.get(friend)?.let { link ->

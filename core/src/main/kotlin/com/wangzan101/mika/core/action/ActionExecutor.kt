@@ -175,6 +175,7 @@ class ActionExecutor(
             is Decision.Required -> return blocked(call, args, origin, before, d.hit, null, followUp)
             is Decision.Mismatch -> return blocked(call, args, origin, before, d.hit, d.reason, followUp)
             is Decision.Denied -> return approvalUnavailable(call, args, origin, before, d.hit, followUp)
+            is Decision.OverGrant -> return approvalUnavailable(call, args, origin, before, d.hit, followUp, code = Refusals.OVER_GRANT)
             Decision.Unresolved -> return refuse("target_unresolved", origin, before)
             Decision.OwnApp -> return ownApp(call, args, origin, before, followUp)
             else -> Unit
@@ -373,8 +374,8 @@ class ActionExecutor(
 
     private fun approvalUnavailable(
         call: Part.ToolCall, args: JsonObject, origin: Origin, before: List<GuardVerdict>, hit: Irreversible, followUp: FollowUp,
+        code: String = "approval_unavailable",
     ): ActionOutcome {
-        val code = "approval_unavailable"
         val content = Refusals.content(code, origin.policy.refusals, before, hit, null)
         if (origin.policy.recordsRefusal) {
             followUp.refused(content)

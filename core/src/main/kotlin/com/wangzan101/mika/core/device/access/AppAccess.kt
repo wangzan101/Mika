@@ -13,15 +13,27 @@ data class AppAccessState(
     val classifications: Map<String, AppClassification> = emptyMap(),
     val available: Boolean = true,
     val revision: Long = 0,
+    /** 不为 null 时只允许这些包名(好友运行的 App 范围),与 [blocked] 同时生效。 */
+    val allowOnly: Set<String>? = null,
 ) {
+    /** 有任何限制(禁用名单或允许名单):前台是哪个 App 必须核对得出来。 */
+    val restricted: Boolean get() = blocked.isNotEmpty() || allowOnly != null
+
     fun denial(packageName: String?): AppAccessDenied? = when {
         !available -> AppAccessDenied("app_access_unavailable", null)
-        packageName.isNullOrBlank() && blocked.isNotEmpty() -> AppAccessDenied("app_access_unverified", null)
+        packageName.isNullOrBlank() && restricted -> AppAccessDenied("app_access_unverified", null)
         packageName in blocked -> AppAccessDenied("app_blocked", packageName)
+        allowOnly != null && packageName !in allowOnly -> AppAccessDenied(NOT_GRANTED, packageName)
         else -> null
     }
 
-    fun canShare(packageName: String): Boolean = available && (packageName !in blocked || packageName in shareAllowed)
+    fun canShare(packageName: String): Boolean = available && (packageName !in blocked || packageName in shareAllowed) &&
+        (allowOnly == null || packageName in allowOnly)
+
+    companion object {
+        /** 不在好友授权的 App 范围里。以 `app_access_` 开头:当成交给模型的拒绝,不是任务异常。 */
+        const val NOT_GRANTED = "app_access_not_granted"
+    }
 }
 
 /** 每次读取最新状态,不在任务开始时冻结权限。 */
@@ -43,6 +55,9 @@ class AppAccessDenied(val code: String, val packageName: String?) : RuntimeExcep
             "This is an authorization or screen-sharing interface that only the user may operate. Stop and ask the user to handle this step. Do not tap or type here."
         "app_access_unavailable" ->
             "Application access settings are unavailable, so permission cannot be checked. Do not use phone tools. Tell the user to repair or reset Application access in Settings."
+        AppAccessState.NOT_GRANTED ->
+            "Application $packageName is outside the apps the owner granted to this friend. Do not retry it, read it again, or bypass it with another app, a link or shell. " +
+                "If the task needs this app, finish what you can and tell the friend plainly which app is needed."
         else ->
             "Cannot verify which application is in front. This operation was not performed and no permission was changed. Observe the screen again to identify the app; if it stays uncertain, stop and ask the user."
     },

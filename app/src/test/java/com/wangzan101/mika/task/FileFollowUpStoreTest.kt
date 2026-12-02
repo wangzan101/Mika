@@ -32,6 +32,25 @@ class FileFollowUpStoreTest {
         }
     }
 
+    // 装回旧版时可能读到新版写的来源(比如好友任务):认不出的整条丢掉,不能回落成主人的任务;没写来源的旧数据仍当主人的
+    @Test fun unknownOriginIsDroppedNotTreatedAsOwner() {
+        val dir = Files.createTempDirectory("mika-followups").toFile()
+        try {
+            val file = dir.resolve("followups.json")
+            file.writeText("""[
+                {"id":"x1","conversationId":"c","text":"来自未来版本","createdAt":1,"source":"Explicit","provenance":{"origin":"FromTheFuture","attendance":"Reachable"}},
+                {"id":"x2","conversationId":"c","text":"好友","createdAt":2,"source":"Explicit","provenance":{"origin":"Peer","attendance":"Reachable"}},
+                {"id":"x3","conversationId":"c","text":"旧数据","createdAt":3,"source":"Explicit"}
+            ]""")
+            val items = FileFollowUpQueueStore(file).load()
+            assertEquals(listOf("x2", "x3"), items.map { it.id })
+            assertEquals(RunOrigin.Peer, items[0].provenance.origin)
+            assertEquals(RunOrigin.Ui, items[1].provenance.origin)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun channelFollowUpKeepsItsIdentityAndUnlockPolicyAfterReload() {
         val dir = Files.createTempDirectory("mika-followups").toFile()
         try {

@@ -10,7 +10,7 @@ import com.wangzan101.mika.peer.contact.Contact
 import com.wangzan101.mika.peer.grant.Grant
 import com.wangzan101.mika.peer.grant.GrantLevel
 import com.wangzan101.mika.peer.grant.GrantStatus
-import com.wangzan101.mika.peer.grant.WriteScope
+import com.wangzan101.mika.peer.grant.GrantScope
 import com.wangzan101.mika.peer.identity.Identity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -108,10 +108,15 @@ class PeerStoreTest {
     }
 
     @Test
-    fun `SCOPED_WRITE 必须带范围`() {
+    fun `可读与区域内可写必须给出 App 范围`() {
         assertThrows(IllegalArgumentException::class.java) {
             Grant(friendId = friend.id, agentId = AgentId(), level = GrantLevel.SCOPED_WRITE, createdAtMillis = 1L)
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            Grant(friendId = friend.id, agentId = AgentId(), level = GrantLevel.READ, createdAtMillis = 1L)
+        }
+        // 完全允许可以不限 App
+        Grant(friendId = friend.id, agentId = AgentId(), level = GrantLevel.FULL, createdAtMillis = 1L)
     }
 
     @Test
@@ -122,7 +127,7 @@ class PeerStoreTest {
             friendId = friend.id,
             agentId = agentId,
             level = GrantLevel.SCOPED_WRITE,
-            scope = WriteScope(appWhitelist = setOf("com.tencent.mm"), networkAllowed = true),
+            scope = GrantScope(apps = setOf("com.tencent.mm"), network = true),
             createdAtMillis = 1L,
         )
         store.upsertGrant(grant)
@@ -140,7 +145,7 @@ class PeerStoreTest {
         val store = InMemoryPeerStore()
         val agentId = AgentId()
         val other = Identity.generate()
-        store.upsertGrant(Grant(friendId = friend.id, agentId = agentId, level = GrantLevel.READ, createdAtMillis = 1L))
+        store.upsertGrant(Grant(friendId = friend.id, agentId = agentId, level = GrantLevel.READ, scope = GrantScope(apps = emptySet()), createdAtMillis = 1L))
         store.upsertGrant(Grant(friendId = other.id, agentId = agentId, level = GrantLevel.FULL, createdAtMillis = 2L))
         assertEquals(2, store.grantsForAgent(agentId).size)
         assertTrue(store.activeGrantFor(agentId, friend.id) != null)

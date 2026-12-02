@@ -32,6 +32,8 @@ sealed interface Decision {
     data class Mismatch(val hit: Irreversible, val reason: String) : Decision
     /** 要花钱,本次运行却问不到手机旁的用户,直接拒绝。 */
     data class Denied(val hit: Irreversible) : Decision
+    /** 超出好友授权的风险上限(见 [Approval.OverGrant]),不做。 */
+    data class OverGrant(val hit: Irreversible) : Decision
     /** 作用在 Mika 自己身上,不做。 */
     data object OwnApp : Decision
 }
@@ -125,6 +127,7 @@ class ConfirmDecision(
         when (ApprovalPolicy.decide(risk, provenance)) {
             Approval.Allow -> return null.also { audit("allowed") }
             Approval.Deny -> return Decision.Denied(asked).also { audit("denied") }
+            Approval.OverGrant -> return Decision.OverGrant(asked).also { audit("over_grant") }
             Approval.Ask -> Unit
         }
         val required = Decision.Required(asked, risk.ask)

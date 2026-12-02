@@ -7,7 +7,6 @@ import com.wangzan101.mika.peer.agent.AgentProfile
 import com.wangzan101.mika.peer.agent.ChiefAgent
 import com.wangzan101.mika.peer.contact.Contact
 import com.wangzan101.mika.peer.grant.Grant
-import com.wangzan101.mika.peer.grant.GrantStatus
 import com.wangzan101.mika.peer.identity.IdentityId
 import com.wangzan101.mika.peer.store.AgentStore
 import com.wangzan101.mika.peer.store.ContactStore
@@ -145,16 +144,33 @@ class FilePeerStore(
 
     override fun listGrants(): List<Grant> = _grants.value
 
-    override fun grantsForAgent(agentId: AgentId): List<Grant> = _grants.value.filter { it.agentId == agentId }
-
-    override fun activeGrantFor(agentId: AgentId, friendId: IdentityId): Grant? =
-        _grants.value.firstOrNull { it.agentId == agentId && it.friendId == friendId && it.status == GrantStatus.ACTIVE }
-
     @Synchronized
     override fun upsertGrant(grant: Grant) {
         val next = _grants.value.filterNot { it.grantId == grant.grantId } + grant
         write(grantsFile, Grant.serializer(), next)
         _grants.value = next
+    }
+
+    /** 原子地：同一键原来的有效授权作废，[grant] 成为唯一有效的一条（一次写盘）。 */
+    @Synchronized
+    override fun putGrant(grant: Grant, nowMillis: Long) {
+        val next = _grants.value
+            .filterNot { it.grantId == grant.grantId }
+            .map { if (it.active && it.sameKey(grant)) it.revoke(nowMillis) else it } + grant
+        write(grantsFile, Grant.serializer(), next)
+        _grants.value = next
+    }
+
+    /** 撤销这位好友（或这个 agent）的全部有效授权；返回被撤销的条数。 */
+    @Synchronized
+    fun revokeGrants(nowMillis: Long, predicate: (Grant) -> Boolean): Int {
+        var count = 0
+        val next = _grants.value.map { if (it.active && predicate(it)) it.revoke(nowMillis).also { count++ } else it }
+        if (count > 0) {
+            write(grantsFile, Grant.serializer(), next)
+            _grants.value = next
+        }
+        return count
     }
 
     // ---- 旧数据迁移 ----

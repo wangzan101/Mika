@@ -46,18 +46,27 @@ sealed interface Approval {
     data object Ask : Approval
     /** 本次运行不能向用户要同意，动作必须停下。 */
     data object Deny : Approval
+    /** 超出好友授权的风险上限：和 [Deny] 一样不做，但给模型的说明不同（不要重试或绕过，需要更高授权就向主人申请）。 */
+    data object OverGrant : Approval
 }
 
 /**
  * 审批判定:纯函数。付款和工具声明要问的(见 [Risk.ask])要问;问不到人(无人值守、子任务)或不在手机上
- * (渠道、定时、MCP 发起的)时这些都不做。
+ * (渠道、定时、MCP、好友发起的)时这些都不做。好友运行另有风险上限([RunProvenance.actionCeiling]),超出即 [Approval.OverGrant]。
  */
 object ApprovalPolicy {
     fun decide(risk: Risk, run: RunProvenance = RunProvenance()): Approval = when {
+        // 好友运行:超出授权等级的上限一律不做(看不清点的是什么、不可逆、要花钱、工具声明要问的都算超出)
+        run.actionCeiling != null && risk.exceeds(run.actionCeiling) -> Approval.OverGrant
         // 无人值守/不在手机上:付款、工具声明要问的、不可逆的都不做;只读、界面改动、对外但可撤销的照做
         (run.attendance == Attendance.Unattended || run.origin != RunOrigin.Ui) &&
             (risk.payment || risk.ask != null || risk.level == ActionRisk.Irreversible) -> Approval.Deny
         !risk.payment && risk.ask == null -> Approval.Allow
         else -> Approval.Ask
+    }
+
+    private fun Risk.exceeds(ceiling: ActionRisk): Boolean = when (level) {
+        ActionRisk.Unknown, ActionRisk.Irreversible -> true
+        else -> level.ordinal > ceiling.ordinal || payment || ask != null
     }
 }

@@ -238,6 +238,25 @@ class AppAccessScreenPortTest {
     private fun withWindows(vararg packages: String?) = ScreenSnapshot("s", packages.firstOrNull(), emptyList(), 1, 1,
         windows = packages.mapIndexed { i, p -> UiWindowTree(i, "application", i, null, p, i == 0, i == 0, emptyList()) })
 
+    // 好友运行:禁用名单为空也要按允许名单核对;名单外的被拒,名单内的放行,认不出前台时同样拒绝
+    @Test fun allowListIsEnforcedEvenWithEmptyBlocklist() = runTest {
+        val notes = AppAccessPolicy { AppAccessState(allowOnly = setOf("notes")) }
+        AppAccessScreenPort(FakeScreen(), notes, packages = { listOf("notes") }).checkAppAccess()
+        denied(AppAccessState.NOT_GRANTED) { AppAccessScreenPort(FakeScreen(), notes, packages = { listOf("bank") }).checkAppAccess() }
+        denied("app_access_unverified") { AppAccessScreenPort(FakeScreen(), notes, packages = { listOf(null) }).checkAppAccess() }
+    }
+
+    @Test fun allowListAndBlocklistBothApply() {
+        val s = AppAccessState(blocked = setOf("bank"), allowOnly = setOf("bank", "notes"))
+        assertTrue(s.restricted)
+        assertEquals("app_blocked", s.denial("bank")?.code)
+        assertNull(s.denial("notes"))
+        assertEquals(AppAccessState.NOT_GRANTED, s.denial("chat")?.code)
+        assertTrue(AppAccessDenied.isAppAccessCode(AppAccessState.NOT_GRANTED))
+        assertFalse(AppAccessState(allowOnly = setOf("notes")).canShare("chat"))
+        assertFalse(AppAccessState().restricted)
+    }
+
     private fun blocked() = AppAccessPolicy { AppAccessState(blocked = setOf("bank")) }
 
     private suspend fun denied(code: String, body: suspend () -> Unit) {

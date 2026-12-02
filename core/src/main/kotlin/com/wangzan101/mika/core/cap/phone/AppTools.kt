@@ -46,8 +46,10 @@ internal object ListApps : PhoneTool {
         // 也装在分身、工作资料一类的另一份用户里的:每一份单列一项,带上打开它要用的 user
         val copies = ctx.phone.screen.appCopies().groupBy { it.packageName }
         val access = ctx.phone.screen.appAccess.current()
+        // 有允许名单(好友运行)时只列名单里的:名单外的 App 对这次运行就像没装
+        val listed = if (access.allowOnly == null) apps else apps.filter { (p, _) -> p in access.allowOnly }
         return ok {
-            put("apps", JsonArray(apps.flatMap { (p, l) ->
+            put("apps", JsonArray(listed.flatMap { (p, l) ->
                 listOf(buildJsonObject {
                     put("package", p); put("label", l)
                     // false 是默认态,不为每个 App 重复写;这份结果会留在后续每一步的历史里。

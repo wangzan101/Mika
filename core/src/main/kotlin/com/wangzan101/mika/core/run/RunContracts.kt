@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.run
 
 import com.wangzan101.mika.core.action.ConfirmChoice
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.tool.Verb
 
 @JvmInline value class RunId(val value: String) {
     init { require(value.isNotBlank()) }
@@ -30,6 +31,8 @@ data class RunSpec(
     val miniappScope: String? = null,
     /** 数据来源的 Run 是为 [miniappScope] 里哪条数据来源跑的：写进去的行来源记成 `feed:<id>`（设计稿 §6），和通知类数据来源直接写的一样。 */
     val miniappFeed: String? = null,
+    /** 装配时不给的工具（好友运行按授权给）；空集表示不额外限制。页面脚本、批量里的子动作按名字找工具，被拒的同样找不到。 */
+    val deniedVerbs: Set<Verb> = emptySet(),
 ) {
     init {
         require(goal.isNotBlank() && threadId.isNotBlank())

@@ -9,6 +9,7 @@ import com.wangzan101.mika.peer.contact.AgentRef
 import com.wangzan101.mika.peer.contact.Contact
 import com.wangzan101.mika.peer.grant.Grant
 import com.wangzan101.mika.peer.grant.GrantLevel
+import com.wangzan101.mika.peer.grant.GrantScope
 import com.wangzan101.mika.peer.identity.Identity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,7 +129,7 @@ class FilePeerStoreTest {
             agents = listOf(AgentRef(AgentId(), "助手", "简介", listOf(CapabilityTags.WEB_BROWSE))),
             addedAtMillis = 3L,
         )
-        val grant = Grant(friendId = friend.id, agentId = AgentId.CHIEF, level = GrantLevel.READ, createdAtMillis = 4L)
+        val grant = Grant(friendId = friend.id, agentId = AgentId.CHIEF, level = GrantLevel.READ, scope = GrantScope(apps = setOf("com.android.settings")), createdAtMillis = 4L)
         store().upsertContact(contact)
         store().upsertGrant(grant)
         val reopened = store()

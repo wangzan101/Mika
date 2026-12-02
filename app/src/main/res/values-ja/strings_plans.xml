@@ -73,6 +73,7 @@
     <string name="plans_next">%1$s · 次回 %2$s</string>
     <string name="plans_condition">次の場合のみ実行: %1$s · %2$s</string>
     <string name="plans_last">前回 %1$s · %2$s</string>
+    <string name="plans_failed_reason">失敗：%1$s</string>
     <string name="plans_never_run">まだ実行されていません</string>
     <string name="plans_source_user">手動</string>
     <string name="plans_source_model">モデル</string>

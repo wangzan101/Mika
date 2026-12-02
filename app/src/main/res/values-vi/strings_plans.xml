@@ -73,6 +73,7 @@
     <string name="plans_next">%1$s · tiếp theo %2$s</string>
     <string name="plans_condition">Chỉ chạy nếu: %1$s · %2$s</string>
     <string name="plans_last">Lần cuối %1$s · %2$s</string>
+    <string name="plans_failed_reason">Không thành công: %1$s</string>
     <string name="plans_never_run">Chưa chạy lần nào</string>
     <string name="plans_source_user">Thủ công</string>
     <string name="plans_source_model">Mô hình</string>

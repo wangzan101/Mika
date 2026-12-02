@@ -78,6 +78,7 @@
     <string name="plans_next">%1$s · التالي %2$s</string>
     <string name="plans_condition">يعمل فقط إذا: %1$s · %2$s</string>
     <string name="plans_last">الأخير %1$s · %2$s</string>
+    <string name="plans_failed_reason">لم ينجح: %1$s</string>
     <string name="plans_never_run">لم يُشغّل بعد</string>
     <string name="plans_source_user">يدوي</string>
     <string name="plans_source_model">النموذج</string>

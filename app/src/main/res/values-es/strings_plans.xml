@@ -75,6 +75,7 @@
     <string name="plans_next">%1$s · próxima %2$s</string>
     <string name="plans_condition">Se ejecuta solo si: %1$s · %2$s</string>
     <string name="plans_last">Última %1$s · %2$s</string>
+    <string name="plans_failed_reason">No se pudo: %1$s</string>
     <string name="plans_never_run">Aún no se ha ejecutado</string>
     <string name="plans_source_user">Manual</string>
     <string name="plans_source_model">Modelo</string>

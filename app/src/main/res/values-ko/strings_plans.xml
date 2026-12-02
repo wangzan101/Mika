@@ -73,6 +73,7 @@
     <string name="plans_next">%1$s · 다음 %2$s</string>
     <string name="plans_condition">조건이 맞을 때만 실행: %1$s · %2$s</string>
     <string name="plans_last">마지막 %1$s · %2$s</string>
+    <string name="plans_failed_reason">실패: %1$s</string>
     <string name="plans_never_run">아직 실행된 적 없어요</string>
     <string name="plans_source_user">수동</string>
     <string name="plans_source_model">모델</string>

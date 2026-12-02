@@ -74,6 +74,7 @@
     <string name="plans_next">%1$s · اجرای بعدی %2$s</string>
     <string name="plans_condition">فقط با تحقق شرط اجرا می‌شود: %1$s · %2$s</string>
     <string name="plans_last">آخرین مورد %1$s · %2$s</string>
+    <string name="plans_failed_reason">انجام نشد: %1$s</string>
     <string name="plans_never_run">هنوز اجرا نشده</string>
     <string name="plans_source_user">دستی</string>
     <string name="plans_source_model">مدل</string>

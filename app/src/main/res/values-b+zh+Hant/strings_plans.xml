@@ -73,6 +73,7 @@
     <string name="plans_next">%1$s · 下次 %2$s</string>
     <string name="plans_condition">滿足條件才執行：%1$s · %2$s</string>
     <string name="plans_last">上次 %1$s · %2$s</string>
+    <string name="plans_failed_reason">沒成功：%1$s</string>
     <string name="plans_never_run">還沒執行過</string>
     <string name="plans_source_user">手動</string>
     <string name="plans_source_model">模型</string>

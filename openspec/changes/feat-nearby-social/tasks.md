@@ -22,13 +22,13 @@
 - [x] 1.2 `:peer/crypto` 记录层：长度前缀帧、AES-256-GCM、方向 + 递增序号、帧上限；乱序 / 重放 / 截断用例（§3.4）
 - [x] 1.3 `:peer/wire`：信封与 JSON 编解码、P1 消息正文、功能声明、未知类型容错、收方去重（§4；会话 / 中转 / 群的正文随各阶段加）
 - [x] 1.4 `:app` 网络：`PeerServer`（只收私有地址、握手名额、失败冷却）、`PeerSocket` / `HandshakeIo`、`PeerLink`（读循环 + 收件箱、心跳、关闭原因）、`LinkRegistry`（每好友一条、重复连接裁决）；本机回环上的双端测试（§5）
-- [ ] 1.5 `PeerService`（specialUse 前台服务）与 `PeerRuntime` 生命周期：有好友且开关开时常驻，暂停 / 退出即停（§5.4）
-- [ ] 1.6 局域网引导：`NsdManager` 注册与发现（配对模式 TXT）、串行解析、「附近」列表、安全码确认页（待做）；名片交换与存好友的流程 `PairingSession` / `Cards` 已完成（§6.3、§6.5）
-- [ ] 1.7 NFC 引导：`HostApduService` + `apduservice.xml`、Reader Mode 角色交替（待做）；`:peer` APDU 分块协议、引导包 TLV、配对上下文、传输选择规则（已完成，§6.1、§6.2）
-- [ ] 1.8 临时热点传输：`LocalOnlyHotspot` 开启与凭据读取（API 29 / 30+ 分支）、`WifiNetworkSpecifier` 连入、只在该 `Network` 上建 socket；权限申请文案（§6.4）
-- [ ] 1.9 同名新身份强提示（`PairingSession` 已给出提示状态，界面待做）；删好友（撤销其授权、结束会话、换在线标签密钥——`PresenceKeys.rotate` 已有）
-- [ ] 1.10 在线状态：在线标签密钥（`PresenceKeys` 已完成）、HMAC 轮换标签（`PresenceTag` 已完成）、随机服务名轮换、认出后主动连接、好友列表在线点（待做）；心跳与离线判定已在链路里（§7）
-- [ ] 1.11 Manifest：`NFC`、`CHANGE_WIFI_STATE`、`ACCESS_WIFI_STATE`、`CHANGE_NETWORK_STATE`、`NEARBY_WIFI_DEVICES`（neverForLocation）、HCE 服务、`PeerService`；NFC / HCE 为可选硬件（§16）
+- [x] 1.5 `PeerService`（specialUse 前台服务）与 `PeerRuntime` 生命周期：有好友（或加好友页开着）且开关开时常驻，暂停 / 退出 / 「让好友找到我」关即停；`PeerNode` 网络核心（§5.4）
+- [x] 1.6 局域网引导：`NsdManager` 注册与发现（配对模式 TXT）、串行解析、「附近」列表、安全码确认页、名片交换、存好友（§6.3、§6.5）
+- [x] 1.7 NFC 引导：`HostApduService` + `peer_apdu_service.xml`、Reader Mode 角色交替、`:peer` APDU 分块协议与引导包 TLV、配对上下文、传输选择规则（§6.1、§6.2）
+- [x] 1.8 临时热点传输：`LocalOnlyHotspot` 开启与凭据读取（API 29 / 30–32 / 33+ 分支）、`WifiNetworkSpecifier` 连入、只在该 `Network` 上建 socket；权限申请文案（§6.4）
+- [x] 1.9 同名新身份强提示（安全码页红字 + 二次确认）；删好友（撤销其授权、断开并发 bye、换在线标签密钥并推新名片）
+- [x] 1.10 在线状态：在线标签密钥、HMAC 轮换标签、随机服务名每 15 分钟轮换、认出后主动连接、心跳与离线判定；好友列表与名片页标「在线」（§7）
+- [x] 1.11 Manifest：`NFC`、`CHANGE_WIFI_STATE`、`ACCESS_WIFI_STATE`、`CHANGE_NETWORK_STATE`、`NEARBY_WIFI_DEVICES`（neverForLocation）、HCE 服务、`PeerService`；NFC / HCE 为可选硬件（§16）
 - [ ] 1.12 验证：两台真机局域网配对、NFC 配对（含一台无 NFC 走局域网）、热点配对各一遍，同网在线互见；取证 `evidence/`
 
 ## 2. P2 授权与会话（owner 模型）

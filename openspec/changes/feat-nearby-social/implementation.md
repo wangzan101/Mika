@@ -335,7 +335,7 @@ object WireJson {
 - 已实现：`Envelope` / `WireJson`（`encode` / `decode` / `body` / `envelope` / `bare` / `ack` / `nack`）、P1 的正文（`Card`、`CardAgent`、`GrantView`、`PairConfirm`、`Bye`、`Nack`）、`MessageTypes.needsAck`、`RecentIds`、`FrameCodec`。会话、中转、群的正文在各自阶段加。
 - 测试 `WireTest`：编解码往返；未知字段忽略；`body` 缺必填字段 → `WireException(bad_request)`；外层坏 → `bad_envelope`；ack / nack 引用原编号；去重的容量与过期；帧的超长、负长度与截断。未知类型回 nack、不断链由链路测试覆盖（§5.2）。
 
-## 5. 网络与链路（tasks 1.4 已实现，1.5 待做）
+## 5. 网络与链路（tasks 1.4、1.5，已实现）
 
 ### 5.1 监听与拨号
 
@@ -445,8 +445,13 @@ class PeerRuntime(private val app: MikaApp) {
 - `PeerService`：`foregroundServiceType="specialUse"`，通知低优先级「Mika 好友在线中」+「关闭」按钮；有进行中的会话时通知改为「B 正在使用 agent 名」+「结束」（高优先级一次性提醒另发，见 §10.4）。写法照 `app/wechat/WechatService.kt`。
 - 进行中的会话期间持 `WifiManager.createWifiLock(WIFI_MODE_FULL_LOW_LATENCY, "mika:peer")`，会话全部结束即释放。
 - 设置页「好友」里加开关「让好友找到我」（关 = 不起服务；已有链路断开），默认开。
+- 实际实现：
+  - `PeerNode`（`app/peers/PeerNode.kt`，不碰安卓 API）：一个 `PeerServer`、一个 `LinkRegistry`、配对会话与在线发现都在这里；局域网发现经 `Discovery` 接口（安卓上是 `PeerNsd`），JVM 单测里两个节点经本机回环 + 内存发现对跑（`PeerNodeTest`）。
+  - `PeerRuntime.shouldRun()` = 功能开关开 && 没退出 && 没暂停 && 「让好友找到我」开 && （有好友 || 加好友页开着）；`sync()` 按它开 / 停 `PeerService`。运行时创建后监听 `MikaPause.state` 与退出标记，变化即重新 `sync()`；`MikaApp` 启动与退出后恢复时（功能开关开着）各 `sync()` 一次，`MikaQuit` 停服务，开发者选项的开关改动后 `sync()`。
+  - `PeerService`（`specialUse`，通知编号 30_004）：进前台后在 IO 线程读身份、起节点；身份不可用即停。通知上的「关闭」= 关掉「让好友找到我」。
+  - 重置身份后 `PeerRuntime.identityReset()` 丢弃旧节点、按新身份重起。会话期间的 Wi-Fi 锁随 P2 的会话一起加。
 
-## 6. 配对（tasks 1.6–1.9）
+## 6. 配对（tasks 1.6–1.9，已实现，待真机验证）
 
 ### 6.1 NFC：HCE 卡模拟 + Reader Mode
 
@@ -480,7 +485,8 @@ class NfcPairingReader(private val activity: Activity, private val session: NfcP
 }
 ```
 
-- 角色交替 `NfcRoleCycler`：加好友页的协程循环「`enable()` → 随机 400–900 ms → 不 `busy` 时 `disable()` → 随机 400–900 ms」，拿到对方引导包即停。开着 Reader Mode 的手机不当卡，所以必须交替。
+- 角色交替（实现为 `NfcPairing.cycleRoles`）：加好友页的协程循环「开 Reader Mode → 随机 400–900 ms → 不在读时关 → 随机 400–900 ms」。开着 Reader Mode 的手机不当卡，所以必须交替。卡方与读方任一端拿到对方的引导包都只回调一次；碰完（成功或失败）换一个新会话（新的配对随机数）。
+- 实际文件：`peers/nfc/PairingApduService.kt`、`peers/nfc/NfcPairing.kt`（会话、读方、角色交替、偏好服务）、`res/xml/peer_apdu_service.xml`（类别 `other`，`requireDeviceUnlock`）；Manifest 声明 `NFC` 权限、`android.hardware.nfc(.hce)` 非必需。
 - 页面 `onResume` 里 `CardEmulation.getInstance(adapter).setPreferredService(activity, ComponentName(activity, PairingApduService::class.java))`，`onPause` 里 `unsetPreferredService`，确保 AID 落到本 App。
 - 手机没有 NFC / 没开 NFC：「碰一碰」入口显示原因并引导到「附近」（局域网）或系统 NFC 设置。
 
@@ -523,7 +529,8 @@ class NfcPairingReader(private val activity: Activity, private val session: NfcP
 
 - 注册：`NsdServiceInfo().apply { serviceName = "mika-" + 随机 8 位十六进制; serviceType = "_mika._tcp"; port = server.port; setAttribute("v", "1"); setAttribute("m", "pair"); setAttribute("nm", 昵称.take(20)) }`；只在「加好友 › 附近」页面期间注册配对实例，离开即 `unregisterService`。
 - 发现：`discoverServices("_mika._tcp", NsdManager.PROTOCOL_DNS_SD, listener)`；解析：API 34+ 用 `registerServiceInfoCallback`，以下用 `resolveService` 并**串行排队**（同时只能解析一个，否则 `FAILURE_ALREADY_ACTIVE`）；跳过本机自己的服务名。
-- 列表项点开 → `PeerConnector.connect` → `Initiator(PAIR, ctx = null, acceptResponder = { true })` → 安全码页。响应方 `acceptInitiator` 只在本机处于「附近」页时对 PAIR 返回 true。
+- 列表项点开 → `PeerNode.pairWith` → `Initiator(PAIR, ctx = null, acceptResponder = { true })` → 安全码页（`PairingScreen`）。响应方 `acceptInitiator` 只在本机处于「附近」页时对 PAIR 返回 true，且同一时刻只配对一位。
+- 实际实现：`PeerNsd`（`NsdManager`，服务类型 `_mika._tcp`，发现到的实例串行解析；安卓 14+ 取 `hostAddresses`）。配对实例 TXT：`v=1`、`m=pair`、`nm=昵称（≤ 20 字）`。发现是持续的：配对实例一直记着，只在附近页打开时列出。认不出自己的广播时（系统重名改名）按「本机地址 + 本机端口」排除。
 
 ### 6.4 临时热点（`LocalHotspotHost` / `HotspotJoiner`）
 
@@ -564,6 +571,7 @@ suspend fun HotspotJoiner.join(h: HotspotInfo): Network = suspendCancellableCoro
 
 - 权限：开热点前按版本申请 `NEARBY_WIFI_DEVICES`（33+）或 `ACCESS_FINE_LOCATION`（29–32，且检查定位开关）；连入不需要位置权限。
 - 配对结束（成功、失败、离开页面）一律 `reservation.close()`、`unregisterNetworkCallback`。
+- 实际文件：`peers/hotspot/LocalHotspot.kt`（`LocalHotspotHost.start / address / stop`、`HotspotJoiner.join / release`）。开热点后本机在热点上的地址取 ap / swlan / softap 接口上出现的地址（最多等 3 秒）；热点信息与端点写进下一次碰一碰的引导包。加好友页上「开临时热点」按版本申请 `NEARBY_WIFI_DEVICES`（33+）或 `ACCESS_FINE_LOCATION`（29–32）。
 - 真机注意：部分机型开热点时本机 Wi-Fi 断开（STA/AP 不能并发）；WPA3 过渡模式按 WPA2 连。
 
 ### 6.5 配对协调（`PairingCoordinator`）
@@ -580,9 +588,10 @@ Idle → Bootstrapped(peerPayload?)          // NFC 拿到引导包，或「附�
 - 已实现 `PairingSession`（`app/peers/pairing`）：只管状态与收发，**不关链路**——进入终态后由调用方等 `CLOSE_GRACE_MS`（2 秒）再关：立刻关的话，本机接收缓冲里没读的回应会让关闭变成 RST，对端可能丢掉还在路上的名片，出现一边存了好友、一边失败。比对完之前到的名片不认；同名提示用握手前看到的对方昵称（「附近」列表的 `nm` 或 NFC 引导包里的昵称）在安全码页就给出。`Cards.toContact` 只从握手取身份与公钥，名片文字一律 `PeerText.clean`（复用 `ConfirmationCopy.plain` 的规则），名字为空的 agent、重复 ID、超长标签丢弃，在线标签密钥不是 32 字节当没有。
 - 存好友：`Contact(identityId, publicKey, displayName = PeerText.clean(card.name), agents, presenceKey, verifiedAtMillis, pairedVia = nfc|lan)`（已改：`publicKeysetJson` → `publicKey` 的 base64url，不存安全码本身）。本机名片上的昵称存在 `files/peer/profile-v1.json`（`FilePeerStore.profile`），在线标签密钥由 `PresenceKeys` 加密存 `presence-v1.bin`。
 - 同名提示：`store.contacts.any { it.displayName == card.name && it.identityId != peer.id }` → 安全码页上方红色提示，「一致」按钮需二次确认。
-- 删好友：撤销全部授权 → 结束会话 → 退出与他的群 → 换本机在线标签密钥 → 发 `bye{reason="unfriend"}` → 删联系人。
+- 删好友：撤销全部授权 → 结束会话 → 退出与他的群 → 换本机在线标签密钥 → 发 `bye{reason="unfriend"}` → 删联系人。实际顺序（`PeerNode.unfriend`）：撤销授权 → **先删联系人** → 发 bye 并关链路 → 换在线标签密钥并重新广播 → 推新名片给其余在线好友；新链路登记后会再核对一次好友关系，删好友时正在进行的握手不会留下链路。收到名片时用 `FilePeerStore.updateContact`（同一把锁里「还在才更新」，与删除互斥），删好友时恰好到达的名片不会把已删的好友写回来。
+- 界面：「加好友」页（`AddFriendScreen`：碰一碰 + 临时热点 + 附近）、安全码页（`PairingScreen`：大字号安全码、同名提示与二次确认、等对方、结果）、好友页加昵称与「让好友找到我」、好友列表与名片页标「在线」、名片页「删除好友」（先确认）。
 
-## 7. 在线状态（tasks 1.10；`PresenceTag` 已实现）
+## 7. 在线状态（tasks 1.10，已实现，待真机验证）
 
 ```kotlin
 // peer/presence/PresenceTag.kt
@@ -602,7 +611,7 @@ object PresenceTag {
 - 广播（`PresenceTracker`）：服务运行期间注册常规实例（不带 `m=pair`、不带昵称），TXT：`v=1`、`n=<8 字节随机 base64>`、`h=<标签 base64>`；每 15 分钟换服务名、`n`、`h`（注销再注册）。
 - 识别：发现到非配对实例 → 解析 → 对每个有 `presenceKey` 的好友 `matches(...)` → 认出且没有链路 → 拨号 + `Initiator(LINK, acceptResponder = { it.id == 那位好友 })`。
 - 离线：链路关闭即离线；在线点只看 `LinkRegistry.online`。
-- 测试：标签确定性、相邻时段容忍、不同密钥不误认；`PresenceTracker` 用假 NSD 驱动「发现 → 识别 → 拨号」。
+- 测试：标签确定性、相邻时段容忍、不同密钥不误认；「发现 → 识别 → 拨号」由 `PeerNodeTest` 用内存发现驱动（没有单独的 `PresenceTracker` 类，逻辑在 `PeerNode` 里）。同一位好友 10 秒内不重拨；每次连上都互发名片，换过的在线标签密钥随之下发。
 
 ## 8. 授权（tasks 2.1、2.4、2.9、2.16、3.6）
 

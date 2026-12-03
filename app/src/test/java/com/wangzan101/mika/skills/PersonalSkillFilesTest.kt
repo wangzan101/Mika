@@ -144,7 +144,7 @@ class PersonalSkillFilesTest {
         assertEquals(journalLines, journal.readLines().size)
         // 结果照样落盘
         val saved = files().get("my-trip")!!
-        assertEquals(listOf("verified"), saved.outcomes)
+        assertEquals(listOf("pass", "fail", "verified"), saved.outcomes)
         assertEquals(SkillStatus.active, saved.status)
     }
 

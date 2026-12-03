@@ -59,7 +59,7 @@ class KeyguardDiagnosticsTest {
             KeyguardDiagnostics.windowInfo(0, 2032, "com.android.systemui", focused = true, active = true),
         )
         val redacted = KeyguardDiagnostics.windowInfo(1, 1, "user text\nnext", focused = false, active = false)
-        assertEquals("window_info[index=1,type=1,package=other,focused=false,active=false]", redacted)
+        assertEquals("window_info[index=1,type=1,package=user_text_next,focused=false,active=false]", redacted)
     }
 
     @Test fun probeSeparatesRecognitionFromReadiness() {

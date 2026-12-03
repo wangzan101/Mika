@@ -320,6 +320,18 @@ class DeviceAccessTest {
         assertEquals(0, p.entries)
     }
 
+    /** 最后一轮扫描用完了预算,这期间用户自己解了锁:按收尾时的状态报 unlocked,不报认不出锁屏。 */
+    @Test fun unlockDuringTheLastScanIsReportedAsUnlocked() = runTest {
+        val p = Port().apply {
+            readyTarget = false
+            scanDelay = 30
+            targetHook = { current = current.copy(keyguardShowing = false, deviceLocked = false) }
+        }
+        val s = Store()
+        assertEquals("unlocked", access(p, s, 10, 30).unlock().status)
+        assertEquals(0, p.entries)
+    }
+
     @Test fun unsupportedKeyguardReturnsDiagnosticsWithoutCredentials() = runTest {
         val p = Port().apply {
             readyTarget = false

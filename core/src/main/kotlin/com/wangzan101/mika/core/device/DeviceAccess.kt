@@ -126,7 +126,7 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         }
         if (!panelRevealed && !retrying(budget, enabled = woke, ::allowed) { navigate("dismiss", port::dismiss) }) {
             if (!allowed()) return@withLock result("disabled", now)
-            return@withLock result("dismiss_failed", now, keyguardDiagnostics = navigationDiagnostics())
+            return@withLock result("dismiss_failed", read() ?: now, keyguardDiagnostics = navigationDiagnostics())
         }
         now = await(budget, now) { !allowed() || it.ready || it.secure && it.keyguardShowing }
             ?: return@withLock result("device_unavailable")
@@ -172,6 +172,9 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
                 }
             }
             if (!targetReady) {
+                // 最后一轮扫描期间用户可能自己解了锁:按收尾时的状态报
+                read()?.let { now = it }
+                if (now.ready) return@withLock result("unlocked", now)
                 if (!allowed()) return@withLock result("disabled", now)
                 val active = now.interactive && now.keyguardShowing && now.deviceLocked
                 val detected = lastProbe?.detectedKind?.takeIf { active }

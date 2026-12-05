@@ -4,7 +4,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Main-thread policy only. Runtime binds the lease to a single Call and its InCallService. */
-internal class TelecomMuteLease private constructor(private val originalMuted: Boolean) {
+internal class TelecomMuteLease private constructor(
+    private val originalMuted: Boolean,
+    /** 见 [CallAudioCompat]:不去静音手机麦克风,也不要求 Telecom 确认静音。 */
+    private val keepMicOpen: Boolean = false,
+) {
     enum class Release {
         PRESERVE, VERIFY_OVERRIDE, REQUEST_UNMUTE, VERIFY_UNMUTED;
 
@@ -14,7 +18,7 @@ internal class TelecomMuteLease private constructor(private val originalMuted: B
         }
     }
 
-    val needsMuteRequest: Boolean get() = !originalMuted
+    val needsMuteRequest: Boolean get() = !keepMicOpen && !originalMuted
     private var muteRequested = false
     private var telecomAcknowledged = originalMuted
     private var relinquished = false
@@ -38,7 +42,7 @@ internal class TelecomMuteLease private constructor(private val originalMuted: B
     }
 
     fun isConfirmed(telecomMuted: Boolean?, hardwareMuted: Boolean?): Boolean =
-        !releasing && !relinquished && telecomAcknowledged && telecomMuted == true && hardwareMuted == true
+        !releasing && !relinquished && (keepMicOpen || telecomAcknowledged && telecomMuted == true && hardwareMuted == true)
 
     fun beginRelease(sameCall: Boolean): Release {
         val alreadyReleasing = releasing
@@ -52,8 +56,13 @@ internal class TelecomMuteLease private constructor(private val originalMuted: B
     }
 
     companion object {
-        fun fromBaseline(telecomMuted: Boolean?, hardwareMuted: Boolean?): TelecomMuteLease? =
-            telecomMuted?.takeIf { it == hardwareMuted }?.let(::TelecomMuteLease)
+        fun fromBaseline(
+            telecomMuted: Boolean?,
+            hardwareMuted: Boolean?,
+            keepMicOpen: Boolean = CallAudioCompat.keepHandsetMicOpen,
+        ): TelecomMuteLease? =
+            if (keepMicOpen) TelecomMuteLease(originalMuted = false, keepMicOpen = true)
+            else telecomMuted?.takeIf { it == hardwareMuted }?.let { TelecomMuteLease(it) }
     }
 }
 

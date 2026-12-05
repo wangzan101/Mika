@@ -436,6 +436,7 @@ internal class ShellCallAudio(private val context: Context) {
         private var upOffset = 0
         private var downStalledSince = 0L
         private var routeMissingSince = 0L
+        private var modeLostSince = 0L
         private var flushStage = UplinkFlushStage.NONE
         private val downBuffer = ByteArray(CAPTURE_RATE / 50 * 2)
         private val upBuffer = ByteArray(PLAY_RATE / 50 * 2)
@@ -452,7 +453,7 @@ internal class ShellCallAudio(private val context: Context) {
         fun requireCallMicrophoneMute() {
             // Telecom owns this state. AudioManager writes race its authoritative state,
             // and could re-mute after the user has explicitly taken control.
-            check(manager.isMicrophoneMute) { "Telecom has not muted the handset microphone." }
+            check(KEEP_MIC_OPEN || manager.isMicrophoneMute) { "Telecom has not muted the handset microphone." }
         }
 
         fun establishRoute() {
@@ -482,7 +483,7 @@ internal class ShellCallAudio(private val context: Context) {
                 ensureActive = {
                     if (startupGuard != null) startupGuard() else {
                         check(!closed && owner.isBinderAlive && inPstnCall()) { "Cellular call or its owner ended." }
-                        check(manager.isMicrophoneMute) { "Handset microphone was unmuted." }
+                        check(KEEP_MIC_OPEN || manager.isMicrophoneMute) { "Handset microphone was unmuted." }
                         updateRoutes()
                     }
                 },
@@ -533,8 +534,13 @@ internal class ShellCallAudio(private val context: Context) {
                         val result = synchronized(io) {
                             if (closed) return@Thread
                             if (now - checkedAt >= DEVICE_CHECK_MS) {
-                                check(inPstnCall()) { "Cellular audio mode ended." }
-                                check(manager.isMicrophoneMute) { "Handset microphone was unmuted." }
+                                if (inPstnCall()) modeLostSince = 0L
+                                else {
+                                    // 华为系切换音频模式时会短暂离开 IN_CALL,持续一会儿才算通话音频结束
+                                    if (modeLostSince == 0L) modeLostSince = now
+                                    check(KEEP_MIC_OPEN && now - modeLostSince < MODE_LOST_GRACE_MS) { "Cellular audio mode ended." }
+                                }
+                                check(KEEP_MIC_OPEN || manager.isMicrophoneMute) { "Handset microphone was unmuted." }
                                 updateRoutes()
                                 checkPlaybackHealth(now)
                                 checkedAt = now
@@ -582,7 +588,7 @@ internal class ShellCallAudio(private val context: Context) {
             if (!playbackRouteReady()) {
                 playbackDiagnostics.endZeroStreak(now)
                 if (routeMissingSince == 0L) routeMissingSince = now
-                check(txDevice < 0 && now - routeMissingSince < ROUTE_TIMEOUT_MS) {
+                check(txDevice < 0 && now - routeMissingSince < routeTimeoutMs()) {
                     "Uplink did not route to the telephony device (actual type $txDevice)."
                 }
                 return progressed
@@ -607,7 +613,26 @@ internal class ShellCallAudio(private val context: Context) {
                 upBytes += count
                 progressed = progressed || count > 0
             }
+            if (sampleBytes == 0 && KEEP_MIC_OPEN) feedKeepAlive(now)
             return progressed
+        }
+
+        /** 华为系:空闲的 VOICE_COMMUNICATION 播放轨会欠载,被 HAL 关掉(AudioTrack_Buffer_Timeout);两句之间垫约 60ms 静音。 */
+        private var keepAliveAt = 0L
+        private var keepAliveFrames = 0L
+        private val keepAliveSilence = ByteArray(PLAY_RATE / 50 * 2)
+        private fun feedKeepAlive(now: Long) {
+            if (now - keepAliveAt < 20L) return
+            val head = if (samplePlaybackHead(now)) playbackDiagnostics.playbackHeadFrames else -1L
+            if (head >= 0L) {
+                val queued = playbackDiagnostics.playbackEpochDataBytes / 2L + playbackDiagnostics.playbackPrimeFrames +
+                    keepAliveFrames - head
+                if (queued >= PLAY_RATE * 60L / 1000L) return
+            }
+            keepAliveAt = now
+            // 不记作模型音频:不能影响卡顿 / 排队的判断
+            val count = track.write(keepAliveSilence, 0, keepAliveSilence.size, AudioTrack.WRITE_NON_BLOCKING)
+            if (count > 0) keepAliveFrames += count / 2
         }
 
         fun flush() {
@@ -633,6 +658,7 @@ internal class ShellCallAudio(private val context: Context) {
                     flushStage = UplinkFlushStage.FLUSH
                     track.flush()
                     playbackDiagnostics.recordTrackFlush()
+                    keepAliveFrames = 0L
                     txDevice = -1
                     flushStage = UplinkFlushStage.PLAY
                     track.play()
@@ -645,7 +671,7 @@ internal class ShellCallAudio(private val context: Context) {
             }
         }
 
-        private fun playbackRouteReady(): Boolean = backend == REDIRECT || txDevice == AudioDeviceInfo.TYPE_TELEPHONY
+        private fun playbackRouteReady(): Boolean = backend == REDIRECT || txIsTelephony(txDevice)
 
         private fun samplePlaybackHead(atMs: Long = SystemClock.elapsedRealtime()): Boolean = try {
             playbackDiagnostics.recordPlaybackHead(track.playbackHeadPosition, atMs)
@@ -686,6 +712,7 @@ internal class ShellCallAudio(private val context: Context) {
             }
             track = trackFactory()
             playbackDiagnostics.recordTrackFlush()
+            keepAliveFrames = 0L
             txDevice = -1
             primePlayback()
             playbackDiagnostics.recordRebuild(dropped)
@@ -816,6 +843,15 @@ internal class ShellCallAudio(private val context: Context) {
         private const val PLAY_RATE = 24000
         private const val DEVICE_CHECK_MS = 100L
         private const val ROUTE_TIMEOUT_MS = 700L
+        /** 华为系路由建立慢,见 [com.wangzan101.mika.calls.CallAudioCompat]。 */
+        private const val COMPAT_ROUTE_TIMEOUT_MS = 5_000L
+        private const val MODE_LOST_GRACE_MS = 3_000L
+        private val KEEP_MIC_OPEN: Boolean get() = com.wangzan101.mika.calls.CallAudioCompat.keepHandsetMicOpen
+        private fun routeTimeoutMs(): Long = if (KEEP_MIC_OPEN) COMPAT_ROUTE_TIMEOUT_MS else ROUTE_TIMEOUT_MS
+
+        /** 上行播放轨的实际设备算不算进了通话:华为系报的是听筒,声音实际进上行。 */
+        internal fun txIsTelephony(tx: Int, keepMicOpen: Boolean = KEEP_MIC_OPEN): Boolean =
+            tx == AudioDeviceInfo.TYPE_TELEPHONY || keepMicOpen && tx == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
         private const val MAX_CAPTURE_STALL_MS = 500L
         private const val MAX_CAPTURE_SILENCED_MS = 2_000L
         private const val MAX_CAPTURE_SILENCE_POLL_GAP_MS = DEVICE_CHECK_MS * 3
@@ -863,7 +899,7 @@ internal class ShellCallAudio(private val context: Context) {
             check(rxDevice < 0 || rxDevice == AudioDeviceInfo.TYPE_TELEPHONY) {
                 "Downlink unexpectedly routed to device type $rxDevice."
             }
-            check(txDevice < 0 || txDevice == AudioDeviceInfo.TYPE_TELEPHONY) {
+            check(txDevice < 0 || txIsTelephony(txDevice)) {
                 "Uplink unexpectedly routed to device type $txDevice."
             }
         }
@@ -886,11 +922,11 @@ internal class ShellCallAudio(private val context: Context) {
                 }
             }
             primeSilence { guardedSample() }
-            val deadline = nowMs() + ROUTE_TIMEOUT_MS
+            val deadline = nowMs() + routeTimeoutMs()
             do {
                 val (_, tx) = guardedSample()
                 // A redirection track may hide its physical sink; a known speaker is never ready.
-                if (tx == AudioDeviceInfo.TYPE_TELEPHONY || backend == REDIRECT && tx < 0) return
+                if (txIsTelephony(tx) || backend == REDIRECT && tx < 0) return
                 val remaining = deadline - nowMs()
                 check(remaining > 0L) { "Uplink telephony route was not confirmed." }
                 awaitRetry(minOf(20L, remaining))

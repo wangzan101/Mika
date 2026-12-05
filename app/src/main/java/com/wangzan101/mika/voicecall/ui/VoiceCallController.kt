@@ -181,7 +181,7 @@ class VoiceCallController(
             return
         }
         // 应用内通话只用双向实时语音协议:别的协议进不去,也不静默失败,门禁页说明并引到配置
-        if (profile.protocol != CallVoiceProtocol.VOLC_DUPLEX) {
+        if (!profile.protocol.supportsInAppCall) {
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
         }
@@ -269,7 +269,7 @@ class VoiceCallController(
         cancelCallScope()
         val standard = standard()
         val profile = if (standard) null else activeProfile()
-        if (!standard && (profile == null || profile.protocol != CallVoiceProtocol.VOLC_DUPLEX)) {
+        if (!standard && (profile == null || !profile.protocol.supportsInAppCall)) {
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
         }

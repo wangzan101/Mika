@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,7 +56,8 @@ class RunRecoveryTest {
         val channel = RecordingChannel(channelId)
         val outboxStore = MemoryOutboxStore()
         val outbox = Outbox(outboxStore)
-        val conversations = ConversationStore(tmp.newFolder())
+        val dir = tmp.newFolder()
+        val conversations = ConversationStore(dir)
         val recovery = RunRecovery(store, outbox, { channel }, NoTriggers, conversations, scope, records)
     }
 
@@ -288,6 +290,34 @@ class RunRecoveryTest {
         assertEquals(full.take(max - 1) + "…", rig.conversations.turns("thread-a").single().outcome.substringAfter("\n"))
         // 通知里的目标照旧不带省略号
         assertEquals("字".repeat(39) + "：运行中断，可在对话里重新发起", (rig.channel.sent.single() as Delivery.Notice).text)
+    }
+
+    // 运行创建后对话被删过(代次加一),进程重启后经 RunRecovery 补写中断交代:过期运行不把已删的对话写回来
+    @Test fun interruptedRunDoesNotReviveAConversationDeletedBeforeRestart() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        val thread = "thread-a"
+        rig.conversations.append(thread, Turn("查天气", "晴", "succeeded"))
+        rig.conversations.delete(thread)
+        // 删前的运行:账本里记的是删前的代次(旧的运行记录没有这一项,按 0 算)
+        rig.store.save(run("a").copy(goal = "查天气"))
+        assertEquals(0L, rig.store.get(RunId("a"))?.epoch)
+
+        // 进程重启:恢复用新打开的 ConversationStore,只认盘上的代次,没有进程内 deleted 墓碑
+        val restarted = ConversationStore(rig.dir)
+        RunRecovery(rig.store, rig.outbox, { rig.channel }, NoTriggers, restarted, this).recover()
+
+        // 进程内和重新打开(没有进程内墓碑、代次从盘上读回来)都还是删掉的样子
+        assertTrue(rig.conversations.turns(thread).isEmpty())
+        assertTrue(rig.conversations.list().isEmpty())
+        assertFalse(rig.conversations.exists(thread))
+        assertTrue(restarted.turns(thread).isEmpty())
+        assertTrue(restarted.list().isEmpty())
+        assertFalse(restarted.exists(thread))
+        assertTrue(ConversationStore(rig.dir).turns(thread).isEmpty())
+        assertTrue(ConversationStore(rig.dir).list().isEmpty())
+        assertFalse(ConversationStore(rig.dir).exists(thread))
+        // 中断照常告知
+        assertEquals(listOf("interrupted:a"), rig.channel.sent.map { it.id })
     }
 
     // 条件检查运行的目标带着网页来的基准:中断时对话里记用户写的条件,不记生成的检查目标

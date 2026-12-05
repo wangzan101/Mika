@@ -1,6 +1,9 @@
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
+import com.wangzan101.mika.core.frontdesk.DeskPrompt
+import com.wangzan101.mika.core.frontdesk.DeskToolSet
+import com.wangzan101.mika.core.frontdesk.DeskTools
 import kotlinx.serialization.json.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -16,8 +19,11 @@ internal object OpenAiCallProtocol {
      */
     fun url(endpoint: String, model: String): okhttp3.HttpUrl {
         val base = endpoint.trim().ifEmpty { ENDPOINT }
-        require(base.startsWith("wss://")) { "接口地址必须是有效的 wss 地址" }
-        val parsed = requireNotNull(("https://" + base.removePrefix("wss://")).toHttpUrlOrNull()) { "接口地址必须是有效的 wss 地址" }
+        // ws:// is allowed for a provider inside the LAN without TLS (self-hosted realtime).
+        require(base.startsWith("wss://") || base.startsWith("ws://")) { "接口地址必须是有效的 ws 或 wss 地址" }
+        val scheme = if (base.startsWith("ws://")) "http://" else "https://"
+        val host = base.removePrefix("wss://").removePrefix("ws://")
+        val parsed = requireNotNull((scheme + host).toHttpUrlOrNull()) { "接口地址必须是有效的 ws 或 wss 地址" }
         return if (parsed.queryParameter("model") != null) parsed
         else parsed.newBuilder().addQueryParameter("model", model).build()
     }
@@ -26,7 +32,7 @@ internal object OpenAiCallProtocol {
         put("type", "session.update")
         putJsonObject("session") {
             put("type", "realtime")
-            put("instructions", config.systemPrompt)
+            put("instructions", instructions(config))
             val format = buildJsonObject { put("type", "audio/pcm"); put("rate", 24000) }
             putJsonObject("audio") {
                 putJsonObject("input") {
@@ -36,9 +42,19 @@ internal object OpenAiCallProtocol {
                 }
                 putJsonObject("output") { put("format", format); put("voice", config.speaker) }
             }
-            if (config.enablePhoneDtmf) put("tools", VolcRealtimeProtocol.phoneCallTools(config.languageTag))
+            val tools = buildList<JsonElement> {
+                if (config.enablePhoneDtmf) addAll(VolcRealtimeProtocol.phoneCallTools(config.languageTag))
+                if (config.agentTools) addAll(DeskTools.specs(DeskToolSet.User))
+            }
+            if (tools.isNotEmpty()) put("tools", JsonArray(tools))
         }
     }.toString()
+
+    /** In-app call makes the model the front desk, so the spoken desk prompt leads the instructions. */
+    private fun instructions(config: VolcRealtimeConfig): String = if (config.agentTools) {
+        listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona), config.systemPrompt)
+            .filter { it.isNotBlank() }.joinToString("\n\n")
+    } else config.systemPrompt
 
     fun errorKind(error: JsonObject?): VolcRealtimeException.Kind = when (error?.string("code")) {
         "invalid_api_key", "insufficient_permissions" -> VolcRealtimeException.Kind.AUTH

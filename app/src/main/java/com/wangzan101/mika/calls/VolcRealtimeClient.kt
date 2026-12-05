@@ -442,7 +442,8 @@ class VolcRealtimeSession internal constructor(
                 acceptResponseIdentity(response?.string("id"))
             }
             "response.done" -> if (openAi) handleOpenAiResponse(frame)
-            VolcRealtimeProtocol.FUNCTION_CALL -> if (!openAi) receiveFunctionCalls(frame, responseId)
+            VolcRealtimeProtocol.FUNCTION_CALL ->
+                if (openAi) receiveOpenAiFunctionCalls(frame, responseId) else receiveFunctionCalls(frame, responseId)
             VolcRealtimeProtocol.INPUT_AUDIO_COMMITTED -> publish(VolcRealtimeEvent.InputAudioCommitted)
             VolcRealtimeProtocol.USER_STARTED -> {
                 val itemId = frame.string("item_id")?.takeIf { it.isNotBlank() }
@@ -618,6 +619,20 @@ class VolcRealtimeSession internal constructor(
                 abort(VolcRealtimeException(OpenAiCallProtocol.errorKind(details?.get("error") as? JsonObject)))
             }
         }
+    }
+
+    /**
+     * OpenAI sends one call per event with the fields at the top level; the Volc parser reads a batch
+     * envelope, so wrap the frame and reuse the same validation instead of duplicating it.
+     */
+    private fun receiveOpenAiFunctionCalls(frame: JsonObject, responseId: String?) {
+        val id = frame.string("call_id") ?: run { invalidFrame(); return }
+        val item = buildJsonObject {
+            put("call_id", id)
+            frame.string("name")?.let { put("name", it) }
+            frame.string("arguments")?.let { put("arguments", it) }
+        }
+        receiveFunctionCalls(buildJsonObject { put("items", JsonArray(listOf(item))) }, responseId)
     }
 
     private fun receiveFunctionCalls(frame: JsonObject, responseId: String?) {

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.voice.ui
 
+import android.widget.Toast
 import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ import com.wangzan101.mika.ui.components.PillTone
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.SegmentedControl
 import com.wangzan101.mika.ui.components.StatusPill
+import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
@@ -148,9 +150,17 @@ fun VoiceServicesScreen(store: ProviderStore, onBack: () -> Unit, onOpenCustom: 
             is VoiceServicePage.Vendor -> VoiceVendors.byId(page.vendorId)?.let { VendorForm(it, back, ::apply) } ?: back()
             is VoiceServicePage.Detail -> {
                 val service = snapshot.services.firstOrNull { it.id == page.serviceId }
-                if (service == null) back()
+                if (service == null) { if (detail == page.serviceId) back() }
                 else VendorDetail(snapshot, service, voiceModels, back,
                     onChangeKey = VoiceVendors.forService(service.id)?.takeIf { it.builds(service.id) }?.let { vendor -> { vendorForm = vendor.id } } ?: onOpenCustom,
+                    onDelete = {
+                        viewModel.deleteService(service.id) { deleted ->
+                            if (deleted) {
+                                Toast.makeText(context, context.getString(R.string.voice_service_deleted, service.name), Toast.LENGTH_SHORT).show()
+                                back()
+                            }
+                        }
+                    },
                     onTest = { saved = listOf(encodeRef(it)) })
             }
             VoiceServicePage.Home -> ServiceList(
@@ -270,9 +280,10 @@ private sealed interface ListUi {
 @Composable
 private fun VendorDetail(
     snapshot: VoiceCatalogSnapshot, service: VoiceService, voiceModels: VoiceModelEnvironment,
-    onBack: () -> Unit, onChangeKey: () -> Unit, onTest: (VoiceModelRef) -> Unit,
+    onBack: () -> Unit, onChangeKey: () -> Unit, onDelete: () -> Unit, onTest: (VoiceModelRef) -> Unit,
 ) {
     val c = MikaTheme.colors
+    var confirmDelete by rememberSaveable(service.id) { mutableStateOf(false) }
     val models = snapshot.models.filter { it.serviceId == service.id }
     val vendor = VoiceVendors.forService(service.id)
     val refresher = remember { VoiceModelRefresher(voiceModels.catalog, voiceModels.accountResolver) }
@@ -314,6 +325,14 @@ private fun VendorDetail(
                 )
             }
         }
+        GroupCard {
+            ListRow(
+                MikaIcons.Trash, stringResource(R.string.voice_service_delete_title),
+                first = true, titleColor = c.bad, tone = TileTone.Bad,
+                onClick = { confirmDelete = true },
+                modifier = Modifier.testTag("vendor-delete-service"),
+            )
+        }
         val templated = VoiceModelLists.templated(models)
         VoiceCapability.entries.forEach { cap ->
             val all = models.filter { (cap in it.capabilities) }
@@ -346,6 +365,29 @@ private fun VendorDetail(
                 )
             }
         }
+    }
+    if (confirmDelete) {
+        MikaDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.voice_service_delete_title)) },
+            text = { Text(stringResource(R.string.voice_service_delete_message, service.name, models.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    onDelete()
+                }, modifier = Modifier.testTag("vendor-delete-service-confirm")) {
+                    Text(stringResource(R.string.voice_service_delete_confirm), color = c.bad)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmDelete = false },
+                    modifier = Modifier.testTag("vendor-delete-service-cancel"),
+                ) {
+                    Text(stringResource(R.string.voice_service_delete_cancel))
+                }
+            },
+        )
     }
     adding?.let { cap ->
         TextEntryDialog(

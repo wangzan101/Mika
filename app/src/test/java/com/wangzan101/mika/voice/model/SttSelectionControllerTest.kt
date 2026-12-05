@@ -16,6 +16,7 @@ import org.junit.Test
 
 internal class MemoryVoiceCatalogBackend(initial: String? = null) : VoiceCatalogBackend {
     var value: String? = initial
+    var failWrites = false
     var writes: Int = 0
         private set
     var clears: Int = 0
@@ -25,6 +26,7 @@ internal class MemoryVoiceCatalogBackend(initial: String? = null) : VoiceCatalog
 
     override fun write(value: String): Boolean {
         writes++
+        if (failWrites) return false
         this.value = value
         return true
     }

@@ -17,6 +17,9 @@ class UtteranceDetector(
     private val bargeInSpeechMs: Int = 360,
     private val maxUtteranceMs: Int = 30_000,
     private val prerollMs: Int = 300,
+    /** Absolute loudness needed to open / keep a turn; phone downlink is much quieter than a mic. */
+    private val minStart: Float = MIN_START,
+    private val minKeep: Float = MIN_KEEP,
 ) {
     enum class Signal { None, Start, Speech, End }
 
@@ -42,7 +45,7 @@ class UtteranceDetector(
         val level = Pcm16.level(frame)
         if (!inSpeech) {
             remember(frame)
-            val start = maxOf(floor * START_RATIO, MIN_START) * if (strict) STRICT_RATIO else 1f
+            val start = maxOf(floor * START_RATIO, minStart) * if (strict) STRICT_RATIO else 1f
             if (level > start) voicedMs += ms else {
                 voicedMs = 0
                 // Track the room: fall fast, rise slowly, only while nobody is talking.
@@ -59,7 +62,7 @@ class UtteranceDetector(
             return Signal.None
         }
         utteranceMs += ms
-        val keep = maxOf(floor * KEEP_RATIO, MIN_KEEP)
+        val keep = maxOf(floor * KEEP_RATIO, minKeep)
         if (level > keep) {
             speechBreakoutMs += ms
             // Only cancel the silence countdown if the sound persists for minSpeechMs (genuine speech resumed),

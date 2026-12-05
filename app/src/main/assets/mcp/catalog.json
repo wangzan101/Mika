@@ -1236,6 +1236,30 @@
    "endpoint": "https://mcp.sentry.dev/mcp"
   },
   {
+   "id": "logbrew",
+   "name": "LogBrew",
+   "summary": {
+    "en": "Query and visualize data",
+    "zh": "查询和可视化数据",
+    "zh-Hant": "查詢和視覺化資料",
+    "ar": "الاستعلام عن البيانات وتصويرها",
+    "fa": "پرس‌وجو و تصویرسازی داده‌ها",
+    "ja": "データのクエリと可視化",
+    "ko": "데이터 쿼리 및 시각화",
+    "es": "Consultar y visualizar datos",
+    "pt": "Consultar e visualizar dados",
+    "ru": "Запросы к данным и визуализация",
+    "id": "Mengkueri dan memvisualisasikan data",
+    "tr": "Verileri sorgulama ve görselleştirme",
+    "vi": "Truy vấn và trực quan hóa dữ liệu"
+   },
+   "category": "analytics",
+   "transport": "streamable-http",
+   "auth": "oauth",
+   "officialSource": "https://docs.logbrew.co/guides/mcp",
+   "endpoint": "https://logbrew.co/mcp"
+  },
+  {
    "id": "newrelic",
    "name": "New Relic",
    "summary": {

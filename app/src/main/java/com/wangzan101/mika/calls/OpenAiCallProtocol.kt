@@ -1,6 +1,9 @@
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
+import com.wangzan101.mika.core.frontdesk.DeskPrompt
+import com.wangzan101.mika.core.frontdesk.DeskToolSet
+import com.wangzan101.mika.core.frontdesk.DeskTools
 import com.wangzan101.mika.voice.model.RetiredVoiceModels
 import com.wangzan101.mika.voice.model.VoiceCapability
 import kotlinx.serialization.json.*
@@ -31,7 +34,7 @@ internal object OpenAiCallProtocol {
         put("type", "session.update")
         putJsonObject("session") {
             put("type", "realtime")
-            put("instructions", config.systemPrompt)
+            put("instructions", instructions(config))
             val format = buildJsonObject { put("type", "audio/pcm"); put("rate", 24000) }
             putJsonObject("audio") {
                 putJsonObject("input") {
@@ -41,9 +44,19 @@ internal object OpenAiCallProtocol {
                 }
                 putJsonObject("output") { put("format", format); put("voice", config.speaker) }
             }
-            if (config.enablePhoneDtmf) put("tools", VolcRealtimeProtocol.phoneCallTools(config.languageTag))
+            val tools = buildList<JsonElement> {
+                if (config.enablePhoneDtmf) addAll(VolcRealtimeProtocol.phoneCallTools(config.languageTag))
+                if (config.agentTools) addAll(DeskTools.specs(DeskToolSet.User))
+            }
+            if (tools.isNotEmpty()) put("tools", JsonArray(tools))
         }
     }.toString()
+
+    /** In-app call makes the model the front desk, so the spoken desk prompt leads the instructions. */
+    private fun instructions(config: VolcRealtimeConfig): String = if (config.agentTools) {
+        listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona), config.systemPrompt)
+            .filter { it.isNotBlank() }.joinToString("\n\n")
+    } else config.systemPrompt
 
     fun errorKind(error: JsonObject?): VolcRealtimeException.Kind = when (error?.string("code")) {
         "invalid_api_key", "insufficient_permissions" -> VolcRealtimeException.Kind.AUTH

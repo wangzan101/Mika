@@ -111,7 +111,7 @@ class RunRecovery(
                 conversations.append(run.threadId, Turn(said, listOfNotNull(reason, summary).joinToString("\n"), "failed", runId = turnId))
             }
             outbox.deliver(channel, peer, Delivery.Notice(turnId, run.threadId,
-                tr(R.string.recover_interrupted, said.take(40))))
+                tr(R.string.recover_interrupted, said.takeWhole(40))))
         }
     }
 
@@ -127,7 +127,7 @@ class RunRecovery(
         }
         if (!StopSummary.worthSaying(events, null)) return null
         val text = StopSummary.plain(said, events, null, label, appLabel, language = languageTag())
-        return text.take(RECOVERY_SUMMARY_CHARS) + if (text.length > RECOVERY_SUMMARY_CHARS) "…" else ""
+        return text.takeWhole(RECOVERY_SUMMARY_CHARS) + if (text.length > RECOVERY_SUMMARY_CHARS) "…" else ""
     }
 
     private fun finish(run: StoredRun, reply: String) {

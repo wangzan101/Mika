@@ -2,6 +2,7 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.core.agent.StopSummary
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunRecords
@@ -263,6 +264,30 @@ class RunRecoveryTest {
         assertTrue(outcome, "已确认进度:已加日程 · 12/36 · 第 12 条" in outcome)
         assertEquals("任务中断了，可以重新发起。", rig.conversations.turns("thread-a").single().outcome.lineSequence().first())
         assertTrue((rig.channel.sent.single() as Delivery.Notice).text.length < 100)
+    }
+
+    /** 补交代的摘要(2400 个单元)、通知里的目标(40 个单元)按单元截短:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    @Test fun anInterruptedSummaryIsNotCutInsideAnEmoji() = runTest(UnconfinedTestDispatcher()) {
+        val max = 2_400
+        // 「看过的」那一行把读到的对象原样写出来:先用占位的目标量出它从第几个单元起,再把 emoji 放到摘要的上限处
+        fun seen(target: String) = listOf(RunEvent.Activity(1, 1, "observe", "phone_read", target, title = "标题"))
+        val before = StopSummary.plain("", seen("⟦TARGET⟧"), null).substringBefore("⟦TARGET⟧").length
+        val events = seen("x".repeat(max - before - 1) + "🎉" + "y".repeat(300))
+        val said = "字".repeat(39) + "🎉还有"
+        val full = StopSummary.plain(said, events, null)
+        assertTrue(full[max - 1].isHighSurrogate() && full[max].isLowSurrogate())
+        val records = object : RunRecords {
+            override suspend fun summary(runId: String) = null
+            override suspend fun events(runId: String) = events
+        }
+        val rig = Rig(this, records = records)
+        rig.store.save(run("a").copy(recordId = "detail-a", userText = said))
+
+        rig.recovery.recover()
+
+        assertEquals(full.take(max - 1) + "…", rig.conversations.turns("thread-a").single().outcome.substringAfter("\n"))
+        // 通知里的目标照旧不带省略号
+        assertEquals("字".repeat(39) + "：运行中断，可在对话里重新发起", (rig.channel.sent.single() as Delivery.Notice).text)
     }
 
     // 条件检查运行的目标带着网页来的基准:中断时对话里记用户写的条件,不记生成的检查目标

@@ -43,8 +43,8 @@ object AttachedPage {
     /** 说明在前,话在后;话为空时只有说明。 */
     fun compose(page: Page, words: String): String {
         val lines = mutableListOf(HEADER)
-        oneLine(page.title).take(MAX_TITLE).takeIf(String::isNotEmpty)?.let { lines += TITLE + it }
-        lines += URL + oneLine(page.url).take(MAX_URL)
+        oneLine(page.title).takeWhole(MAX_TITLE).takeIf(String::isNotEmpty)?.let { lines += TITLE + it }
+        lines += URL + oneLine(page.url).takeWhole(MAX_URL)
         clip(page.selection)?.let { sel ->
             lines += SELECTED
             sel.lines().forEach { lines += SELECTED_LINE + it }
@@ -85,7 +85,7 @@ object AttachedPage {
     /** 选中的字:去掉首尾空白,每行去掉行尾空白,超过 [MAX_SELECTION] 截断加「…」;空的为 null。说明的结束行不会出现在里面。 */
     fun clip(selection: String?): String? {
         val t = selection?.lines()?.joinToString("\n") { it.trimEnd() }?.trim()?.takeIf(String::isNotEmpty) ?: return null
-        val cut = if (t.length <= MAX_SELECTION) t else t.take(MAX_SELECTION).trimEnd() + "…"
+        val cut = if (t.length <= MAX_SELECTION) t else t.takeWhole(MAX_SELECTION).trimEnd() + "…"
         return cut.replace(END, "[End]")
     }
 

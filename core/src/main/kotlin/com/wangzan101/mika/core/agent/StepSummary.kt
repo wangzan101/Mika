@@ -70,7 +70,7 @@ data class StepSummary(
 
         fun clip(s: String): String {
             val one = s.replace('\n', ' ').trim()
-            return if (one.length <= CLIP) one else one.take(CLIP) + "…"
+            return if (one.length <= CLIP) one else one.takeWhole(CLIP) + "…"
         }
     }
 }

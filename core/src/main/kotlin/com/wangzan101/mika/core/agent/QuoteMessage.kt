@@ -30,7 +30,7 @@ object QuoteMessage {
     /** 引的内容:去掉首尾空白,超过 [MAX_CHARS] 截断加「…」。 */
     fun clip(text: String): String {
         val t = text.trim()
-        return if (t.length <= MAX_CHARS) t else t.take(MAX_CHARS).trimEnd() + "…"
+        return if (t.length <= MAX_CHARS) t else t.takeWhole(MAX_CHARS).trimEnd() + "…"
     }
 
     /** 引用在前,话在后;没有引用或引的内容是空的时就是原话。 */

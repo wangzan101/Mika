@@ -75,7 +75,7 @@ internal object GuideRecommender {
 
     private fun line(info: GuideInfo, limit: Int): String {
         val d = info.description.replace(Regex("\\s+"), " ").trim()
-        return "- ${id(info)}(${info.display}):" + if (d.length > limit) d.take(limit - 1) + "…" else d
+        return "- ${id(info)}(${info.display}):" + if (d.length > limit) d.takeWhole(limit - 1) + "…" else d
     }
 
     /** skill_read 成功读了个人技能时给出技能名。 */

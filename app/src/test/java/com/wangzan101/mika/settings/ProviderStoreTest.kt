@@ -235,6 +235,25 @@ class ProviderStoreTest {
         assertEquals(BaseUrlUpdate.Unsupported, s.updateProviderBaseUrl(xai.id, "http://127.0.0.1:4000/v1"))
     }
 
+    @Test fun canEditBaseUrlMatchesWhatUpdateProviderBaseUrlAccepts() {
+        val s = store()
+        val providers = listOf(
+            s.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:11434/v1", "k1", emptyList()),
+            s.connect("Claude", ProviderConfig.Kind.Anthropic, "https://api.anthropic.com", "k2", emptyList()),
+            s.connect(
+                "OpenRouter", ProviderConfig.Kind.OpenAiCompat, "https://openrouter.ai/api/v1", "k3",
+                emptyList(), signIn = ProviderStore.OPENROUTER_SIGN_IN,
+            ),
+            s.connect("ChatGPT", ProviderConfig.Kind.ChatGpt, "https://chatgpt.com/backend-api/codex", null, listOf(ListedModel("gpt-5"))),
+            s.connect("xAI / Grok", ProviderConfig.Kind.Xai, "https://api.x.ai/v1", null, listOf(ListedModel("grok-4"))),
+        )
+        assertEquals(listOf(true, true, false, false, false), providers.map { it.canEditBaseUrl })
+        providers.forEachIndexed { i, p ->
+            val result = s.updateProviderBaseUrl(p.id, "http://10.0.0.$i:4000/v1")
+            assertEquals(p.canEditBaseUrl, result != BaseUrlUpdate.Unsupported)
+        }
+    }
+
     @Test fun updateProviderBaseUrlReturnsSaveFailedWithoutMutatingStateOnWriteError() {
         val s = store()
         val p = s.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:11434/v1", "k1", emptyList())

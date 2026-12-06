@@ -43,6 +43,7 @@ import com.wangzan101.mika.settings.BaseUrlUpdate
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.settings.canEditBaseUrl
 import com.wangzan101.mika.ui.components.BarIconButton
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
@@ -203,11 +204,11 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                     }
                 }
                 ListRow(
-                    null, ModelsCopy.BASE_URL, onClick = { editingUrl = true },
+                    null, ModelsCopy.BASE_URL, onClick = if (p.canEditBaseUrl) ({ editingUrl = true }) else null,
                     modifier = Modifier.testTag("provider-base-url"),
                 ) {
                     RowValue(ModelsCopy.shortUrl(p.baseUrl))
-                    RowChevron()
+                    if (p.canEditBaseUrl) RowChevron()
                 }
                 ListRow(
                     null, stringResource(R.string.provider_nickname_label), onClick = { renaming = true },

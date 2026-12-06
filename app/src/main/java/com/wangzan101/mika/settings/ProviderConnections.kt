@@ -80,17 +80,22 @@ fun ProviderStore.setProviderNickname(providerId: String, nickname: String?) {
 }
 
 /**
+ * 这家能否就地改接口地址:账号授权登录的服务商(ChatGPT、xAI、OAuth 登录的如 OpenRouter)由登录流程托管地址,不能改。
+ * [updateProviderBaseUrl] 和详情页地址行是否可点都只看这一处。
+ */
+val Provider.canEditBaseUrl: Boolean
+    get() = kind != ProviderConfig.Kind.ChatGpt && kind != ProviderConfig.Kind.Xai && signIn == null
+
+/**
  * 就地修改已保存服务商的接口地址;保留服务商 id、Key 池、模型选择、备援链、模型组与模型级设置,
  * 同步清理旧缓存模型条目上绑定的单模型端点,并按新地址重算预设会话头。
- * 账号授权登录的服务商(ChatGPT、xAI、OpenRouter OAuth)由登录流程托管地址,不支持直接改地址。
+ * 不能改地址的服务商见 [canEditBaseUrl]。
  */
 fun ProviderStore.updateProviderBaseUrl(providerId: String, rawBaseUrl: String): BaseUrlUpdate {
     val clean = Provider.cleanBaseUrl(rawBaseUrl) ?: return BaseUrlUpdate.Invalid
     return synchronized(this) {
         val current = provider(providerId) ?: return BaseUrlUpdate.Unsupported
-        if (current.kind == ProviderConfig.Kind.ChatGpt || current.kind == ProviderConfig.Kind.Xai || current.signIn != null) {
-            return BaseUrlUpdate.Unsupported
-        }
+        if (!current.canEditBaseUrl) return BaseUrlUpdate.Unsupported
         if (ProviderConnection.normalizeUrl(current.baseUrl) == clean) {
             return BaseUrlUpdate.Unchanged
         }

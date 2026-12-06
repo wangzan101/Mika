@@ -50,7 +50,10 @@ internal object VolcRealtimeProtocol {
     const val CHUNK_BYTES = 640 // 20 ms of 16 kHz mono s16le.
     const val MAX_INPUT_BYTES = 5 * CHUNK_BYTES
     const val MAX_FRAME_CHARS = 72 * 1024
-    private const val MAX_OUTPUT_BYTES = OUTPUT_RATE * 2 // At most one second in one packet.
+    const val MAX_OUTPUT_BYTES = OUTPUT_RATE * 2 // At most one second in one packet.
+    // Self-hosted OpenAI-compatible servers (LocalAI) send a whole reply in one delta and repeat it in response.done.
+    const val OPENAI_MAX_FRAME_CHARS = 16 * 1024 * 1024
+    const val OPENAI_MAX_OUTPUT_BYTES = OUTPUT_RATE * 2 * 300
 
     const val SESSION_CREATED = "session.created"
     const val SESSION_UPDATED = "session.updated"
@@ -214,8 +217,8 @@ internal object VolcRealtimeProtocol {
         payload()
     }.toString()
 
-    fun parse(text: String): JsonObject? {
-        if (text.length > MAX_FRAME_CHARS) return null
+    fun parse(text: String, maxChars: Int = MAX_FRAME_CHARS): JsonObject? {
+        if (text.length > maxChars) return null
         return try {
             (Json.parseToJsonElement(text) as? JsonObject)?.takeIf { !it.string("type").isNullOrBlank() }
         } catch (_: IllegalArgumentException) {
@@ -223,11 +226,11 @@ internal object VolcRealtimeProtocol {
         }
     }
 
-    fun pcm(frame: JsonObject): ByteArray? {
+    fun pcm(frame: JsonObject, maxBytes: Int = MAX_OUTPUT_BYTES): ByteArray? {
         val base64 = frame.string("delta") ?: return null
-        if (base64.length > (MAX_OUTPUT_BYTES + 2) / 3 * 4) return null
+        if (base64.length > (maxBytes + 2) / 3 * 4) return null
         return try {
-            Base64.getDecoder().decode(base64).takeIf { it.size <= MAX_OUTPUT_BYTES && it.size % 2 == 0 }
+            Base64.getDecoder().decode(base64).takeIf { it.size <= maxBytes && it.size % 2 == 0 }
         } catch (_: IllegalArgumentException) {
             null
         }

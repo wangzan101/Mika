@@ -161,6 +161,7 @@ class VolcRealtimeSession internal constructor(
     private val openAi = config.protocol == CallVoiceProtocol.OPENAI_REALTIME
     private val resampler = if (openAi) CallPcm16To24() else null
     override val playbackTruncation = if (openAi) CallPlaybackTruncation(::truncateAudio) else null
+    override val playbackBufferBytes = if (openAi) VolcRealtimeProtocol.OPENAI_MAX_PENDING_BYTES else CallPlaybackQueue.MAX_PENDING_BYTES
     private var muted = false
     private class ToolBatch(val ids: List<String>)
     private class ToolCall(val batch: ToolBatch, val responseId: String?) {

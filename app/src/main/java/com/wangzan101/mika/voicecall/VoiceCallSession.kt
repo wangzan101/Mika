@@ -334,7 +334,7 @@ class VoiceCallSession(
     }
 
     private suspend fun runActive(realtime: CallRealtimeSession) {
-        val queue = CallPlaybackQueue()
+        val queue = CallPlaybackQueue(realtime.playbackBufferBytes)
         try {
             coroutineScope {
                 launch { writeLoop(queue) }

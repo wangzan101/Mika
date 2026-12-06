@@ -10,7 +10,8 @@ import java.io.IOException
 
 /**
  * 不经任何服务、直接用 HTTP 取一页,HTML 经 [HtmlReader] 读成文字;纯文本、JSON、XML 原样给。
- * 不跑脚本:非 2xx、不是网页的内容、读出来几乎没有字(多半要跑脚本才出内容,或被拦了)都算没取到,由 web_fetch 让模型改用浏览器。
+ * 不跑脚本:非 2xx、不是网页的内容、要跑脚本才出内容(或被拦了)都算没取到,由 web_fetch 让模型改用浏览器。
+ * 正文短本身不算:本来就短的静态页照常给,见 [needsScripts]。
  */
 class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) : WebFetch {
     override suspend fun fetch(url: String): WebFetchResult {
@@ -41,8 +42,10 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
         return when {
             mime == null || mime == "text/html" || mime == "application/xhtml+xml" -> {
                 val doc = Jsoup.parse(bytes.inputStream(), type?.charset()?.name(), final)
+                // 脚本的迹象要在读正文之前看:读的时候 script、noscript 会被拿掉
+                val signs = ScriptSigns(doc.select("noscript").isNotEmpty(), doc.select("script").sumOf { it.data().length })
                 val page = HtmlReader.read(doc)
-                if (page.text.length < MIN_HTML_CHARS) {
+                if (needsScripts(page.text, signs)) {
                     WebFetchResult.Failure(
                         "no_text",
                         "Only ${page.text.length} characters of text came back without running the page's scripts; " +
@@ -61,10 +64,19 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
         }
     }
 
+    internal data class ScriptSigns(val noscript: Boolean, val inlineScriptChars: Int)
+
     companion object {
+        /**
+         * 不跑脚本读出来的正文是不是没取到内容:一个字没有;或者字少、页面又显出要靠脚本出内容的样子
+         * (有 `<noscript>` 提示,或内联脚本比正文还长,如单页应用的壳、人机验证页)。字少但没有这些迹象的是本来就短的页。
+         */
+        internal fun needsScripts(text: String, signs: ScriptSigns): Boolean =
+            text.isEmpty() || (text.length < MIN_HTML_CHARS && (signs.noscript || signs.inlineScriptChars > text.length))
+
         /** 只读这么多字节:够一篇长文的 HTML,不把超大文件整个拉下来。 */
         private const val MAX_BYTES = 3L * 1024 * 1024
-        /** HTML 读出来少于这么多字,当作没取到正文。 */
+        /** HTML 读出来少于这么多字时,再看有没有要靠脚本的迹象(见 [needsScripts])。 */
         const val MIN_HTML_CHARS = 200
         private const val TIMEOUT_SEC = 30
         /** 不少网站拒绝认不出的客户端:按安卓上的 Chrome 报。 */

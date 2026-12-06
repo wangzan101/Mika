@@ -129,6 +129,24 @@ class OllamaAndDirectFetchTest {
         assertEquals("invalid_url", (fetch.fetch("ftp://example.com/") as WebFetchResult.Failure).code)
     }
 
+    @Test fun directFetchGivesShortStaticPagesAndRefusesScriptShells() = withServer(
+        // 本来就短的静态页:字少,但没有要靠脚本的迹象(外链脚本不算)
+        html("""<html><head><title>Example Domain</title></head><body><p>This domain is for use in documentation examples.</p>
+            <script src="/s.js"></script></body></html>"""),
+        // 人机验证页:字少,内联脚本比正文长
+        html("""<html><head><title>Just a moment...</title></head><body><p>Checking your browser.</p>
+            <script>${"window._cf_chl_opt={cvId:'3',cType:'managed'};".repeat(10)}</script></body></html>"""),
+        // 单页应用的壳:一个字没有
+        html("""<html><body><div id="root"></div><script src="/bundle.js"></script></body></html>"""),
+    ) { server ->
+        val fetch = DirectFetch(client)
+        val short = (fetch.fetch(server.url("/short").toString()) as WebFetchResult.Success).page
+        assertEquals("Example Domain", short.title)
+        assertTrue(short.text.contains("documentation examples"))
+        assertEquals("no_text", (fetch.fetch(server.url("/challenge").toString()) as WebFetchResult.Failure).code)
+        assertEquals("no_text", (fetch.fetch(server.url("/shell").toString()) as WebFetchResult.Failure).code)
+    }
+
     // ---------- 先经服务、没取到再直接取 ----------
 
     private class Fixed(val result: WebFetchResult) : WebFetch {

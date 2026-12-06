@@ -23,7 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,9 +59,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaSpace
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** 设置 › MCP 服务器 › 自定义服务器:完整自定义 HTTP/SSE/stdio,含多请求头与折叠的高级数值项。 */
@@ -77,7 +75,6 @@ fun McpCustomServerScreen(
     var name by remember(key) { mutableStateOf(initial?.name.orEmpty()) }
     var url by remember(key) { mutableStateOf(initial?.url.orEmpty()) }
     var token by remember(key) { mutableStateOf("") }
-    var hasSavedToken by remember(key) { mutableStateOf(false) }
     var allowLocal by remember(key) { mutableStateOf(initial?.allowLocalHttp == true) }
     var trustAnnotations by remember(key) { mutableStateOf(initial?.trust == "trust-annotations") }
     var oauth by remember(key) { mutableStateOf(initial?.auth == "oauth") }
@@ -94,6 +91,8 @@ fun McpCustomServerScreen(
     var signingIn by remember(key) { mutableStateOf(false) }
     var confirmingDelete by remember(key) { mutableStateOf(false) }
     var savedId by remember(key) { mutableStateOf(initial?.id) }
+    val savedTokenIds by store.savedTokenIds.collectAsState()
+    val hasSavedToken = savedId != null && savedId in savedTokenIds
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val c = MikaTheme.colors
@@ -106,12 +105,6 @@ fun McpCustomServerScreen(
         stringResource(R.string.mcp_servers_transport_stdio),
     )
     val busy = testing || signingIn
-
-    LaunchedEffect(key) {
-        hasSavedToken = if (key != null) {
-            withContext(Dispatchers.IO) { store.token(key) != null }
-        } else false
-    }
 
     fun config(): McpServerConfig {
         val id = savedId ?: initial?.id ?: UUID.randomUUID().toString()
@@ -140,11 +133,9 @@ fun McpCustomServerScreen(
     fun save(): McpServerConfig? {
         val cfg = config()
         val result = if (savedId == null) {
-            store.add(cfg, token.ifBlank { null }).onSuccess {
+            val initialToken = token.takeIf { it.isNotBlank() && cfg.transport != "stdio" && cfg.auth != "oauth" }
+            store.add(cfg, initialToken).onSuccess {
                 savedId = it.id
-                if (token.isNotBlank() && cfg.transport != "stdio" && cfg.auth != "oauth") {
-                    hasSavedToken = true
-                }
             }
         } else {
             store.update(cfg).also {
@@ -152,19 +143,16 @@ fun McpCustomServerScreen(
                     // 传输/认证切换时清掉不再适用的旧秘密,避免残留。
                     when {
                         cfg.transport == "stdio" -> {
-                            store.setToken(cfg.id, null)
+                            store.clearToken(cfg.id)
                             store.clearOAuth(cfg.id)
-                            hasSavedToken = false
                         }
                         cfg.auth == "oauth" -> {
-                            store.setToken(cfg.id, null)
-                            hasSavedToken = false
+                            store.clearToken(cfg.id)
                         }
                         else -> {
                             store.clearOAuth(cfg.id)
                             if (token.isNotBlank()) {
                                 store.setToken(cfg.id, token)
-                                hasSavedToken = true
                             }
                         }
                     }

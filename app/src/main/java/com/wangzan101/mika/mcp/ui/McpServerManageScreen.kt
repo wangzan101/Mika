@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
@@ -54,6 +55,7 @@ fun McpServerManageScreen(
     val langTag = remember(context) { AppLanguage.resolved(context).tag ?: "en" }
     val logos = remember(context) { McpLogos.load(context) }
     val servers by store.servers.collectAsState()
+    val savedTokenIds by store.savedTokenIds.collectAsState()
     val health by store.health.collectAsState()
     val current = servers.firstOrNull { it.id == config.id } ?: config
     val state = health[current.id]
@@ -62,6 +64,7 @@ fun McpServerManageScreen(
 
     var showTools by remember(current.id) { mutableStateOf(false) }
     var replacing by remember(current.id) { mutableStateOf(false) }
+    var confirmingClearToken by remember(current.id) { mutableStateOf(false) }
     var confirmingDelete by remember(current.id) { mutableStateOf(false) }
     var testing by remember(current.id) { mutableStateOf(false) }
     var signingIn by remember(current.id) { mutableStateOf(false) }
@@ -70,7 +73,9 @@ fun McpServerManageScreen(
     val isPreset = current.presetSnapshot != null
     val isOAuth = current.auth == "oauth"
     val secretFields = current.presetSnapshot?.fields?.filter { it.secret }.orEmpty()
-    val hasCredentials = secretFields.isNotEmpty() || (!isPreset && current.auth == "token")
+    val isCustomToken = !isPreset && current.transport != "stdio" && current.auth == "token"
+    val hasCredentials = secretFields.isNotEmpty() || isCustomToken
+    val hasSavedToken = isCustomToken && current.id in savedTokenIds
     val address = if (current.transport == "stdio") current.command else current.url
     val (icon, brandTile) = mcpServerIcon(current, logos)
     val savedLabel = stringResource(R.string.models_key_saved)
@@ -201,12 +206,23 @@ fun McpServerManageScreen(
         }
 
         GroupCard {
+            if (hasSavedToken) {
+                ListRow(
+                    MikaIcons.Close,
+                    stringResource(R.string.mcp_manage_clear_token),
+                    titleColor = c.bad,
+                    tone = TileTone.Bad,
+                    first = true,
+                    onClick = if (busy) null else ({ confirmingClearToken = true }),
+                    modifier = Modifier.testTag("mcp-manage-clear-token"),
+                )
+            }
             ListRow(
                 MikaIcons.Trash,
                 stringResource(R.string.mcp_servers_delete),
                 titleColor = c.bad,
                 tone = TileTone.Bad,
-                first = true,
+                first = !hasSavedToken,
                 onClick = { confirmingDelete = true },
             )
         }
@@ -261,6 +277,7 @@ fun McpServerManageScreen(
                         } else if (token.isNotBlank()) {
                             store.setToken(current.id, token)
                         }
+                        showTools = false
                         replacing = false
                         actionFeedback = savedLabel to false
                     },
@@ -271,6 +288,29 @@ fun McpServerManageScreen(
             },
             dismissButton = {
                 TextButton({ replacing = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+
+    if (confirmingClearToken && hasSavedToken) {
+        MikaDialog(
+            onDismissRequest = { confirmingClearToken = false },
+            title = { Text(stringResource(R.string.mcp_clear_token_title)) },
+            text = { Text(stringResource(R.string.mcp_clear_token_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        store.clearToken(current.id)
+                        replacing = false
+                        showTools = false
+                        actionFeedback = null
+                        confirmingClearToken = false
+                    },
+                    modifier = Modifier.testTag("mcp-clear-token-confirm"),
+                ) { Text(stringResource(R.string.clear), color = c.bad) }
+            },
+            dismissButton = {
+                TextButton({ confirmingClearToken = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

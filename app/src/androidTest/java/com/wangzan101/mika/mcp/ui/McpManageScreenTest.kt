@@ -1,16 +1,21 @@
 package com.wangzan101.mika.mcp.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wangzan101.mika.core.cap.mcp.McpCatalog
 import com.wangzan101.mika.core.cap.mcp.McpCopy
+import com.wangzan101.mika.core.cap.mcp.McpOAuthTokens
 import com.wangzan101.mika.core.cap.mcp.McpPreset
 import com.wangzan101.mika.core.cap.mcp.McpPresetField
 import com.wangzan101.mika.settings.KeyCipher
@@ -20,6 +25,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -41,6 +48,51 @@ class McpManageScreenTest {
         compose.onNodeWithText("View tools").assertIsDisplayed()
         compose.onNodeWithText("Test now").assertIsDisplayed()
         compose.onNodeWithText("Delete").assertIsDisplayed()
+        compose.onAllNodesWithTag("mcp-manage-clear-token").assertCountEquals(0)
+    }
+
+    @Test fun manageScreenClearsSavedTokenAfterConfirmation() {
+        val store = McpServerStore(tmp.root, TrivialCipher(), OkHttpClient())
+        val config = store.add(McpServerConfig(name = "My Server", url = "https://example.com/mcp"), token = "secret-token").getOrThrow()
+        val connector = McpConnectorState(store, McpCatalog.Empty, CoroutineScope(Dispatchers.Unconfined))
+        compose.setContent { McpServerManageScreen(store, connector, config, onEdit = {}, onDeleted = {}, onBack = {}) }
+
+        compose.onNodeWithTag("mcp-manage-clear-token").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
+        assertEquals("secret-token", store.token(config.id))
+
+        compose.onNodeWithTag("mcp-manage-clear-token").performScrollTo().performClick()
+        compose.onNodeWithTag("mcp-clear-token-confirm").assertIsDisplayed().performClick()
+
+        assertNull(store.token(config.id))
+        assertFalse(store.hasToken(config.id))
+        compose.onAllNodesWithTag("mcp-manage-clear-token").assertCountEquals(0)
+        compose.onNodeWithText("Delete").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun manageScreenHidesClearTokenForOAuthServer() {
+        val store = McpServerStore(tmp.root, TrivialCipher(), OkHttpClient())
+        val config = store.add(McpServerConfig(name = "OAuth Server", url = "https://example.com/mcp", auth = "oauth")).getOrThrow()
+        store.setOAuthTokens(
+            config.id,
+            McpOAuthTokens(accessToken = "oauth-at", clientId = "cid", tokenEndpoint = "https://example.com/token"),
+        )
+        val connector = McpConnectorState(store, McpCatalog.Empty, CoroutineScope(Dispatchers.Unconfined))
+        compose.setContent { McpServerManageScreen(store, connector, config, onEdit = {}, onDeleted = {}, onBack = {}) }
+
+        compose.onNodeWithText("Sign in again").assertIsDisplayed()
+        compose.onAllNodesWithTag("mcp-manage-clear-token").assertCountEquals(0)
+    }
+
+    @Test fun manageScreenHidesCredentialsForCustomStdioServer() {
+        val store = McpServerStore(tmp.root, TrivialCipher(), OkHttpClient())
+        val config = store.add(McpServerConfig(name = "Local Tool", url = "", transport = "stdio", command = "npx demo-mcp")).getOrThrow()
+        val connector = McpConnectorState(store, McpCatalog.Empty, CoroutineScope(Dispatchers.Unconfined))
+        compose.setContent { McpServerManageScreen(store, connector, config, onEdit = {}, onDeleted = {}, onBack = {}) }
+
+        compose.onNodeWithText("Local Tool").assertIsDisplayed()
+        compose.onNodeWithText("Replace credentials").assertDoesNotExist()
+        compose.onAllNodesWithTag("mcp-manage-clear-token").assertCountEquals(0)
     }
 
     @Test fun customScreenRendersTitleAndSave() {
@@ -68,6 +120,7 @@ class McpManageScreenTest {
         compose.onNodeWithText("Save").assertIsEnabled()
         compose.onNodeWithText("Save").performClick()
         assertEquals("new-token", store.token(config.id))
+        compose.onNodeWithTag("mcp-manage-clear-token").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun multiFieldPresetReplaceDialogKeepsLeaveBlankHintAndPartialSave() {
@@ -106,6 +159,7 @@ class McpManageScreenTest {
         compose.onNodeWithText("Save").performClick()
         assertEquals("new-key", store.secret(saved.id, "api_key"))
         assertEquals("old-secret", store.secret(saved.id, "api_secret"))
+        compose.onAllNodesWithTag("mcp-manage-clear-token").assertCountEquals(0)
     }
 
     private class TrivialCipher : KeyCipher {

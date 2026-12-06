@@ -191,7 +191,7 @@ class VoiceCatalogStore(
         commit { current -> current.withoutVoiceServices(serviceIds) }
     }
 
-    /** 显式删除与“最后一个模型被删”共用同一份清壳语义；凭据不进入目录快照。 */
+    /** 显式删除服务（用户删除、服务商联动删除）共用的清壳逻辑；凭据不进入目录快照。 */
     private fun VoiceCatalogSnapshot.withoutVoiceServices(serviceIds: Set<String>): VoiceCatalogSnapshot {
         val models = models.filterNot { it.serviceId in serviceIds }
         return copy(

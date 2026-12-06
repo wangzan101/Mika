@@ -138,6 +138,13 @@ class OpenAiCallProtocolTest {
                 // A result can finish after the caller has interrupted its originating turn.
                 peer.send("""{"type":"response.done","response":{"id":"second","status":"completed","output":[{"type":"function_call","name":"send_dtmf","call_id":"c2","arguments":"{\"digits\":\"2\"}"}]}}""")
                 assertEquals("c2", (observed.receive() as VolcRealtimeEvent.FunctionCall).callId)
+                // LocalAI sends a whole reply as one delta: larger than a Volc frame, published in one-second chunks.
+                val reply = ByteArray(VolcRealtimeProtocol.MAX_OUTPUT_BYTES * 5 / 2) { it.toByte() }
+                peer.send("""{"type":"response.output_audio.delta","response_id":"second","item_id":"long","content_index":0,"delta":"${Base64.getEncoder().encodeToString(reply)}"}""")
+                val chunks = mutableListOf<VolcRealtimeEvent.Audio>()
+                while (chunks.size < 3) (observed.receive() as? VolcRealtimeEvent.Audio)?.let(chunks::add)
+                assertEquals(listOf(48_000, 48_000, 24_000), chunks.map { it.pcm.size })
+                assertArrayEquals(reply, chunks.fold(ByteArray(0)) { all, chunk -> all + chunk.pcm })
                 peer.send("""{"type":"input_audio_buffer.speech_started","item_id":"next-caller-turn"}""")
                 assertEquals(VolcRealtimeEvent.UserSpeaking, observed.receive())
                 assertTrue(session.sendToolResult("c2", buildJsonObject { put("ok", true) }))

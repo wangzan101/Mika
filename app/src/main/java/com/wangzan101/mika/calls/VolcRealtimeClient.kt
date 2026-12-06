@@ -393,7 +393,7 @@ class VolcRealtimeSession internal constructor(
 
     @Synchronized private fun received(text: String) {
         if (phase == Phase.ENDED || phase == Phase.ENDING_SOCKET) return
-        val frame = VolcRealtimeProtocol.parse(text)
+        val frame = VolcRealtimeProtocol.parse(text, if (openAi) VolcRealtimeProtocol.OPENAI_MAX_FRAME_CHARS else VolcRealtimeProtocol.MAX_FRAME_CHARS)
         if (frame == null) { invalidFrame(); return }
         val type = when (val wireType = frame.string("type")) {
             "input_audio_buffer.speech_started" -> if (openAi) VolcRealtimeProtocol.USER_STARTED else wireType
@@ -566,7 +566,8 @@ class VolcRealtimeSession internal constructor(
             }
             VolcRealtimeProtocol.AUDIO_DELTA -> {
                 if ((waitForAudioStart && !openAi) || isRetiredResponse(responseId)) return
-                val pcm = VolcRealtimeProtocol.pcm(frame) ?: run { invalidFrame(); return }
+                val pcm = VolcRealtimeProtocol.pcm(frame, if (openAi) VolcRealtimeProtocol.OPENAI_MAX_OUTPUT_BYTES else VolcRealtimeProtocol.MAX_OUTPUT_BYTES)
+                    ?: run { invalidFrame(); return }
                 if (pcm.isEmpty()) return
                 acceptResponseIdentity(responseId)
                 if (!audioActive) {
@@ -582,7 +583,9 @@ class VolcRealtimeSession internal constructor(
                     val itemId = frame.string("item_id")
                     val index = (frame["content_index"] as? JsonPrimitive)?.intOrNull
                     if (itemId.isNullOrBlank() || index == null || index < 0) { invalidFrame(); return }
-                    publish(VolcRealtimeEvent.Audio(pcm, itemId, index))
+                    for (i in pcm.indices step VolcRealtimeProtocol.MAX_OUTPUT_BYTES) {
+                        publish(VolcRealtimeEvent.Audio(pcm.copyOfRange(i, minOf(pcm.size, i + VolcRealtimeProtocol.MAX_OUTPUT_BYTES)), itemId, index))
+                    }
                 } else publish(VolcRealtimeEvent.Audio(pcm))
             }
             VolcRealtimeProtocol.AUDIO_DONE -> if (!isRetiredResponse(responseId)) {

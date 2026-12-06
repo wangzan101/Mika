@@ -215,11 +215,7 @@ fun McpServerManageScreen(
     if (replacing && hasCredentials) {
         var secretValues by remember(current.id) { mutableStateOf(secretFields.associate { it.id to "" }) }
         var token by remember(current.id) { mutableStateOf("") }
-        val hasInput = if (secretFields.isNotEmpty()) {
-            secretValues.values.any { it.isNotBlank() }
-        } else {
-            token.isNotBlank()
-        }
+        val hasInput = mcpReplaceCredentialCanSave(secretFields.size, secretValues, token)
         MikaDialog(
             onDismissRequest = { replacing = false },
             title = { Text(stringResource(R.string.mcp_manage_replace)) },
@@ -242,7 +238,7 @@ fun McpServerManageScreen(
                             }
                         } else {
                             McpFieldBox(
-                                label = stringResource(R.string.mcp_servers_token),
+                                label = stringResource(R.string.mcp_token),
                                 value = token,
                                 onValueChange = { token = it },
                                 containerModifier = Modifier.fillMaxWidth(),
@@ -250,7 +246,7 @@ fun McpServerManageScreen(
                             )
                         }
                         Text(
-                            stringResource(R.string.mcp_manage_replace_hint),
+                            stringResource(mcpReplaceCredentialHintRes(secretFields.size)),
                             style = MikaType.Hint,
                             color = c.ink3,
                         )
@@ -290,4 +286,23 @@ fun McpServerManageScreen(
             onDismiss = { confirmingDelete = false },
         )
     }
+}
+
+/**
+ * 更换凭据弹窗的提示文案资源：
+ * - 多密钥字段预设（> 1 项）允许只填其中一项、其余留空保留当前值；
+ * - 单字段场景（自定义令牌或单密钥预设）需输入新值后才启用保存，避免与禁用态矛盾。
+ */
+internal fun mcpReplaceCredentialHintRes(secretFieldCount: Int): Int =
+    if (secretFieldCount > 1) R.string.mcp_manage_replace_hint else R.string.mcp_manage_replace_single_hint
+
+/** 更换凭据弹窗的保存按钮启用条件：至少一项输入非空。 */
+internal fun mcpReplaceCredentialCanSave(
+    secretFieldCount: Int,
+    secretValues: Map<String, String>,
+    token: String,
+): Boolean = if (secretFieldCount > 0) {
+    secretValues.values.any { it.isNotBlank() }
+} else {
+    token.isNotBlank()
 }

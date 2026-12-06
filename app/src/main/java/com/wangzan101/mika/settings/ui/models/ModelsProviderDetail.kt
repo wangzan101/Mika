@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.MikaTextField
 import androidx.compose.material3.Text
@@ -30,12 +31,15 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.core.model.ApiKeyText
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.OpenAiServiceTier
+import com.wangzan101.mika.core.net.LocalHosts
+import com.wangzan101.mika.settings.BaseUrlUpdate
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderStore
@@ -91,6 +95,8 @@ class ProviderDetailActions(
     val useAsMain: () -> Unit = {},
     /** 改这家的备注;null 是去掉备注。 */
     val rename: (String?) -> Unit = {},
+    /** 就地改这家的接口地址。 */
+    val updateBaseUrl: (String) -> BaseUrlUpdate = { BaseUrlUpdate.Unchanged },
 )
 
 /**
@@ -171,6 +177,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
     var confirmRetest by remember(p.id) { mutableStateOf<String?>(null) }
     var editingBudget by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var editingUrl by remember(p.id) { mutableStateOf(false) }
     var customBudget by remember { mutableStateOf("") }
     var budgetSaveFailed by remember { mutableStateOf(false) }
     var using by remember { mutableStateOf<String?>(null) }
@@ -195,7 +202,13 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                         else -> RowValue(ModelsCopy.CONNECTED, ValueTone.Ok)
                     }
                 }
-                ListRow(null, ModelsCopy.BASE_URL) { RowValue(ModelsCopy.shortUrl(p.baseUrl)) }
+                ListRow(
+                    null, ModelsCopy.BASE_URL, onClick = { editingUrl = true },
+                    modifier = Modifier.testTag("provider-base-url"),
+                ) {
+                    RowValue(ModelsCopy.shortUrl(p.baseUrl))
+                    RowChevron()
+                }
                 ListRow(
                     null, stringResource(R.string.provider_nickname_label), onClick = { renaming = true },
                     modifier = Modifier.testTag("provider-nickname"),
@@ -203,6 +216,13 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                     RowValue(p.nickname ?: ModelsCopy.UNSET)
                     RowChevron()
                 }
+            }
+            if (editingUrl) {
+                ProviderBaseUrlDialog(
+                    current = p.baseUrl,
+                    onDismiss = { editingUrl = false },
+                    onSave = actions.updateBaseUrl,
+                )
             }
             if (renaming) {
                 ProviderRenameDialog(
@@ -499,6 +519,74 @@ internal fun ProviderRenameDialog(current: String?, onDismiss: () -> Unit, onCon
         },
         confirmButton = {
             TextButton({ onConfirm(Provider.cleanNickname(text)) }, modifier = Modifier.testTag("provider-rename-save")) {
+                Text(ModelsCopy.SAVE)
+            }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(ModelSetupCopy.CANCEL) } },
+    )
+}
+
+/** 就地改已保存服务商的接口地址；先做本地校验，保存成功才关掉弹窗。 */
+@Composable
+internal fun ProviderBaseUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> BaseUrlUpdate) {
+    val c = MikaTheme.colors
+    var text by remember { mutableStateOf(current) }
+    var saveError by remember { mutableStateOf<BaseUrlUpdate?>(null) }
+    val problem = baseUrlProblem(text)
+    val errorText = when {
+        problem != null && text.isNotBlank() -> problem
+        saveError == BaseUrlUpdate.Duplicate -> stringResource(R.string.provider_url_duplicate)
+        saveError == BaseUrlUpdate.SaveFailed || saveError == BaseUrlUpdate.Unsupported -> stringResource(R.string.provider_url_save_failed)
+        saveError == BaseUrlUpdate.Invalid -> stringResource(R.string.provider_url_invalid)
+        else -> null
+    }
+    val warnUnencrypted = problem == null && LocalHosts.unencryptedRemote(text)
+    MikaDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.provider_edit_url_title)) },
+        text = {
+            KeyboardDismissArea {
+                Column(Modifier.fillMaxWidth()) {
+                    MikaTextField(
+                        value = text,
+                        onValueChange = {
+                            text = it
+                            saveError = null
+                        },
+                        modifier = Modifier.fillMaxWidth().keepsKeyboard().testTag("provider-url-input"),
+                        singleLine = true,
+                        isError = errorText != null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                        label = { Text(ModelsCopy.BASE_URL) },
+                        placeholder = { Text(stringResource(R.string.provider_url_edit_hint)) },
+                        trailingIcon = {
+                            if (text.isNotEmpty()) {
+                                FieldClearButton(stringResource(R.string.clear), { text = ""; saveError = null })
+                            }
+                        },
+                        supportingText = errorText?.let { msg -> { Text(msg) } }
+                            ?: if (warnUnencrypted) {
+                                { Text(stringResource(R.string.model_url_unencrypted), color = c.warn) }
+                            } else {
+                                null
+                            },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val result = onSave(text)
+                    if (result == BaseUrlUpdate.Updated || result == BaseUrlUpdate.Unchanged) {
+                        onDismiss()
+                    } else {
+                        saveError = result
+                    }
+                },
+                enabled = problem == null,
+                modifier = Modifier.testTag("provider-url-save"),
+            ) {
                 Text(ModelsCopy.SAVE)
             }
         },

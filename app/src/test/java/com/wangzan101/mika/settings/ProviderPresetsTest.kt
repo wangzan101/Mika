@@ -123,4 +123,11 @@ class ProviderPresetsTest {
         assertEquals(cf, ProviderPresets.forBaseUrl("https://api.cloudflare.com/client/v4/accounts/test_account_id_123/ai/v1"))
         assertEquals(cf, ProviderPresets.forHost("https://api.cloudflare.com/client/v4/accounts/test_account_id_123/ai/v1"))
     }
+
+    @Test fun forBaseUrlNormalizesHostCaseAndDefaultPortAndRejectsQueryOrFragment() {
+        val go = preset("OpenCode Go")
+        assertEquals(go, ProviderPresets.forBaseUrl("HTTPS://OPENCODE.AI:443/zen/go/v1/"))
+        assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com?x=1"))
+        assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com#x"))
+    }
 }

@@ -34,11 +34,16 @@ object ProviderPresets {
         Capabilities(toolCalls = true, vision = vision, contextTokens = context, reasoning = false, promptCaching = caching)
 
     /** Base URL 对得上的模板(添加时选了别的模板、或测试里直接给地址时,按地址补上能力的初始值);没有为 null。 */
-    fun forBaseUrl(url: String): ProviderPreset? = all.firstOrNull { preset ->
-        preset.baseUrl.isNotEmpty() && (
-            url.trimEnd('/') == preset.baseUrl.trimEnd('/') ||
-            (preset.baseUrl.contains('{') && matchesTemplate(preset.baseUrl, url))
-        )
+    fun forBaseUrl(url: String): ProviderPreset? {
+        val raw = url.trim().trimEnd('/')
+        val normalized = Provider.cleanBaseUrl(url) ?: raw
+        return all.firstOrNull { preset ->
+            preset.baseUrl.isNotEmpty() && (
+                raw == preset.baseUrl.trimEnd('/') ||
+                normalized == preset.baseUrl.trimEnd('/') ||
+                (preset.baseUrl.contains('{') && (matchesTemplate(preset.baseUrl, raw) || matchesTemplate(preset.baseUrl, normalized)))
+            )
+        }
     }
 
     private fun matchesTemplate(template: String, url: String): Boolean {

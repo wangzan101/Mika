@@ -12,6 +12,10 @@ internal object OpenAiCallProtocol {
     const val ENDPOINT = "wss://api.openai.com/v1/realtime"
     const val MODEL = "gpt-realtime"
     const val VOICE = "marin"
+    const val TRANSCRIBE = "gpt-4o-mini-transcribe"
+
+    /** Compatible servers (e.g. LocalAI) would try to load OpenAI's STT name; let them keep their own. */
+    fun transcriptionModel(url: okhttp3.HttpUrl): String? = TRANSCRIBE.takeIf { url.host == "api.openai.com" }
 
     /**
      * 连接地址:用配置里填的 wss 地址(兼容 OpenAI Realtime 事件协议的服务也能接,如阿里云百炼),
@@ -19,16 +23,13 @@ internal object OpenAiCallProtocol {
      */
     fun url(endpoint: String, model: String): okhttp3.HttpUrl {
         val base = endpoint.trim().ifEmpty { ENDPOINT }
-        // ws:// is allowed for a provider inside the LAN without TLS (self-hosted realtime).
-        require(base.startsWith("wss://") || base.startsWith("ws://")) { "接口地址必须是有效的 ws 或 wss 地址" }
-        val scheme = if (base.startsWith("ws://")) "http://" else "https://"
-        val host = base.removePrefix("wss://").removePrefix("ws://")
-        val parsed = requireNotNull((scheme + host).toHttpUrlOrNull()) { "接口地址必须是有效的 ws 或 wss 地址" }
+        require(base.startsWith("wss://")) { "接口地址必须是有效的 wss 地址" }
+        val parsed = requireNotNull(("https://" + base.removePrefix("wss://")).toHttpUrlOrNull()) { "接口地址必须是有效的 wss 地址" }
         return if (parsed.queryParameter("model") != null) parsed
         else parsed.newBuilder().addQueryParameter("model", model).build()
     }
 
-    fun configure(config: VolcRealtimeConfig) = buildJsonObject {
+    fun configure(config: VolcRealtimeConfig, transcriptionModel: String? = TRANSCRIBE) = buildJsonObject {
         put("type", "session.update")
         putJsonObject("session") {
             put("type", "realtime")
@@ -37,7 +38,7 @@ internal object OpenAiCallProtocol {
             putJsonObject("audio") {
                 putJsonObject("input") {
                     put("format", format)
-                    putJsonObject("transcription") { put("model", "gpt-4o-mini-transcribe") }
+                    putJsonObject("transcription") { transcriptionModel?.let { put("model", it) } }
                     putJsonObject("turn_detection") { put("type", "server_vad") }
                 }
                 putJsonObject("output") { put("format", format); put("voice", config.speaker) }

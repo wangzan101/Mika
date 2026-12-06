@@ -110,15 +110,20 @@ class VolcRealtimeClient internal constructor(
         credentials: VolcRealtimeCredentials,
         config: VolcRealtimeConfig = VolcRealtimeConfig(),
     ): VolcRealtimeSession {
-        val request = if (config.protocol == CallVoiceProtocol.OPENAI_REALTIME) {
+        val openAiUrl = if (config.protocol == CallVoiceProtocol.OPENAI_REALTIME) {
             require(credentials.valid && credentials.apiKey.isNotBlank())
-            val url = OpenAiCallProtocol.url(endpoint, config.model)
-            Request.Builder().url(url).header("Authorization", "Bearer " + credentials.apiKey).build()
+            OpenAiCallProtocol.url(endpoint, config.model)
+        } else null
+        val request = if (openAiUrl != null) {
+            Request.Builder().url(openAiUrl).header("Authorization", "Bearer " + credentials.apiKey).build()
         } else Request.Builder().url(endpoint).apply { credentials.applyHeaders(this) }.build()
-        val session = VolcRealtimeSession(config, closeTimeoutMs, noticeMatchTimeoutMs)
+        val transcription = openAiUrl?.let(OpenAiCallProtocol::transcriptionModel)
+        val session = VolcRealtimeSession(config, closeTimeoutMs, noticeMatchTimeoutMs, transcription)
+        // Self-hosted servers (LocalAI) load their models before session.created.
+        val timeoutMs = if (openAiUrl != null && transcription == null) maxOf(connectTimeoutMs, 60_000) else connectTimeoutMs
         try {
             session.attach(client.newWebSocket(request, session.listener))
-            return withTimeoutOrNull(connectTimeoutMs) { session.awaitReady(); session }
+            return withTimeoutOrNull(timeoutMs) { session.awaitReady(); session }
                 ?: throw VolcRealtimeException(VolcRealtimeException.Kind.TIMEOUT)
         } catch (error: CancellationException) {
             session.abort(VolcRealtimeException(VolcRealtimeException.Kind.NETWORK))
@@ -146,6 +151,7 @@ class VolcRealtimeSession internal constructor(
     private val config: VolcRealtimeConfig,
     private val closeTimeoutMs: Long,
     private val noticeMatchTimeoutMs: Long = 15_000,
+    private val transcriptionModel: String? = OpenAiCallProtocol.TRANSCRIBE,
 ) : CallRealtimeSession {
     private enum class Phase { CONNECTING, CREATING, CONFIGURING_TOOLS, ACTIVE, ENDING_SESSION, ENDING_SOCKET, ENDED }
     private var phase = Phase.CONNECTING
@@ -399,7 +405,7 @@ class VolcRealtimeSession internal constructor(
             VolcRealtimeProtocol.SESSION_CREATED -> if (phase == Phase.CREATING) {
                 if (openAi) {
                     phase = Phase.CONFIGURING_TOOLS
-                    send(OpenAiCallProtocol.configure(config))
+                    send(OpenAiCallProtocol.configure(config, transcriptionModel))
                 } else if (config.enablePhoneDtmf || config.agentTools) {
                     phase = Phase.CONFIGURING_TOOLS
                     send(VolcRealtimeProtocol.enableTools(nextId(), config))
@@ -422,7 +428,10 @@ class VolcRealtimeSession internal constructor(
                     if (socket?.close(1000, null) != true) end(null, cancelSocket = true)
                 }
             }
-            VolcRealtimeProtocol.ERROR -> {
+            // A truncate racing a cancelled reply names an item the server already dropped; harmless.
+            VolcRealtimeProtocol.ERROR -> if (openAi && (frame["error"] as? JsonObject)?.string("code") == "invalid_item_id") {
+                return
+            } else {
                 val code = VolcRealtimeProtocol.errorCode(frame)
                 val kind = if (openAi) OpenAiCallProtocol.errorKind(frame["error"] as? JsonObject) else when (code) {
                     401L, 403L -> VolcRealtimeException.Kind.AUTH
@@ -442,8 +451,7 @@ class VolcRealtimeSession internal constructor(
                 acceptResponseIdentity(response?.string("id"))
             }
             "response.done" -> if (openAi) handleOpenAiResponse(frame)
-            VolcRealtimeProtocol.FUNCTION_CALL ->
-                if (openAi) receiveOpenAiFunctionCalls(frame, responseId) else receiveFunctionCalls(frame, responseId)
+            VolcRealtimeProtocol.FUNCTION_CALL -> if (!openAi) receiveFunctionCalls(frame, responseId)
             VolcRealtimeProtocol.INPUT_AUDIO_COMMITTED -> publish(VolcRealtimeEvent.InputAudioCommitted)
             VolcRealtimeProtocol.USER_STARTED -> {
                 val itemId = frame.string("item_id")?.takeIf { it.isNotBlank() }
@@ -619,20 +627,6 @@ class VolcRealtimeSession internal constructor(
                 abort(VolcRealtimeException(OpenAiCallProtocol.errorKind(details?.get("error") as? JsonObject)))
             }
         }
-    }
-
-    /**
-     * OpenAI sends one call per event with the fields at the top level; the Volc parser reads a batch
-     * envelope, so wrap the frame and reuse the same validation instead of duplicating it.
-     */
-    private fun receiveOpenAiFunctionCalls(frame: JsonObject, responseId: String?) {
-        val id = frame.string("call_id") ?: run { invalidFrame(); return }
-        val item = buildJsonObject {
-            put("call_id", id)
-            frame.string("name")?.let { put("name", it) }
-            frame.string("arguments")?.let { put("arguments", it) }
-        }
-        receiveFunctionCalls(buildJsonObject { put("items", JsonArray(listOf(item))) }, responseId)
     }
 
     private fun receiveFunctionCalls(frame: JsonObject, responseId: String?) {

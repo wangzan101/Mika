@@ -34,6 +34,14 @@ class OpenAiCallProtocolTest {
             OpenAiCallProtocol.url("wss://token-plan.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model=qwen-audio-3.0-realtime-plus", "gpt-realtime").toString())
     }
 
+    @Test fun compatibleServersKeepTheirOwnTranscriptionModel() {
+        fun transcription(endpoint: String) = Json.parseToJsonElement(OpenAiCallProtocol.configure(VolcRealtimeConfig(),
+            OpenAiCallProtocol.transcriptionModel(OpenAiCallProtocol.url(endpoint, "m")))).jsonObject["session"]!!
+            .jsonObject["audio"]!!.jsonObject["input"]!!.jsonObject["transcription"]!!.jsonObject
+        assertEquals("gpt-4o-mini-transcribe", transcription(OpenAiCallProtocol.ENDPOINT)["model"]?.jsonPrimitive?.content)
+        assertEquals(JsonObject(emptyMap()), transcription("wss://localai.example.com/v1/realtime"))
+    }
+
     @Test fun openAiStringErrorCodesUseTheExistingCredentialAndQuotaMessages() {
         fun kind(code: String) = OpenAiCallProtocol.errorKind(buildJsonObject { put("code", code) })
         assertEquals(VolcRealtimeException.Kind.AUTH, kind("invalid_api_key"))
@@ -109,6 +117,10 @@ class OpenAiCallProtocolTest {
                 assertEquals(960, Base64.getDecoder().decode(messages.receive()["audio"]!!.jsonPrimitive.content).size)
                 peer.send("""{"type":"input_audio_buffer.speech_started","item_id":"u"}""")
                 peer.send("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"u","transcript":"hello"}""")
+                // Tool calls are taken from response.done only: answering earlier would send response.create
+                // while this response is still active and OpenAI rejects that with an error that ends the call.
+                peer.send("""{"type":"response.function_call_arguments.done","response_id":"r","call_id":"c","name":"send_dtmf","arguments":"{\"digits\":\"1\"}"}""")
+                peer.send("""{"type":"error","error":{"type":"invalid_request_error","code":"invalid_item_id","message":"Item to truncate not found"}}""")
                 peer.send("""{"type":"response.output_audio_transcript.delta","response_id":"r","delta":"OK"}""")
                 peer.send("""{"type":"response.output_audio.delta","response_id":"r","item_id":"answer","content_index":0,"delta":"YWI="}""")
                 peer.send("""{"type":"response.done","response":{"id":"r","status":"completed","output":[{"type":"function_call","name":"send_dtmf","call_id":"c","arguments":"{\"digits\":\"1\"}"}]}}""")

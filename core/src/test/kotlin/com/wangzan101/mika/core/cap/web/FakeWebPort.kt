@@ -61,6 +61,8 @@ class FakeWebPort : WebPort {
     override suspend fun screenshotPng(): ByteArray? = null
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult { calls += "tapRef $ref $snapshotId"; return result }
     override suspend fun tapXY(x: Int, y: Int): ActionResult { calls += "tapXY $x $y"; return result }
+    override suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult { calls += "longPressRef $ref $snapshotId $holdMs"; return result }
+    override suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult { calls += "longPressXY $x $y $holdMs"; return result }
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult { calls += "type $ref $text"; return result }
     override suspend fun clearText(ref: String?, snapshotId: String?): ActionResult { calls += "clear $ref"; return result }
     override suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult { calls += "scroll"; return result }

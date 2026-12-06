@@ -300,4 +300,6 @@
     <string name="settings_search_empty">没有匹配的设置项</string>
     <string name="settings_splash_skip">自动跳过开屏广告</string>
     <string name="settings_splash_skip_sub">你打开 App 时出现开屏广告，自动点「跳过」</string>
+    <string name="settings_simple_mode">简洁模式</string>
+    <string name="settings_simple_mode_sub">首页顶栏、空态和输入栏用 0.1.50 的简洁样式。重启 App 后生效。</string>
 </resources>

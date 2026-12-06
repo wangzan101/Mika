@@ -384,6 +384,8 @@ fun ChatScreen(
     }
 
     val context = LocalContext.current
+    // 简洁模式:首页顶栏 / 空态 / 输入栏回到 0.1.50 的样子(设置里改,重启 App 生效)
+    val simpleMode = remember { FeatureFlags.get(context).simpleMode() }
 
     val c = MikaTheme.colors
     val backdrop = rememberGlassBackdrop()
@@ -447,7 +449,11 @@ fun ChatScreen(
             ) {
                 if (emptyConversation) {
                     item("empty") {
-                        EmptyState(ui.conversationId, Modifier.fillParentMaxHeight(), reduceMotion = reduceMotion, inputEmpty = input.isEmpty(), fieldFocused = composerFocused, onPick = pickTask)
+                        EmptyState(
+                            ui.conversationId, Modifier.fillParentMaxHeight(), reduceMotion = reduceMotion,
+                            classic = simpleMode, classicTasks = recommendedTasks,
+                            inputEmpty = input.isEmpty(), fieldFocused = composerFocused, onPick = pickTask,
+                        )
                     }
                 }
                 ui.exchanges.forEachIndexed { i, ex ->
@@ -494,6 +500,24 @@ fun ChatScreen(
                     Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
                     // 左右各一块玻璃,组里几个图标共用这一块底:左边菜单 + 新对话,右边通话 + 更多
+                    if (simpleMode) {
+                        // 简洁模式(0.1.50):菜单圆形玻璃 / 标题胶囊 / 新建圆形玻璃
+                        if (!adaptive.hasNavigation || screenDocked) {
+                            GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterStart).size(MikaSize.IconButton), shape = CircleShape) {
+                                TopBarIcon(MikaIcons.Menu, stringResource(R.string.chat_menu), "chat-menu", badge = others.isNotEmpty(), onClick = onOpenDrawer)
+                            }
+                        }
+                        GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.Center), shape = TopBarShape) {
+                            Row(Modifier.clip(TopBarShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.chat_usage_title)) { showUsage = true }
+                                .testTag("chat-usage-title").padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(ChatCopy.APP_TITLE, style = MikaType.Title, color = c.ink, maxLines = 1)
+                            }
+                        }
+                        GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterEnd).size(MikaSize.IconButton), shape = CircleShape) {
+                            TopBarIcon(MikaIcons.New, stringResource(R.string.chat_new), "chat-new") { vm.newConversation() }
+                        }
+                    } else {
                     GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterStart), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             // 别的对话里还有任务在跑(并行时):菜单右上角一个小圆点,侧栏「进行中」里能切过去
@@ -525,6 +549,7 @@ fun ChatScreen(
                                 bare = true,
                             )
                         }
+                    }
                     }
                 }
                 if (currentProject != null) {
@@ -618,6 +643,7 @@ fun ChatScreen(
             onStopTask = vm::cancelDeskTask,
             onTaskDetail = openDeskTask,
             onTaskJump = vm::openConversation,
+            classic = simpleMode,
         )
 
         val pipOccupiesCorner = !screenDocked && pip.visible && pip.mode != PipMode.Done

@@ -120,6 +120,9 @@ fun ChatDrawer(
     onShowScreen: (() -> Unit)? = null,
 ) {
     val c = MikaTheme.colors
+    // 简洁模式:侧栏头部 / 页脚 / 快捷区按 0.1.50 的样子摆(设置里改,重启 App 生效)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val simpleMode = remember(ctx) { com.wangzan101.mika.settings.FeatureFlags.get(ctx).simpleMode() }
     // 能勾的就是此刻列在侧栏里、已经存过的对话(还没存过的当前草稿没有编号,删不了);归档视图里是归档的那些
     val selectableIds = remember(sections, archived, archivedView) {
         drawerSelectableIds(sections, archived, archivedView)
@@ -139,8 +142,24 @@ fun ChatDrawer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MikaLogo(32.dp, corner = 9.dp)
-            Text("Mika", Modifier.weight(1f), style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+            MikaLogo(if (simpleMode) 36.dp else 32.dp, corner = if (simpleMode) 10.dp else 9.dp)
+            if (simpleMode) {
+                // 0.1.50:标志右边竖排「Mika + 就绪状态」(新版把状态挪到页脚)
+                Column(Modifier.weight(1f)) {
+                    Text("Mika", style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+                    val (state, ok) = readiness(check)
+                    Row(
+                        Modifier.testTag("drawer-status"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(Modifier.size(6.dp).background(if (ok) c.ok else c.warnSolid, CircleShape))
+                        Text(state, style = MikaType.Hint, color = if (ok) c.ink3 else c.warn)
+                    }
+                }
+            } else {
+                Text("Mika", Modifier.weight(1f), style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+            }
             // 新对话放在标题右边;搜索、多选、归档时收起
             if (!searchActive && !selecting && !archivedView) NewConversationButton(onNew)
             // 多选从长按菜单进;进去以后这里换成「取消」,返回键同样能退出
@@ -273,6 +292,8 @@ fun ChatDrawer(
         if (selecting) {
             SelectBar(selectedCount, allSelected, onSelectAll, archivedView, onArchiveSelected, onUnarchiveSelected, onDeleteSelected)
         } else {
+            // 0.1.50 的页脚有一条分隔线,「设置」是纯文字行(不带灰底圆图标)
+            if (simpleMode) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(c.hair))
             // 设置固定在侧栏最底下靠左;有新版时右边才出现「更新」带红点,点它进「关于 Mika」
             Row(
                 Modifier.fillMaxWidth()
@@ -280,6 +301,10 @@ fun ChatDrawer(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (simpleMode) {
+                    NavEntry(MikaIcons.Gear, stringResource(R.string.settings_title), Modifier, onClick = onSettings)
+                    if (aboutDot) NavEntry(MikaIcons.Refresh, stringResource(R.string.drawer_update), Modifier, dot = true, onClick = onAbout)
+                } else {
                 SettingsEntry(onSettings)
                 // 右边:有新版时是「更新」,否则是此刻的状态
                 if (aboutDot) NavEntry(MikaIcons.Refresh, stringResource(R.string.drawer_update), Modifier, dot = true, onClick = onAbout)
@@ -292,6 +317,7 @@ fun ChatDrawer(
                         Box(Modifier.size(6.dp).background(if (ok) c.ok else c.warnSolid, CircleShape))
                         Text(state, style = MikaType.Hint, color = if (ok) c.ink3 else c.warn)
                     }
+                }
                 }
             }
         }

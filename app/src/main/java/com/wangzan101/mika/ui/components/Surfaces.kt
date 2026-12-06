@@ -180,17 +180,6 @@ private fun AttachedCardNote(note: String, color: Color = Color.Unspecified) {
 class CardNotes {
     internal class Note(val title: String, val text: String, val selected: Boolean?)
     internal val items = androidx.compose.runtime.mutableStateMapOf<Any, Note>()
-    /** 各行的图标(没有图标记 null)。 */
-    internal val icons = androidx.compose.runtime.mutableStateMapOf<Any, Any?>()
-
-    /** 同一组里同一个图标出现三次以上,或有的行有图标有的没有,整组都不放图标:图标只在能帮你区分时出现。 */
-    internal val hideIcons: Boolean
-        get() {
-            val all = icons.values.toList()
-            if (all.size < 2) return false
-            val shown = all.filterNotNull()
-            return shown.isNotEmpty() && (shown.size < all.size || shown.groupingBy { it }.eachCount().values.any { it >= 3 })
-        }
 
     /** 单选组只说选中那项;只有一条就直接说;多条按「标题:说明」逐行列出。 */
     internal fun footnote(): String? {
@@ -411,12 +400,12 @@ fun PlainListTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** 交上这一行的图标,返回这一行实际该画的图标(所在组决定不放图标时为 null)。 */
+/**
+ * 行左侧的图标原样返回。
+ *
+ * 以前这里按「同组有多少个图标、有没有重复」决定画不画,而且是在 SideEffect / DisposableEffect 里收集:
+ * 第一帧组内图标表还是空的(全画),下一帧规则生效(整组收起,文字同时左移),看起来就是图标闪一下。
+ * 现在取舍是静态的:第一帧画什么就一直是什么。
+ */
 @Composable
-internal fun rememberCardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector?): androidx.compose.ui.graphics.vector.ImageVector? {
-    val sink = LocalCardNotes.current ?: return icon
-    val key = remember { Any() }
-    androidx.compose.runtime.DisposableEffect(sink, key) { onDispose { sink.icons.remove(key) } }
-    androidx.compose.runtime.SideEffect { sink.icons[key] = icon }
-    return if (sink.hideIcons) null else icon
-}
+internal fun rememberCardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector?): androidx.compose.ui.graphics.vector.ImageVector? = icon

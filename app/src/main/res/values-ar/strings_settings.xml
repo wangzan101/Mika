@@ -345,4 +345,6 @@
     <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
     <string name="settings_splash_skip">تخطي إعلانات البدء</string>
     <string name="settings_splash_skip_sub">النقر على \"تخطي\" عندما يعرض تطبيق تفتحه إعلان بدء</string>
+    <string name="settings_simple_mode">الوضع البسيط</string>
+    <string name="settings_simple_mode_sub">يستخدم الشريط العلوي والشاشة الفارغة وحقل الإدخال المظهر البسيط لإصدار 0.1.50. أعد تشغيل التطبيق للتطبيق.</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +64,7 @@ import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.ui.components.keepsKeyboard
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaMotion
+import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.Dispatchers
@@ -82,8 +84,15 @@ internal fun EmptyState(
     inputEmpty: Boolean = true,
     /** 输入框此刻有焦点:失焦的那一刻建议栏就开始退,不等收键盘的动画放完。 */
     fieldFocused: Boolean = false,
+    /** 简洁模式(0.1.50):居中问候 + 一句价值主张 + 建议胶囊;没有星云和推广轮播。 */
+    classic: Boolean = false,
+    classicTasks: List<RecommendedTask> = emptyList(),
     onPick: (RecommendedTask) -> Unit,
 ) {
+    if (classic) {
+        ClassicEmptyState(conversation, classicTasks, modifier, onPick)
+        return
+    }
     val c = MikaTheme.colors
     val context = LocalContext.current
     val hour = remember(conversation) { LocalTime.now().hour }
@@ -207,6 +216,62 @@ private fun Pill(idea: Idea, onPick: (RecommendedTask) -> Unit) {
         Spacer(Modifier.width(8.dp))
         Text(idea.task.title, style = MikaType.Hint, color = c.ink, maxLines = 1)
     }
+}
+
+/** 简洁模式的空对话:居中问候 + 一句价值主张 + 自动换行的建议胶囊。点一条把完整提示词填进输入框。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ClassicEmptyState(
+    conversation: String?,
+    tasks: List<RecommendedTask>,
+    modifier: Modifier = Modifier,
+    onPick: (RecommendedTask) -> Unit,
+) {
+    val c = MikaTheme.colors
+    val hour = remember(conversation) { LocalTime.now().hour }
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            ChatCopy.greeting(hour),
+            style = MikaType.LargeTitle,
+            color = c.ink,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            ChatCopy.EMPTY_VALUE,
+            Modifier.padding(top = 11.dp),
+            style = EmptyLead,
+            color = c.ink2,
+            textAlign = TextAlign.Center,
+        )
+        if (tasks.isNotEmpty()) {
+            Spacer(Modifier.height(28.dp))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                tasks.forEach { task -> ClassicSuggestionChip(task.title) { onPick(task) } }
+            }
+        }
+    }
+}
+
+/** 建议胶囊(0.1.50 同款):白底 + 细描边 + 短标题。 */
+@Composable
+private fun ClassicSuggestionChip(text: String, onClick: () -> Unit) {
+    val c = MikaTheme.colors
+    Text(
+        text,
+        Modifier.clip(MikaShapes.Pill).background(c.surface, MikaShapes.Pill).border(0.5.dp, c.edge, MikaShapes.Pill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        style = MikaType.Caption,
+        color = c.ink2,
+        maxLines = 1,
+    )
 }
 
 // ---------- 一问一答 ----------

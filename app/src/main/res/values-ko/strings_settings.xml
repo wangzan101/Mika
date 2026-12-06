@@ -300,4 +300,6 @@
     <string name="settings_search_empty">일치하는 설정이 없습니다</string>
     <string name="settings_splash_skip">시작 광고 자동 건너뛰기</string>
     <string name="settings_splash_skip_sub">앱을 열 때 나오는 시작 광고에서 \'건너뛰기\'를 자동으로 누릅니다</string>
+    <string name="settings_simple_mode">간단 모드</string>
+    <string name="settings_simple_mode_sub">홈 상단 바, 빈 화면, 입력창을 0.1.50의 간단한 모습으로 표시합니다. 앱을 다시 시작해야 적용됩니다.</string>
 </resources>

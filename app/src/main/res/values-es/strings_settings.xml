@@ -318,4 +318,6 @@
     <string name="settings_search_empty">No hay ajustes coincidentes</string>
     <string name="settings_splash_skip">Omitir anuncios de inicio</string>
     <string name="settings_splash_skip_sub">Toca \"Omitir\" cuando una app que abres muestra un anuncio de inicio</string>
+    <string name="settings_simple_mode">Modo simple</string>
+    <string name="settings_simple_mode_sub">La barra superior, el estado vacío y el cuadro de entrada usan el aspecto sencillo de 0.1.50. Reinicia la app para aplicarlo.</string>
 </resources>

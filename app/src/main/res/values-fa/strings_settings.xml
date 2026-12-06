@@ -320,4 +320,6 @@
     <string name="settings_search_empty">تنظیمات مطابقی یافت نشد</string>
     <string name="settings_splash_skip">رد کردن تبلیغ شروع</string>
     <string name="settings_splash_skip_sub">وقتی برنامه‌ای که باز می‌کنید تبلیغ شروع نشان می‌دهد، «رد کردن» را می‌زند</string>
+    <string name="settings_simple_mode">حالت ساده</string>
+    <string name="settings_simple_mode_sub">نوار بالا، صفحه خالی و کادر ورودی از ظاهر ساده نسخه 0.1.50 استفاده می‌کنند. برای اعمال، برنامه را دوباره اجرا کنید.</string>
 </resources>

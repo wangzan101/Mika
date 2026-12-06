@@ -318,4 +318,6 @@
     <string name="settings_search_empty">Nenhuma configuração encontrada</string>
     <string name="settings_splash_skip">Pular anúncios de abertura</string>
     <string name="settings_splash_skip_sub">Toca em \"Pular\" quando um app que você abre mostra um anúncio de abertura</string>
+    <string name="settings_simple_mode">Modo simples</string>
+    <string name="settings_simple_mode_sub">A barra superior, o estado vazio e o campo de texto usam o visual simples da 0.1.50. Reinicie o app para aplicar.</string>
 </resources>

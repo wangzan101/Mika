@@ -299,4 +299,6 @@
     <string name="settings_search_empty">Không có cài đặt nào khớp</string>
     <string name="settings_splash_skip">Bỏ qua quảng cáo khởi động</string>
     <string name="settings_splash_skip_sub">Tự nhấn \"Bỏ qua\" khi ứng dụng bạn mở hiện quảng cáo khởi động</string>
+    <string name="settings_simple_mode">Chế độ đơn giản</string>
+    <string name="settings_simple_mode_sub">Thanh trên, màn hình trống và ô nhập dùng giao diện đơn giản của 0.1.50. Khởi động lại ứng dụng để áp dụng.</string>
 </resources>

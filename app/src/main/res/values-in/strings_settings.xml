@@ -300,4 +300,6 @@
     <string name="settings_search_empty">Tidak ada pengaturan yang cocok</string>
     <string name="settings_splash_skip">Lewati iklan pembuka</string>
     <string name="settings_splash_skip_sub">Ketuk \"Lewati\" saat aplikasi yang Anda buka menampilkan iklan pembuka</string>
+    <string name="settings_simple_mode">Mode sederhana</string>
+    <string name="settings_simple_mode_sub">Bilah atas, layar kosong, dan kolom input memakai tampilan sederhana 0.1.50. Mulai ulang aplikasi untuk menerapkan.</string>
 </resources>

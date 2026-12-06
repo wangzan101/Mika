@@ -216,6 +216,7 @@ fun SettingsScreen(
     val mikaPaused by com.wangzan101.mika.settings.MikaPause.get(context).state.collectAsState()
     val flags = remember { FeatureFlags.get(context) }
     var personalStart by remember { mutableStateOf(flags.personalStart()) }
+    var simpleMode by remember { mutableStateOf(flags.simpleMode()) }
     var splashSkip by remember { mutableStateOf(flags.splashSkip()) }
     var parallelMax by remember { mutableIntStateOf(flags.parallelMax()) }
     var keepScreenOn by remember { mutableStateOf(flags.keepScreenOn()) }
@@ -358,6 +359,8 @@ fun SettingsScreen(
             onPersonalStart = { flags.setPersonalStart(it); personalStart = it },
             splashSkip = splashSkip,
             onSplashSkip = { flags.setSplashSkip(it); splashSkip = it },
+            simpleMode = simpleMode,
+            onSimpleMode = { flags.setSimpleMode(it); simpleMode = it },
             autoArchiveDays = autoArchiveDays,
             onOpenAutoArchive = { editingAutoArchive = true },
             onOpenMemory = onOpenMemory,
@@ -633,6 +636,9 @@ internal fun SettingsContent(
     onPersonalStart: ((Boolean) -> Unit)? = null,
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
+    /** 简洁模式:首页顶栏/空态/输入栏/侧栏回到 0.1.50 的样子。 */
+    simpleMode: Boolean = false,
+    onSimpleMode: ((Boolean) -> Unit)? = null,
     /** 自动归档:多久没有新消息的对话自动归档;0 表示关闭。 */
     autoArchiveDays: Int = 0,
     onOpenAutoArchive: () -> Unit = {},
@@ -745,6 +751,12 @@ internal fun SettingsContent(
                 val label = stringResource(R.string.settings_splash_skip)
                 ListRow(MikaIcons.Phone, label, stringResource(R.string.settings_splash_skip_sub)) {
                     MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
+                }
+            }
+            onSimpleMode?.let { change ->
+                val label = stringResource(R.string.settings_simple_mode)
+                ListRow(MikaIcons.Spark, label, stringResource(R.string.settings_simple_mode_sub)) {
+                    MikaSwitch(simpleMode, change, Modifier.semantics { contentDescription = label })
                 }
             }
         }

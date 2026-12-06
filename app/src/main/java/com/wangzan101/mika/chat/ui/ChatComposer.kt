@@ -147,6 +147,8 @@ internal fun Composer(
     onTaskDetail: (String) -> Unit = {},
     /** 进度条里等手机座位的那一行:跳到占着手机的对话。 */
     onTaskJump: (String) -> Unit = {},
+    /** 简洁模式(0.1.50):单行输入栏(＋ / 输入 / 话筒 / 停止或发送),发送键用品牌蓝,没有模型 chip 和前台任务条。 */
+    classic: Boolean = false,
 ) {
     val c = MikaTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
@@ -239,6 +241,76 @@ internal fun Composer(
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
                 val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
                 else AttachTray.canSend(text, attachments, importing)
+                if (classic) {
+                    // 0.1.50 单行:＋(灰底圆) / 输入 / 话筒 / 停止或发送(发送键品牌蓝底白箭头)
+                    val blockedHint = stringResource(R.string.attach_blocked_running)
+                    if (showAttach) {
+                        Box(
+                            Modifier.size(MikaSize.IconButton).background(c.greySoft, CircleShape).clip(CircleShape)
+                                .clickable(enabled = !importing, onClickLabel = AttachCopy.ADD, onClick = {
+                                    if (attachBlocked) Toast.makeText(context, blockedHint, Toast.LENGTH_SHORT).show()
+                                    else onPlus?.invoke()
+                                }),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(MikaIcons.Plus, AttachCopy.ADD, Modifier.size(20.dp), tint = c.ink)
+                        }
+                    }
+                    Box(Modifier.weight(1f).padding(start = if (showAttach) 2.dp else 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
+                        val converting = vState is HoldToTalk.State.Converting
+                        if (text.isEmpty() && !converting) {
+                            if (vh != null) VoicePlaceholder(mode)
+                            else Text(ChatCopy.placeholder(mode, hasHistory), style = MikaType.Body, color = c.ink3, maxLines = 1)
+                        }
+                        BasicTextField(
+                            shownValue,
+                            { v -> fieldValue = v; if (v.text != text) onText(v.text) },
+                            Modifier.fillMaxWidth().testTag("composer-field").focusRequester(field)
+                                .alpha(if (converting) 0f else 1f)
+                                .onFocusChanged { fieldFocused = it.isFocused; onFieldFocusChanged(it.isFocused) },
+                            textStyle = MikaType.Body.copy(color = c.ink, textDirection = TextDirection.Content),
+                            cursorBrush = SolidColor(c.accent),
+                            maxLines = 5,
+                            keyboardOptions = if (sendFromIme) KeyboardOptions(imeAction = ImeAction.Send) else KeyboardOptions.Default,
+                            keyboardActions = if (sendFromIme) KeyboardActions(onSend = {
+                                if (canSend) onSend()
+                            }) else KeyboardActions.Default,
+                        )
+                        if (converting) VoiceConverting(Modifier.align(Alignment.CenterStart))
+                        if (voiceGesture && vh != null) {
+                            Box(Modifier.matchParentSize().holdToTalk(vh) { field.requestFocus(); keyboard?.show() })
+                        }
+                    }
+                    if (vh != null) {
+                        val hint = stringResource(R.string.voice_hold_to_talk)
+                        Box(
+                            Modifier.size(MikaSize.IconButton).testTag("composer-mic").holdToTalk(vh) { if (vh.engineUsable) vh.toast = hint else vh.explainUnavailable() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(MikaIcons.Mic, hint, Modifier.size(MikaSize.Icon), tint = c.ink)
+                        }
+                    }
+                    if ((busy || working) && !canSend) {
+                        Box(
+                            Modifier.size(MikaSize.IconButton).background(c.ink, CircleShape).clip(CircleShape)
+                                .clickable(onClickLabel = stringResource(R.string.chat_stop), onClick = onStop),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(MikaIcons.Stop, stringResource(R.string.chat_stop), Modifier.size(26.dp), tint = c.bg)
+                        }
+                    }
+                    if (!(busy || working) || canSend) {
+                        Box(
+                            Modifier.size(MikaSize.IconButton)
+                                .background(if (canSend) c.accent else c.greySoft, CircleShape)
+                                .clip(CircleShape)
+                                .clickable(enabled = canSend, onClickLabel = stringResource(R.string.chat_send)) { onSend() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(MikaIcons.Up, stringResource(R.string.chat_send), Modifier.size(20.dp), tint = if (canSend) c.onAccent else c.ink3)
+                        }
+                    }
+                } else {
                 // 两行:第一行纯输入,第二行按钮;字再多按钮排布也不动
                 Column(Modifier.weight(1f)) {
                     // start 14dp:文字左缘对齐＋图标可视左缘(40dp 按钮内 20dp 图标居中,字形自身再内缩约 4dp)
@@ -321,6 +393,7 @@ internal fun Composer(
                             }
                         }
                     }
+                }
                 }
             }
             if (vh != null) VoiceBarCover(vh, vState, reduceMotion, Modifier.matchParentSize())

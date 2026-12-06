@@ -327,4 +327,6 @@
     <string name="settings_search_empty">Подходящие настройки не найдены</string>
     <string name="settings_splash_skip">Пропускать рекламу при запуске</string>
     <string name="settings_splash_skip_sub">Нажимать «Пропустить», когда открытое приложение показывает рекламу при запуске</string>
+    <string name="settings_simple_mode">Простой режим</string>
+    <string name="settings_simple_mode_sub">Верхняя панель, пустой экран и поле ввода в простом виде 0.1.50. Перезапустите приложение, чтобы применить.</string>
 </resources>

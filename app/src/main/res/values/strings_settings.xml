@@ -322,4 +322,6 @@
     <string name="settings_search_empty">No matching settings</string>
     <string name="settings_splash_skip">Skip splash ads</string>
     <string name="settings_splash_skip_sub">Tap \"Skip\" when an app you open shows a launch ad</string>
+    <string name="settings_simple_mode">Simple mode</string>
+    <string name="settings_simple_mode_sub">Home top bar, empty state and composer use the simpler 0.1.50 look. Restart the app to apply.</string>
 </resources>

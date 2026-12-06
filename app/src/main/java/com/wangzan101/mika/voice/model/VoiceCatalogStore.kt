@@ -397,9 +397,11 @@ class VoiceCatalogStore(
         if (renames.isEmpty()) return
         fun VoiceModelRef.renamed() = renames[serviceId to modelId]?.let { copy(modelId = it) } ?: this
         commit { snapshot ->
+            val taken = snapshot.models.mapTo(HashSet()) { it.serviceId to it.id }
             val models = snapshot.models.mapNotNull { model ->
                 val next = renames[model.serviceId to model.id] ?: return@mapNotNull model
-                if (snapshot.models.any { it.serviceId == model.serviceId && it.id == next }) null
+                // 同一服务里几个旧模型换成同一个替代时只留一条
+                if (!taken.add(model.serviceId to next)) null
                 else model.copy(id = next, displayName = if (model.displayName == model.id) next else model.displayName)
             }
             val s = snapshot.selections

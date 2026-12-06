@@ -44,6 +44,7 @@ class RetiredVoiceModelsTest {
         listOf(preset, account, relay).forEach(store::upsertService)
         val stt = SttBinding(SttProtocol.AudioTranscriptions, endpoint = "https://api.openai.com/v1")
         store.upsertModel(VoiceModel("openai", "whisper-1", "whisper-1", stt = stt))
+        store.upsertModel(VoiceModel("openai", "gpt-4o-mini-transcribe", "gpt-4o-mini-transcribe", stt = stt))
         store.upsertModel(VoiceModel("openai", "gpt-4o-mini-tts", "gpt-4o-mini-tts", tts = TtsBinding(TtsProtocol.OpenAiSpeech)))
         store.upsertModel(VoiceModel("provider:p1", "gpt-4o-transcribe", "My listen", stt = SttBinding(SttProtocol.AudioTranscriptions)))
         store.upsertModel(VoiceModel("provider:p1", "gpt-realtime", "gpt-realtime", realtime = RealtimeBinding(RealtimeProtocol.OpenAiRealtime)))

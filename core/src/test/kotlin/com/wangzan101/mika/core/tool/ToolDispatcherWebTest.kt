@@ -431,6 +431,22 @@ class ToolDispatcherWebTest {
         assertEquals("true", t.execute(upload(sid, "@e2", "/workspace/a.jpg")).content.s("ok"))
     }
 
+    @Test fun uploadTranslatesStableRefsToThePortPair() = runTest {
+        val web = FakeWebPort()
+        val t = toolDispatcher(FakeScreen(), web = web, workspacePath = { WorkspacePathCheck.Ok }, stableRefs = true)
+        t.go()
+        // 稳定编号:模型拿到的是 w1 和 @e2,端口那一屏是 wt1-1
+        val sid = t.execute(call("web_observe")).content.s("snapshotId")
+        assertEquals("w1", sid)
+        assertEquals("true", t.execute(upload(sid, "@e2", "/workspace/a.jpg")).content.s("ok"))
+        assertEquals("wt1-1", web.uploadSnapshotId)
+        // 退役的编号不交给端口,原因照样说清
+        val retired = t.execute(upload(sid, "@e9", "/workspace/a.jpg")).content
+        assertEquals("ref_expired", retired.s("error"))
+        assertEquals("ref_retired", retired.s("cause"))
+        assertEquals(1, web.calls.count { it.startsWith("upload") })
+    }
+
     @Test fun workspaceCheckFailsClosedAndRejectsDotSegments() = runTest {
         val web = FakeWebPort()
         val closed = d(web = web, ws = null); val sid = closed.webSid()

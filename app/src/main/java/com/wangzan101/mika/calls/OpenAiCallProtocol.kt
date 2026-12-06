@@ -17,6 +17,9 @@ internal object OpenAiCallProtocol {
     const val TRANSCRIBE_MODEL = "gpt-transcribe"
     const val VOICE = "marin"
 
+    /** Compatible servers (e.g. LocalAI) would try to load OpenAI's STT name; let them keep their own. */
+    fun transcriptionModel(url: okhttp3.HttpUrl): String? = TRANSCRIBE_MODEL.takeIf { url.host == "api.openai.com" }
+
     /**
      * 连接地址:用配置里填的 wss 地址(兼容 OpenAI Realtime 事件协议的服务也能接,如阿里云百炼),
      * 地址里没带 `model` 参数时补上配置的模型;服务商已下线的模型换成替代(见 [RetiredVoiceModels])。
@@ -30,7 +33,7 @@ internal object OpenAiCallProtocol {
             .addQueryParameter("model", RetiredVoiceModels.current(parsed.host, VoiceCapability.REALTIME, model)).build()
     }
 
-    fun configure(config: VolcRealtimeConfig) = buildJsonObject {
+    fun configure(config: VolcRealtimeConfig, transcriptionModel: String? = TRANSCRIBE_MODEL) = buildJsonObject {
         put("type", "session.update")
         putJsonObject("session") {
             put("type", "realtime")
@@ -39,7 +42,7 @@ internal object OpenAiCallProtocol {
             putJsonObject("audio") {
                 putJsonObject("input") {
                     put("format", format)
-                    putJsonObject("transcription") { put("model", TRANSCRIBE_MODEL) }
+                    putJsonObject("transcription") { transcriptionModel?.let { put("model", it) } }
                     putJsonObject("turn_detection") { put("type", "server_vad") }
                 }
                 putJsonObject("output") { put("format", format); put("voice", config.speaker) }

@@ -452,7 +452,19 @@ class VolcRealtimeSession internal constructor(
             }
             "response.done" -> if (openAi) handleOpenAiResponse(frame)
             VolcRealtimeProtocol.FUNCTION_CALL -> if (!openAi) receiveFunctionCalls(frame, responseId)
-            VolcRealtimeProtocol.INPUT_AUDIO_COMMITTED -> publish(VolcRealtimeEvent.InputAudioCommitted)
+            VolcRealtimeProtocol.INPUT_AUDIO_COMMITTED -> {
+                // LocalAI sends speech_started without item_id; the committed item names that same turn.
+                val itemId = frame.string("item_id")?.takeIf { it.isNotBlank() }
+                if (openAi && itemId != null && itemId !in userItems && currentUserItem == null && userTurnActive) {
+                    val item = userItem(itemId)
+                    item.started = true
+                    item.text.append(userText)
+                    item.truncated = userTextTruncated
+                    currentUserItem = itemId
+                    userText = item.text
+                }
+                publish(VolcRealtimeEvent.InputAudioCommitted)
+            }
             VolcRealtimeProtocol.USER_STARTED -> {
                 val itemId = frame.string("item_id")?.takeIf { it.isNotBlank() }
                 val item = itemId?.let(::userItem)

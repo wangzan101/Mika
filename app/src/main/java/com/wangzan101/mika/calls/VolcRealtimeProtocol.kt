@@ -54,8 +54,8 @@ internal object VolcRealtimeProtocol {
     // Self-hosted OpenAI-compatible servers (LocalAI) send a whole reply in one delta and repeat it in response.done.
     const val OPENAI_MAX_FRAME_CHARS = 16 * 1024 * 1024
     const val OPENAI_MAX_OUTPUT_BYTES = OUTPUT_RATE * 2 * 300
-    // OpenAI generates audio faster than real time, so a long reply piles up ahead of playback.
-    const val OPENAI_MAX_PENDING_BYTES = OUTPUT_RATE * 2 * 180
+    // OpenAI-protocol servers generate audio faster than real time (LocalAI: whole reply at once), so a reply piles up ahead of playback.
+    const val OPENAI_MAX_PENDING_BYTES = OPENAI_MAX_OUTPUT_BYTES
 
     const val SESSION_CREATED = "session.created"
     const val SESSION_UPDATED = "session.updated"

@@ -101,17 +101,12 @@ class VoiceCatalogStore(
     @Synchronized
     fun deleteModel(ref: VoiceModelRef) {
         commit { current ->
-            val removed = current.models.firstOrNull { it.sameIdentity(ref.serviceId, ref.modelId) }
+            // 只删模型：即使是服务的最后一个模型，服务和它的密钥也保留，删服务走显式的「删除服务」。
             val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
-            // 只清刚删模型所属的服务；服务壳、模型、选择与验证记录在同一个快照里提交。
-            val clearService = removed != null &&
-                models.none { it.serviceId == removed.serviceId } &&
-                canDeleteVoiceService(current, removed.serviceId)
-            val base = if (clearService && removed != null) current.withoutVoiceServices(setOf(removed.serviceId)) else current
-            base.copy(
+            current.copy(
                 models = models,
                 selections = pruneSelections(current.selections, models),
-                verifications = base.verifications.filterNot {
+                verifications = current.verifications.filterNot {
                     it.ref.serviceId == ref.serviceId && it.ref.modelId == ref.modelId
                 },
             )

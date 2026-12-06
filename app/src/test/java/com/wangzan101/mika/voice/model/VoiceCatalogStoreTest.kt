@@ -6,10 +6,6 @@ import com.wangzan101.mika.voice.model.adapters.installTestPack
 import com.wangzan101.mika.voice.model.adapters.testOnDeviceAdapter
 import com.wangzan101.mika.voice.model.adapters.testPackEntry
 import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -253,51 +249,19 @@ class VoiceCatalogStoreTest {
     }
 
     @Test
-    fun `deleting last owned model clears service and selections in one snapshot`() = runTest {
-        val backend = FakeBackend()
-        val store = VoiceCatalogStore(backend)
+    fun `deleting last model keeps the service and its key`() {
+        val store = VoiceCatalogStore(FakeBackend())
         val service = VoiceService("owned", "Owned", VoiceAccount.VoiceOwned("secret-1"))
-        val model = VoiceModel(
-            serviceId = service.id,
-            id = "model-1",
-            displayName = "Owned model",
-            stt = sttBinding,
-            tts = ttsBinding,
-            realtime = realtimeBinding,
-        )
-        val stt = VoiceModelRef(service.id, model.id, VoiceCapability.STT)
-        val tts = VoiceModelRef(service.id, model.id, VoiceCapability.TTS)
-        val realtime = VoiceModelRef(service.id, model.id, VoiceCapability.REALTIME)
+        val model = VoiceModel(service.id, "only", "Only", stt = sttBinding)
+        val ref = VoiceModelRef(service.id, model.id, VoiceCapability.STT)
         store.upsertService(service)
         store.upsertModel(model)
-        store.setSttSelection(SttSelection.Model(stt))
-        store.setTtsSelection(tts)
-        store.setRealtimeSelection(realtime)
-        store.setCallRealtimeSelection(realtime, "owned-speaker")
-        store.setPhoneVoice(null, stt, tts, "owned-voice")
-        store.markVerification(stt, VoiceVerification.Verified)
-        val writesBefore = backend.writeAttempts
+        store.setSttSelection(SttSelection.Model(ref))
 
-        val emissions = mutableListOf<VoiceCatalogSnapshot>()
-        backgroundScope.launch { store.state.collect { emissions += it } }
-        runCurrent()
-        store.deleteModel(tts)
-        runCurrent()
-        val after = store.state.value
-        assertTrue(after.services.isEmpty())
-        assertTrue(after.models.isEmpty())
-        assertEquals(SttSelection.Off, after.selections.stt)
-        assertNull(after.selections.tts)
-        assertNull(after.selections.realtime)
-        assertNull(after.selections.callRealtime)
-        assertEquals("", after.selections.callSpeaker)
-        assertNull(after.selections.callStt)
-        assertNull(after.selections.callTts)
-        assertEquals("", after.selections.callTtsVoice)
-        assertTrue(after.verifications.isEmpty())
-        assertEquals(2, emissions.size)
-        assertTrue(emissions.none { it.models.isEmpty() && it.services.any { voiceService -> voiceService.id == "owned" } })
-        assertEquals(writesBefore + 1, backend.writeAttempts)
+        store.deleteModel(ref)
+        assertEquals(listOf(service), store.state.value.services)
+        assertTrue(store.state.value.models.isEmpty())
+        assertEquals(SttSelection.Off, store.state.value.selections.stt)
     }
 
     @Test
@@ -327,64 +291,6 @@ class VoiceCatalogStoreTest {
         assertEquals(writesBefore, backend.writeAttempts)
     }
 
-    @Test
-    fun `deleting last android-system model keeps protected service shell`() {
-        val store = VoiceCatalogStore(FakeBackend())
-        val service = VoiceService(SttSelectionController.SYSTEM_STT_SERVICE.id, "System", VoiceAccount.None)
-        val model = VoiceModel(service.id, "system-only", "System only", stt = sttBinding)
-        val ref = VoiceModelRef(service.id, model.id, VoiceCapability.STT)
-        store.upsertService(service)
-        store.upsertModel(model)
-        store.setSttSelection(SttSelection.Model(ref))
-
-        store.deleteModel(ref)
-        assertTrue(store.state.value.models.none { it.id == model.id })
-        assertEquals(listOf(service), store.state.value.services)
-        assertEquals(SttSelection.Off, store.state.value.selections.stt)
-    }
-
-    @Test
-    fun `deleting last on-device model keeps protected service shell`() {
-        val store = VoiceCatalogStore(FakeBackend())
-        val service = VoiceService(OnDeviceCatalog.SERVICE_ID, "On device", VoiceAccount.None)
-        val model = VoiceModel(service.id, "on-device-only", "On-device only", stt = sttBinding)
-        val ref = VoiceModelRef(service.id, model.id, VoiceCapability.STT)
-        store.upsertService(service)
-        store.upsertModel(model)
-        store.setSttSelection(SttSelection.Model(ref))
-
-        store.deleteModel(ref)
-        assertTrue(store.state.value.models.none { it.id == model.id })
-        assertEquals(listOf(service), store.state.value.services)
-        assertEquals(SttSelection.Off, store.state.value.selections.stt)
-    }
-
-    @Test
-    fun `deleting one of several models keeps owned service shell`() {
-        val store = VoiceCatalogStore(FakeBackend())
-        val service = VoiceService("owned", "Owned", VoiceAccount.VoiceOwned("secret-1"))
-        val first = VoiceModel(service.id, "first", "First", stt = sttBinding)
-        val second = VoiceModel(service.id, "second", "Second", stt = sttBinding)
-        store.upsertService(service)
-        store.upsertModel(first)
-        store.upsertModel(second)
-
-        store.deleteModel(VoiceModelRef(service.id, first.id, VoiceCapability.STT))
-        assertEquals(listOf(service), store.state.value.services)
-        assertEquals(listOf(second), store.state.value.models)
-    }
-
-    @Test
-    fun `stale model deletion does not sweep unrelated empty owned service`() {
-        val store = VoiceCatalogStore(FakeBackend())
-        val service = VoiceService("owned", "Owned", VoiceAccount.VoiceOwned("secret-1"))
-        store.upsertService(service)
-        val before = store.state.value
-
-        store.deleteModel(VoiceModelRef(service.id, "missing", VoiceCapability.STT))
-        assertEquals(before, store.state.value)
-        assertEquals(listOf(service), store.state.value.services)
-    }
 
     private data class Fixture(val store: VoiceCatalogStore, val backend: FakeBackend)
 

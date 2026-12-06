@@ -94,7 +94,7 @@
     <string name="voice_fallback_none">Ainda não há outro modelo que possa ser reserva</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>
     <string name="voice_service_delete_title">Excluir este serviço de voz?</string>
-    <string name="voice_service_delete_message">Esta ação excluirá “%1$s” e seus %2$d modelos de voz e não poderá ser desfeita. As credenciais do serviço também serão apagadas.</string>
+    <string name="voice_service_delete_message">Esta ação excluirá “%1$s” e todos os seus modelos de voz (%2$d) e não poderá ser desfeita. As credenciais do serviço também serão apagadas.</string>
     <string name="voice_service_delete_confirm">Excluir</string>
     <string name="voice_service_delete_cancel">Cancelar</string>
     <string name="voice_service_deleted">“%1$s” foi excluído</string>

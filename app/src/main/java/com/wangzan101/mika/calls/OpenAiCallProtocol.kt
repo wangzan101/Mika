@@ -1,6 +1,9 @@
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
+import com.wangzan101.mika.core.frontdesk.DeskPrompt
+import com.wangzan101.mika.core.frontdesk.DeskToolSet
+import com.wangzan101.mika.core.frontdesk.DeskTools
 import kotlinx.serialization.json.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -9,6 +12,10 @@ internal object OpenAiCallProtocol {
     const val ENDPOINT = "wss://api.openai.com/v1/realtime"
     const val MODEL = "gpt-realtime"
     const val VOICE = "marin"
+    const val TRANSCRIBE = "gpt-4o-mini-transcribe"
+
+    /** Compatible servers (e.g. LocalAI) would try to load OpenAI's STT name; let them keep their own. */
+    fun transcriptionModel(url: okhttp3.HttpUrl): String? = TRANSCRIBE.takeIf { url.host == "api.openai.com" }
 
     /**
      * 连接地址:用配置里填的 wss 地址(兼容 OpenAI Realtime 事件协议的服务也能接,如阿里云百炼),
@@ -22,23 +29,33 @@ internal object OpenAiCallProtocol {
         else parsed.newBuilder().addQueryParameter("model", model).build()
     }
 
-    fun configure(config: VolcRealtimeConfig) = buildJsonObject {
+    fun configure(config: VolcRealtimeConfig, transcriptionModel: String? = TRANSCRIBE) = buildJsonObject {
         put("type", "session.update")
         putJsonObject("session") {
             put("type", "realtime")
-            put("instructions", config.systemPrompt)
+            put("instructions", instructions(config))
             val format = buildJsonObject { put("type", "audio/pcm"); put("rate", 24000) }
             putJsonObject("audio") {
                 putJsonObject("input") {
                     put("format", format)
-                    putJsonObject("transcription") { put("model", "gpt-4o-mini-transcribe") }
+                    putJsonObject("transcription") { transcriptionModel?.let { put("model", it) } }
                     putJsonObject("turn_detection") { put("type", "server_vad") }
                 }
                 putJsonObject("output") { put("format", format); put("voice", config.speaker) }
             }
-            if (config.enablePhoneDtmf) put("tools", VolcRealtimeProtocol.phoneCallTools(config.languageTag))
+            val tools = buildList<JsonElement> {
+                if (config.enablePhoneDtmf) addAll(VolcRealtimeProtocol.phoneCallTools(config.languageTag))
+                if (config.agentTools) addAll(DeskTools.specs(DeskToolSet.User))
+            }
+            if (tools.isNotEmpty()) put("tools", JsonArray(tools))
         }
     }.toString()
+
+    /** In-app call makes the model the front desk, so the spoken desk prompt leads the instructions. */
+    private fun instructions(config: VolcRealtimeConfig): String = if (config.agentTools) {
+        listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona), config.systemPrompt)
+            .filter { it.isNotBlank() }.joinToString("\n\n")
+    } else config.systemPrompt
 
     fun errorKind(error: JsonObject?): VolcRealtimeException.Kind = when (error?.string("code")) {
         "invalid_api_key", "insufficient_permissions" -> VolcRealtimeException.Kind.AUTH

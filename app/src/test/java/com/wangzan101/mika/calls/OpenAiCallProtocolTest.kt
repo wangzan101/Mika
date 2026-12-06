@@ -145,6 +145,16 @@ class OpenAiCallProtocolTest {
                 while (chunks.size < 3) (observed.receive() as? VolcRealtimeEvent.Audio)?.let(chunks::add)
                 assertEquals(listOf(48_000, 48_000, 24_000), chunks.map { it.pcm.size })
                 assertArrayEquals(reply, chunks.fold(ByteArray(0)) { all, chunk -> all + chunk.pcm })
+                // LocalAI omits item_id on speech_started; the committed item names the turn, so its transcript can authorize tools.
+                peer.send("""{"type":"input_audio_buffer.speech_started"}""")
+                assertEquals(VolcRealtimeEvent.UserSpeaking, observed.receive())
+                peer.send("""{"type":"input_audio_buffer.committed","item_id":"local-turn","previous_item_id":"TODO"}""")
+                assertEquals(VolcRealtimeEvent.InputAudioCommitted, observed.receive())
+                peer.send("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"local-turn","transcript":"Wetter in Klagenfurt"}""")
+                val local = observed.receive() as VolcRealtimeEvent.UserTranscript
+                assertEquals("Wetter in Klagenfurt", local.text)
+                assertTrue(local.isCompleteFinal && local.isCurrentTurn && !local.hasUnresolvedPriorTurn)
+                assertEquals(VolcRealtimeEvent.UserSpeechEnded, observed.receive())
                 peer.send("""{"type":"input_audio_buffer.speech_started","item_id":"next-caller-turn"}""")
                 assertEquals(VolcRealtimeEvent.UserSpeaking, observed.receive())
                 assertTrue(session.sendToolResult("c2", buildJsonObject { put("ok", true) }))

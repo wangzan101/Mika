@@ -117,23 +117,20 @@ class MemoryViewModel(
     fun search(q: String) = local.update { it.copy(query = q) }
     fun dismissMessage() = local.update { it.copy(message = null) }
 
-    /**
-     * 手写新增([id] 为 null)或改一条([id] 给出):过了返回 null,没过返回原因给输入框自己显示(框还开着,打的字不丢)。
-     * 和 [add]、[edit] 共用同一次落盘,差别只在这两个把原因返回去而不弹提示。
-     */
+    /** 手写新增([id] 为 null)或改一条([id] 给出):过了返回 null,没过返回原因给输入框自己显示(框还开着,打的字不丢)。 */
     fun save(id: String?, kind: MemoryKind, content: String, keywords: List<String>): String? {
         val source = MemorySource("manual", atMs = clock())
-        // 落盘本身也可能抛(磁盘满、密钥库一时不可用):照样当没存进去,原因留在框里,打的字不丢
-        val e = try {
-            (if (id == null) store.add(kind, content, keywords, source) else store.update(id, content, keywords, source)).exceptionOrNull()
-        } catch (t: Exception) {
-            t
+        val result = if (id == null) store.add(kind, content, keywords, source) else store.update(id, content, keywords, source)
+        return when ((result.exceptionOrNull() as? MemoryRejected)?.code) {
+            null -> null
+            "sensitive" -> tr(R.string.memory_sensitive)
+            "too_long" -> tr(R.string.memory_too_long)
+            "memory_full" -> tr(R.string.memory_full)
+            "unavailable" -> tr(R.string.memory_unavailable)
+            else -> tr(R.string.memory_not_changed)
         }
-        return reasonOf(e)
     }
 
-    fun edit(id: String, content: String, keywords: List<String>) =
-        report(store.update(id, content, keywords, MemorySource("manual", atMs = clock())).exceptionOrNull())
     fun setPinned(id: String, pinned: Boolean) = store.setPinned(id, pinned)
     fun delete(id: String) {
         if (store.forget(id).isSuccess) onForgotten(id)
@@ -148,9 +145,6 @@ class MemoryViewModel(
         if (item.replaces.isNullOrBlank()) delete(id) else store.revertPending(id)
     }
 
-    fun add(kind: MemoryKind, content: String, keywords: List<String>) =
-        report(store.add(kind, content, keywords, MemorySource("manual", atMs = clock())).exceptionOrNull())
-
     fun requestClear() = local.update { it.copy(clearStage = 1) }
     fun cancelClear() = local.update { it.copy(clearStage = 0) }
     fun confirmClear() {
@@ -164,21 +158,6 @@ class MemoryViewModel(
 
     /** 删掉一条任务摘要(跨会话检索用的经验缓存)。 */
     fun deleteTask(id: String) { taskMemory?.forget(id) }
-
-    private fun report(e: Throwable?) {
-        val msg = reasonOf(e)
-        if (msg != null) local.update { it.copy(message = msg) }
-    }
-
-    /** 存不进去的原因:被拒的码各有各的说法,其余(含落盘出错)一律「没改成」;没出错为 null。 */
-    private fun reasonOf(e: Throwable?): String? = when ((e as? MemoryRejected)?.code) {
-        null -> if (e == null) null else tr(R.string.memory_not_changed)
-        "sensitive" -> tr(R.string.memory_sensitive)
-        "too_long" -> tr(R.string.memory_too_long)
-        "memory_full" -> tr(R.string.memory_full)
-        "unavailable" -> tr(R.string.memory_unavailable)
-        else -> tr(R.string.memory_not_changed)
-    }
 
     private fun filtered(items: List<MemoryItem>, query: String): List<MemoryItem> =
         if (query.isBlank()) items.sortedByDescending { it.updatedAt }

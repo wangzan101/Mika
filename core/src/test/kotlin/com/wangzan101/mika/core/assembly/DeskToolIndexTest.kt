@@ -1,6 +1,6 @@
-package com.wangzan101.mika.core.frontdesk
+package com.wangzan101.mika.core.assembly
 
-import com.wangzan101.mika.core.assembly.allTools
+import com.wangzan101.mika.core.frontdesk.DeskTools
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

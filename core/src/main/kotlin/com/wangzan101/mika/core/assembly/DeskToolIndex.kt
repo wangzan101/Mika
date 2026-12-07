@@ -1,12 +1,14 @@
-package com.wangzan101.mika.core.frontdesk
+package com.wangzan101.mika.core.assembly
 
-import com.wangzan101.mika.core.assembly.allTools
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.AgentTool
 
 /**
  * 前台看得到的任务工具索引:一件任务能用的工具,按能力分组(顺序同 [allTools])。
  * 直接从工具声明现生成,工具的增删、改名、换说明自动跟上,不另手抄一份。
+ *
+ * 索引住在装配层:前台那边(core/frontdesk)按规矩不认识能力,只有这里同时认识几种能力。
+ * 前台提示词 [com.wangzan101.mika.core.frontdesk.DeskPrompt.user] 由调用方把这段字传进去。
  *
  * 某一件任务手里的工具是开局按它自己的 [com.wangzan101.mika.core.tool.ToolDispatcher.definitions] 现算的,
  * 前台没有某一件任务,用的是声明处的全集 [allTools](也就是 definitions 的来源):这是「能做什么」,
@@ -18,7 +20,7 @@ import com.wangzan101.mika.core.tool.AgentTool
  *
  * 同一份工具表永远生成同样的字:系统提示词的前缀稳定,提示词缓存不受影响。
  */
-internal object DeskToolIndex {
+object DeskToolIndex {
     /** 这段是知识,不是前台能调的工具;标题把这一点再说一次。 */
     private const val HEADING = "Work tools (what a task you dispatch can use; you cannot call them yourself):"
 
@@ -46,11 +48,11 @@ internal object DeskToolIndex {
         "wechat_owner" to "WeChat (only when the task is asked to send to the user)",
     )
 
-    /** 整段索引;第一次用到时生成,之后逐字节一样。 */
+    /** 整段索引;第一次用到时生成,之后逐字节一样。给别的模块用,所以是公开的。 */
     val text: String by lazy { render(allTools()) }
 
     /** 按 [tools] 现算(测试用别的工具表);分组按能力第一次出现的先后。 */
-    fun render(tools: List<AgentTool>): String {
+    internal fun render(tools: List<AgentTool>): String {
         val groups = LinkedHashMap<String?, MutableList<AgentTool>>()
         tools.forEach { groups.getOrPut(it.capability) { mutableListOf() } += it }
         return buildString {
@@ -66,9 +68,9 @@ internal object DeskToolIndex {
     }
 
     /** 测试核对每个能力都有说法。 */
-    fun label(capability: String?): String = LABELS[capability] ?: capability ?: "Other"
+    internal fun label(capability: String?): String = LABELS[capability] ?: capability ?: "Other"
 
-    fun knownCapabilities(): Set<String?> = LABELS.keys
+    internal fun knownCapabilities(): Set<String?> = LABELS.keys
 
     /** 入口工具用它的短说明;其余工具只列名字。 */
     private fun entryLine(tool: AgentTool): String? =

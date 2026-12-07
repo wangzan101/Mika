@@ -50,4 +50,15 @@
     <string name="appaccess_share_unblock">차단 해제</string>
     <string name="appaccess_share_cancel">공유 취소</string>
     <string name="appaccess_share_expired">화면 공유 권한이 만료됐어요. 스크린샷을 다시 찍으세요.</string>
+
+    <string name="appaccess_unavailable_title">앱 접근 설정을 사용할 수 없어요</string>
+    <string name="appaccess_reset_title">앱 접근을 초기화할까요?</string>
+    <string name="appaccess_reset_body">저장된 모든 권한, 화면 공유 허용, 분류가 지워지고 모든 앱이 허용된 상태로 기본 휴대전화 접근을 다시 시작해요.</string>
+    <string name="appaccess_allow_all_title">모든 앱을 허용할까요?</string>
+    <string name="appaccess_allow_all_body">현재 차단됨: %1$d. 모두 허용하면 금융이나 민감한 앱을 포함해 Mika가 기본 휴대전화 도구로 이 앱들을 읽고 조작할 수 있어요.</string>
+    <string name="appaccess_allow_all_done">모든 앱이 허용됐어요</string>
+    <string name="appaccess_loading">앱 목록 불러오는 중…</string>
+    <string name="appaccess_empty_search">일치하는 앱이 없어요</string>
+    <string name="appaccess_clear_search">검색 지우기</string>
+    <string name="appaccess_empty_apps">실행할 수 있는 앱이 없어요</string>
 </resources>

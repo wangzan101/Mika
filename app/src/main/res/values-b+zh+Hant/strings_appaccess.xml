@@ -50,4 +50,15 @@
     <string name="appaccess_share_unblock">允許此應用程式</string>
     <string name="appaccess_share_cancel">取消分享</string>
     <string name="appaccess_share_expired">螢幕分享許可已失效，請重新截圖</string>
+
+    <string name="appaccess_unavailable_title">應用程式存取設定無法使用</string>
+    <string name="appaccess_reset_title">重設應用程式存取？</string>
+    <string name="appaccess_reset_body">這會清除已儲存的權限、螢幕分享許可和分類，並恢復標準手機存取，所有應用程式都將預設允許。</string>
+    <string name="appaccess_allow_all_title">允許全部應用程式？</string>
+    <string name="appaccess_allow_all_body">目前已禁用 %1$d 個應用程式。全部允許後，Mika 將可透過標準手機工具讀取和操作這些應用程式，包括金融或敏感應用程式。</string>
+    <string name="appaccess_allow_all_done">已允許全部應用程式</string>
+    <string name="appaccess_loading">正在讀取應用程式清單…</string>
+    <string name="appaccess_empty_search">沒有符合的應用程式</string>
+    <string name="appaccess_clear_search">清除搜尋</string>
+    <string name="appaccess_empty_apps">找不到可啟動的應用程式</string>
 </resources>

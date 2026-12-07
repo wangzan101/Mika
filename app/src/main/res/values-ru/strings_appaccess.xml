@@ -50,4 +50,15 @@
     <string name="appaccess_share_unblock">Убрать из заблокированных</string>
     <string name="appaccess_share_cancel">Отменить показ</string>
     <string name="appaccess_share_expired">Разрешение на показ экрана истекло. Сделайте новый снимок экрана.</string>
+
+    <string name="appaccess_unavailable_title">Доступ к приложениям недоступен</string>
+    <string name="appaccess_reset_title">Сбросить доступ к приложениям?</string>
+    <string name="appaccess_reset_body">Будут удалены все сохранённые разрешения, разрешения на показ экрана и категории, а стандартный доступ к телефону возобновится со всеми разрешёнными приложениями.</string>
+    <string name="appaccess_allow_all_title">Разрешить все приложения?</string>
+    <string name="appaccess_allow_all_body">Сейчас заблокировано: %1$d. После этого Mika сможет читать и использовать эти приложения, включая финансовые и чувствительные, с помощью стандартных инструментов телефона.</string>
+    <string name="appaccess_allow_all_done">Все приложения разрешены</string>
+    <string name="appaccess_loading">Загрузка приложений…</string>
+    <string name="appaccess_empty_search">Подходящих приложений нет</string>
+    <string name="appaccess_clear_search">Очистить поиск</string>
+    <string name="appaccess_empty_apps">Запускаемые приложения не найдены</string>
 </resources>

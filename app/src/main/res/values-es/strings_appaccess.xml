@@ -50,4 +50,15 @@
     <string name="appaccess_share_unblock">Quitar de bloqueadas</string>
     <string name="appaccess_share_cancel">Cancelar el uso compartido</string>
     <string name="appaccess_share_expired">El permiso para compartir pantalla caducó. Haz una captura nueva.</string>
+
+    <string name="appaccess_unavailable_title">Acceso a apps no disponible</string>
+    <string name="appaccess_reset_title">¿Restablecer acceso a apps?</string>
+    <string name="appaccess_reset_body">Esto borra todos los permisos guardados, los permisos de uso compartido de pantalla y las categorías, y reanuda el acceso estándar al teléfono permitiendo todas las apps.</string>
+    <string name="appaccess_allow_all_title">¿Permitir todas las apps?</string>
+    <string name="appaccess_allow_all_body">Bloqueadas actualmente: %1$d. Permitir todas deja que Mika lea y maneje estas apps, incluidas las financieras o sensibles, con las herramientas estándar del teléfono.</string>
+    <string name="appaccess_allow_all_done">Todas las apps están permitidas</string>
+    <string name="appaccess_loading">Cargando apps…</string>
+    <string name="appaccess_empty_search">No hay apps que coincidan</string>
+    <string name="appaccess_clear_search">Borrar búsqueda</string>
+    <string name="appaccess_empty_apps">No se encontraron apps ejecutables</string>
 </resources>

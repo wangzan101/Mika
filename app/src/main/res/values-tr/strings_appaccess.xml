@@ -50,4 +50,15 @@
     <string name="appaccess_share_unblock">Engellenenlerden kaldır</string>
     <string name="appaccess_share_cancel">Paylaşımı iptal et</string>
     <string name="appaccess_share_expired">Ekran paylaşımı izninin süresi doldu. Yeni bir ekran görüntüsü alın.</string>
+
+    <string name="appaccess_unavailable_title">Uygulama erişimi kullanılamıyor</string>
+    <string name="appaccess_reset_title">Uygulama erişimi sıfırlansın mı?</string>
+    <string name="appaccess_reset_body">Bu işlem kayıtlı tüm izinleri, ekran paylaşımı izinlerini ve kategorileri temizler; tüm uygulamalara izin verilerek standart telefon erişimi sürdürülür.</string>
+    <string name="appaccess_allow_all_title">Tüm uygulamalara izin verilsin mi?</string>
+    <string name="appaccess_allow_all_body">Şu anda engellenen: %1$d. Tümüne izin vermek, finans veya hassas uygulamalar dahil bu uygulamaları Mika\'nın standart telefon araçlarıyla okuyup çalıştırmasına izin verir.</string>
+    <string name="appaccess_allow_all_done">Tüm uygulamalara izin verildi</string>
+    <string name="appaccess_loading">Uygulamalar yükleniyor…</string>
+    <string name="appaccess_empty_search">Eşleşen uygulama yok</string>
+    <string name="appaccess_clear_search">Aramayı temizle</string>
+    <string name="appaccess_empty_apps">Başlatılabilir uygulama bulunamadı</string>
 </resources>

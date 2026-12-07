@@ -50,4 +50,15 @@
     <string name="appaccess_share_unblock">Remover dos bloqueados</string>
     <string name="appaccess_share_cancel">Cancelar compartilhamento</string>
     <string name="appaccess_share_expired">A permissão de compartilhamento de tela expirou. Tire uma nova captura de tela.</string>
+
+    <string name="appaccess_unavailable_title">Acesso a apps indisponível</string>
+    <string name="appaccess_reset_title">Redefinir acesso a apps?</string>
+    <string name="appaccess_reset_body">Isso apaga todas as permissões salvas, permissões de compartilhamento de tela e categorias, e retoma o acesso padrão ao celular com todos os apps permitidos.</string>
+    <string name="appaccess_allow_all_title">Permitir todos os apps?</string>
+    <string name="appaccess_allow_all_body">Bloqueados no momento: %1$d. Permitir todos deixa o Mika ler e operar esses apps, incluindo apps financeiros ou sensíveis, com as ferramentas padrão do celular.</string>
+    <string name="appaccess_allow_all_done">Todos os apps agora estão permitidos</string>
+    <string name="appaccess_loading">Carregando apps…</string>
+    <string name="appaccess_empty_search">Nenhum app correspondente</string>
+    <string name="appaccess_clear_search">Limpar busca</string>
+    <string name="appaccess_empty_apps">Nenhum app iniciável encontrado</string>
 </resources>

@@ -130,7 +130,7 @@ class MemoryScreenTest {
     @Test fun clearAllConfirmDisclosesEveryCategoryItDeletes() {
         show()
         compose.onNodeWithText("全部清除").performScrollTo().performClick()
-        compose.onNodeWithText("所有记忆、你的画像、办过的任务摘要、学到的技能、App 知识、屏图和草稿都会删掉。").assertExists()
+        compose.onNodeWithText("所有记忆、「关于你」里的内容、办过的任务、学到的技能、App 知识和草稿都会删掉。").assertExists()
         compose.onNodeWithTag("confirm-clear").performClick()
         compose.onNodeWithText("清除后不能恢复。").assertExists()
     }

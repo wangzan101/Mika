@@ -37,7 +37,7 @@
     <string name="pin">Ghim</string>
     <string name="memory_clear_q">Xóa mọi thứ?</string>
     <string name="memory_clear_sure">Thật sự xóa?</string>
-    <string name="memory_clear_body">Toàn bộ bộ nhớ, hồ sơ của bạn, tóm tắt các tác vụ trước, kỹ năng đã học, kiến thức ứng dụng, bản đồ màn hình và bản nháp sẽ bị xóa.</string>
+    <string name="memory_clear_body">Toàn bộ bộ nhớ, nội dung trong “Về bạn”, các tác vụ trước, kỹ năng đã học, kiến thức ứng dụng và bản nháp sẽ bị xóa.</string>
     <string name="memory_clear_final">Thao tác này không thể hoàn tác.</string>
     <string name="memory_pinned_prefix">"Đã ghim · "</string>
     <string name="memory_was">Trước đây: %1$s</string>

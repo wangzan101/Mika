@@ -37,7 +37,7 @@
     <string name="pin">Закрепить</string>
     <string name="memory_clear_q">Очистить всё?</string>
     <string name="memory_clear_sure">Точно очистить?</string>
-    <string name="memory_clear_body">Вся память, ваш профиль, итоги прошлых задач, выученные навыки, знания о приложениях, карты экранов и черновики будут удалены.</string>
+    <string name="memory_clear_body">Вся память, всё в разделе «О вас», прошлые задачи, выученные навыки, знания о приложениях и черновики будут удалены.</string>
     <string name="memory_clear_final">Это нельзя отменить.</string>
     <string name="memory_pinned_prefix">"Закреплено · "</string>
     <string name="memory_was">Было: %1$s</string>

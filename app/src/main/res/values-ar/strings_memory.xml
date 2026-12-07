@@ -37,7 +37,7 @@
     <string name="pin">تثبيت</string>
     <string name="memory_clear_q">مسح كل شيء؟</string>
     <string name="memory_clear_sure">هل تريد المسح بالتأكيد؟</string>
-    <string name="memory_clear_body">سيتم حذف كل الذاكرة وملفك الشخصي وملخصات المهام السابقة والمهارات المتعلّمة ومعرفة التطبيقات وخرائط الشاشات والمسودات.</string>
+    <string name="memory_clear_body">سيتم حذف كل الذاكرة ومحتوى «عنّك» والمهام السابقة والمهارات المتعلّمة ومعرفة التطبيقات والمسودات.</string>
     <string name="memory_clear_final">لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="memory_pinned_prefix">"مثبّت · "</string>
     <string name="memory_was">كان: %1$s</string>

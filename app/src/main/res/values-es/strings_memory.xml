@@ -37,7 +37,7 @@
     <string name="pin">Fijar</string>
     <string name="memory_clear_q">¿Borrar todo?</string>
     <string name="memory_clear_sure">¿Seguro que quieres borrar?</string>
-    <string name="memory_clear_body">Se eliminarán toda la memoria, tu perfil, los resúmenes de tareas anteriores, las habilidades aprendidas, el conocimiento de apps, los mapas de pantallas y los borradores.</string>
+    <string name="memory_clear_body">Se eliminarán toda la memoria, lo guardado en «Sobre ti», las tareas anteriores, las habilidades aprendidas, el conocimiento de apps y los borradores.</string>
     <string name="memory_clear_final">Esto no se puede deshacer.</string>
     <string name="memory_pinned_prefix">"Fijado · "</string>
     <string name="memory_was">Antes: %1$s</string>

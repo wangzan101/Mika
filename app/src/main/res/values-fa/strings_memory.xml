@@ -37,7 +37,7 @@
     <string name="pin">سنجاق</string>
     <string name="memory_clear_q">همه‌چیز پاک شود؟</string>
     <string name="memory_clear_sure">واقعاً پاک شود؟</string>
-    <string name="memory_clear_body">همهٔ حافظه، نمایهٔ شما، خلاصه‌های کارهای گذشته، مهارت‌های آموخته‌شده، دانش برنامه، نقشه‌های صفحه و پیش‌نویس‌ها حذف می‌شوند.</string>
+    <string name="memory_clear_body">همهٔ حافظه، محتوای «دربارهٔ شما»، کارهای گذشته، مهارت‌های آموخته‌شده، دانش برنامه و پیش‌نویس‌ها حذف می‌شوند.</string>
     <string name="memory_clear_final">این کار قابل بازگردانی نیست.</string>
     <string name="memory_pinned_prefix">"سنجاق‌شده · "</string>
     <string name="memory_was">قبلاً: %1$s</string>

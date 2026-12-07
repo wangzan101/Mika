@@ -37,7 +37,7 @@
     <string name="pin">ピン留め</string>
     <string name="memory_clear_q">すべて消去しますか？</string>
     <string name="memory_clear_sure">本当に消去しますか？</string>
-    <string name="memory_clear_body">すべてのメモリ、あなたのプロフィール、過去のタスクの要約、学習したスキル、アプリの知識、画面マップ、下書きが削除されます。</string>
+    <string name="memory_clear_body">すべてのメモリ、「あなたについて」の内容、過去のタスク、学習したスキル、アプリの知識、下書きが削除されます。</string>
     <string name="memory_clear_final">この操作は元に戻せません。</string>
     <string name="memory_pinned_prefix">"ピン留め · "</string>
     <string name="memory_was">以前: %1$s</string>

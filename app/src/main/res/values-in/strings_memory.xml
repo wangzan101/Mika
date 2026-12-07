@@ -37,7 +37,7 @@
     <string name="pin">Sematkan</string>
     <string name="memory_clear_q">Hapus semuanya?</string>
     <string name="memory_clear_sure">Yakin ingin menghapus?</string>
-    <string name="memory_clear_body">Semua memori, profil Anda, ringkasan tugas sebelumnya, keterampilan yang dipelajari, pengetahuan aplikasi, peta layar, dan draf akan dihapus.</string>
+    <string name="memory_clear_body">Semua memori, isi “Tentang Anda”, tugas sebelumnya, keterampilan yang dipelajari, pengetahuan aplikasi, dan draf akan dihapus.</string>
     <string name="memory_clear_final">Tindakan ini tidak bisa dibatalkan.</string>
     <string name="memory_pinned_prefix">"Disematkan · "</string>
     <string name="memory_was">Sebelumnya: %1$s</string>

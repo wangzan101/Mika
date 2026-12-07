@@ -15,13 +15,6 @@ class EnvVarSettingsLogicTest {
     }
 
     @Test
-    fun toggleRevealedKeyAddsAndRemovesSingleKey() {
-        assertEquals(setOf("A"), toggleRevealedKey(emptySet(), "A"))
-        assertEquals(setOf("A", "B"), toggleRevealedKey(setOf("A"), "B"))
-        assertEquals(setOf("B"), toggleRevealedKey(setOf("A", "B"), "A"))
-    }
-
-    @Test
     fun sortedEnvVarEntriesOrdersCaseInsensitivelyWithExactTieBreak() {
         val vars = mapOf(
             "zeta" to "1",

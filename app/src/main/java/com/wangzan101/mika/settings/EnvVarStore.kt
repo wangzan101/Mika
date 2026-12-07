@@ -33,17 +33,8 @@ class EnvVarStore(private val dir: File) {
         return m
     }
 
-    /** 存下 [k]=[v];[v] 为空等于删掉这一条。 */
-    fun set(k: String, v: String) {
-        synchronized(this) {
-            val next = all().toMutableMap()
-            if (v.isEmpty()) next.remove(k) else next[k] = v
-            write(next)
-        }
-    }
-
-    /** 保存 [k]=[v]；若从 [previousKey] 改名则在同一轮写入里移除旧键，避免中间态。 */
-    fun save(k: String, v: String, previousKey: String? = null) {
+    /** 存下 [k]=[v];[v] 为空等于删掉这一条。从 [previousKey] 改名时在同一次写入里去掉旧名。 */
+    fun set(k: String, v: String, previousKey: String? = null) {
         synchronized(this) {
             val next = all().toMutableMap()
             if (previousKey != null && previousKey != k) next.remove(previousKey)

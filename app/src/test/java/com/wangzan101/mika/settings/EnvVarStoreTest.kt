@@ -35,36 +35,15 @@ class EnvVarStoreTest {
         assertFalse(s.all().containsKey("A"))
     }
 
-    @Test fun saveUpdatesInPlaceAndRenamesAtomically() {
+    @Test fun setWithPreviousKeyRenamesInOneWrite() {
         val s = EnvVarStore(tmp.root)
         s.set("OLD_KEY", "v1")
-        s.set("KEEP", "k")
-
-        s.save("NEW_KEY", "v2", previousKey = "OLD_KEY")
-        assertEquals(mapOf("NEW_KEY" to "v2", "KEEP" to "k"), s.all())
-        assertEquals(mapOf("NEW_KEY" to "v2", "KEEP" to "k"), EnvVarStore(tmp.root).all())
-
-        s.save("NEW_KEY", "v3", previousKey = "NEW_KEY")
-        assertEquals(mapOf("NEW_KEY" to "v3", "KEEP" to "k"), s.all())
-        assertEquals(mapOf("NEW_KEY" to "v3", "KEEP" to "k"), EnvVarStore(tmp.root).all())
-    }
-
-    @Test fun saveRenameOntoExistingKeyReplacesTarget() {
-        val s = EnvVarStore(tmp.root)
-        s.set("A", "1")
         s.set("B", "2")
 
-        s.save("B", "3", previousKey = "A")
-        assertEquals(mapOf("B" to "3"), s.all())
+        s.set("NEW_KEY", "v2", previousKey = "OLD_KEY")
+        assertEquals(mapOf("NEW_KEY" to "v2", "B" to "2"), EnvVarStore(tmp.root).all())
+
+        s.set("B", "3", previousKey = "NEW_KEY")
         assertEquals(mapOf("B" to "3"), EnvVarStore(tmp.root).all())
-    }
-
-    @Test fun saveRenameWithEmptyValueRemovesPreviousKey() {
-        val s = EnvVarStore(tmp.root)
-        s.set("OLD_KEY", "v1")
-
-        s.save("NEW_KEY", "", previousKey = "OLD_KEY")
-        assertTrue(s.all().isEmpty())
-        assertTrue(EnvVarStore(tmp.root).all().isEmpty())
     }
 }

@@ -2,18 +2,14 @@ package com.wangzan101.mika.settings.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,23 +20,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.wangzan101.mika.R
 import com.wangzan101.mika.settings.EnvVarStore
+import com.wangzan101.mika.ui.components.BarIconButton
 import com.wangzan101.mika.ui.components.ButtonSize
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
@@ -163,7 +154,7 @@ fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
             mode = mode,
             existingKeys = vars.keys,
             onSave = { name, value, previousName ->
-                store.save(name, value, previousKey = previousName)
+                store.set(name, value, previousKey = previousName)
                 revealedKeys = revealedKeys - setOfNotNull(previousName, name)
                 editor = null
             },
@@ -239,47 +230,31 @@ private fun EnvVarRow(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RowActionIconButton(
-                icon = if (revealed) MikaIcons.EyeOff else MikaIcons.Eye,
-                label = revealLabel,
-                tint = if (revealed) c.accent else c.ink3,
-                onClick = onToggleReveal,
+            BarIconButton(
+                if (revealed) MikaIcons.EyeOff else MikaIcons.Eye,
+                revealLabel,
+                onToggleReveal,
                 modifier = Modifier.testTag("env-var-reveal-$name"),
+                tint = if (revealed) c.accent else c.ink3,
+                iconSize = MikaSize.TileIcon,
             )
-            RowActionIconButton(
-                icon = MikaIcons.Edit,
-                label = editLabel,
-                tint = c.ink3,
-                onClick = onEdit,
+            BarIconButton(
+                MikaIcons.Edit,
+                editLabel,
+                onEdit,
                 modifier = Modifier.testTag("env-var-edit-$name"),
-            )
-            RowActionIconButton(
-                icon = MikaIcons.Trash,
-                label = deleteLabel,
                 tint = c.ink3,
-                onClick = onDelete,
+                iconSize = MikaSize.TileIcon,
+            )
+            BarIconButton(
+                MikaIcons.Trash,
+                deleteLabel,
+                onDelete,
                 modifier = Modifier.testTag("env-var-delete-$name"),
+                tint = c.ink3,
+                iconSize = MikaSize.TileIcon,
             )
         }
-    }
-}
-
-@Composable
-private fun RowActionIconButton(
-    icon: ImageVector,
-    label: String,
-    tint: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier
-            .size(MikaSize.IconButton)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, label, Modifier.size(18.dp), tint = tint)
     }
 }
 
@@ -294,9 +269,7 @@ private fun EnvVarEditorDialog(
     val initialValue = (mode as? EnvVarEditorMode.Edit)?.originalValue.orEmpty()
     var name by remember(mode) { mutableStateOf(originalName.orEmpty()) }
     var value by remember(mode) { mutableStateOf(initialValue) }
-    var valueVisible by remember(mode) { mutableStateOf(false) }
     val validation = validateEnvVarDraft(name, value, existingKeys, originalName)
-    val c = MikaTheme.colors
 
     MikaDialog(
         onDismissRequest = onDismiss,
@@ -349,31 +322,7 @@ private fun EnvVarEditorDialog(
                             .testTag("env-var-dialog-value"),
                         textStyle = MikaType.Body.copy(fontFamily = FontFamily.Monospace),
                         label = { Text(stringResource(R.string.env_vars_value)) },
-                        trailingIcon = {
-                            val toggleLabel = stringResource(if (valueVisible) R.string.hide else R.string.show)
-                            Box(
-                                Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .clickable(role = Role.Button, onClickLabel = toggleLabel) {
-                                        valueVisible = !valueVisible
-                                    }
-                                    .testTag("env-var-dialog-value-toggle"),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = if (valueVisible) MikaIcons.EyeOff else MikaIcons.Eye,
-                                    contentDescription = toggleLabel,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = c.ink3,
-                                )
-                            }
-                        },
-                        visualTransformation = if (valueVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = if (valueVisible) KeyboardType.Text else KeyboardType.Password,
-                            autoCorrectEnabled = false,
-                        ),
+                        secret = true,
                         singleLine = true,
                     )
                 }

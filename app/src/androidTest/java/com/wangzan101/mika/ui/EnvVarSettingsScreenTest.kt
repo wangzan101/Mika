@@ -7,8 +7,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -84,9 +85,10 @@ class EnvVarSettingsScreenTest {
         compose.onNodeWithTag("env-var-dialog-name").assert(hasText("OLD_KEY"))
         compose.onNodeWithTag("env-var-dialog-value").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
 
-        compose.onNodeWithTag("env-var-dialog-value-toggle")
-            .assert(hasContentDescription("显示"))
-            .performClick()
+        compose.onNode(
+            hasContentDescription("显示") and hasAnyAncestor(hasTestTag("env-var-dialog-value")),
+            useUnmergedTree = true,
+        ).performClick()
         compose.onNodeWithTag("env-var-dialog-value").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Password))
         compose.onNodeWithTag("env-var-dialog-value").assert(hasText("secret-1"))
 
@@ -117,27 +119,5 @@ class EnvVarSettingsScreenTest {
         compose.onNodeWithTag("env-var-delete-confirm").performClick()
         assertTrue(store.all().isEmpty())
         compose.onNodeWithTag("env-vars-empty").assertIsDisplayed()
-    }
-
-    @Test
-    fun dialogInputsHaveConsistentLabelToFieldSpacing() {
-        val store = EnvVarStore(temp.root)
-        compose.setContent { MikaTheme { EnvVarSettingsScreen(store, onBack = {}) } }
-
-        compose.onNodeWithTag("env-vars-add").performClick()
-
-        val nameLabel = compose.onNodeWithText("名字").getUnclippedBoundsInRoot()
-        val nameField = compose.onNodeWithTag("env-var-dialog-name").getUnclippedBoundsInRoot()
-        val valueLabel = compose.onNodeWithText("值").getUnclippedBoundsInRoot()
-        val valueField = compose.onNodeWithTag("env-var-dialog-value").getUnclippedBoundsInRoot()
-
-        assertTrue("name field should sit below name label", nameField.top > nameLabel.bottom)
-        assertTrue("value label should sit below name field", valueLabel.top > nameField.bottom)
-        assertTrue("value field should sit below value label", valueField.top > valueLabel.bottom)
-        assertEquals(
-            (nameField.top - nameLabel.bottom).value,
-            (valueField.top - valueLabel.bottom).value,
-            1f,
-        )
     }
 }

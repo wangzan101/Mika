@@ -283,12 +283,20 @@ class GoogleGroundingSearchTest {
         assertEquals(2, server.requestCount)
     }
 
-    /** 和对话路径同一套判定:403 说的是这个账号用不了该模型,不是 Key 坏了,不把共享池里的 Key 记耗尽、也不换 Key 重发。 */
+    /**
+     * 和对话路径同一套判定:403 说的是这个账号用不了该模型,不是 Key 坏了:这次换下一把(别的账号)重发,
+     * 不把共享池里的 Key 记耗尽。
+     */
     @Test
-    fun forbiddenModelAccessDoesNotBurnPoolKeys() = runTest {
+    fun forbiddenModelAccessSwitchesKeyWithoutBurningIt() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(403)
                 .setBody("""{"error":{"code":403,"message":"Your project does not have access to the model gemini-2.5-flash.","status":"PERMISSION_DENIED"}}"""),
+        )
+        server.enqueue(
+            ok(
+                """{"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP","groundingMetadata":{"groundingChunks":[{"web":{"uri":"https://example.com/a","title":"A"}}]}}]}""",
+            ),
         )
         val rejected = mutableListOf<Pair<String, Int>>()
         val keys = ArrayDeque(listOf("gk-1", "gk-2"))
@@ -301,9 +309,9 @@ class GoogleGroundingSearchTest {
             onKeyRejected = { key, _, status -> rejected += key to status },
         )
 
-        assertTrue(search.search("q", 5) is WebSearchResult.Failure)
+        assertTrue(search.search("q", 5) is WebSearchResult.Success)
         assertTrue("不该记账:$rejected", rejected.isEmpty())
-        assertEquals(1, server.requestCount)
+        assertEquals(2, server.requestCount)
     }
 
     @Test

@@ -310,24 +310,51 @@ class KeyPoolCoverageTest {
     }
 
     /**
-     * Anthropic 的 403 说的是「这个账号用不了这个模型」时不是 Key 被拒:应当原样报成
-     * [ModelError.ModelNotAvailable],不改池里的账、不换 Key 重发。
+     * 403 说「这个账号用不了这个模型」:多把 Key 常来自不同账号,这次请求换下一把(另一个账号可能开通了)就成功;
+     * 第一把在池里不记账——它对别的模型照样能用。
      */
-    @Test fun `anthropic 403 for a model the account cannot use does not burn the key`() = runTest {
+    @Test fun `403 model not available switches key for this request without marking it`() = runTest {
         val server = MockWebServer().also { it.start() }
         try {
             server.enqueue(MockResponse().setResponseCode(403).setBody(
                 """{"type":"error","error":{"type":"permission_error","message":"Request denied. Model not available for this organization."}}""",
             ))
-            val pool = Pool("k1", "k2")
+            server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(
+                """{"content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn"}""",
+            ))
+            // 和真池一样轮询:没被记账的那把还在池里
+            val keys = listOf("k1", "k2")
+            var turn = 0
+            val rejected = mutableListOf<Pair<String, Int>>()
             val model = AnthropicModel(server.url("/").toString(), "", "claude-x", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = { keys[turn++ % keys.size] }, onKeyRejected = { key, _, status -> rejected += key to status })
+
+            assertEquals(listOf(Part.Text("ok")), model.complete("s", emptyList(), emptyList()).parts)
+            assertTrue("不该记账:$rejected", rejected.isEmpty())
+            assertEquals(listOf("k1", "k2"), (1..2).map { server.takeRequest().getHeader("x-api-key") })
+        } finally { server.shutdown() }
+    }
+
+    /** 池里每把都没开通这个模型:每把试一次,报最后一个错误,都不记账。 */
+    @Test fun `403 model not available on every key reports the last error without marking any`() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            repeat(2) {
+                server.enqueue(MockResponse().setResponseCode(403).setBody(
+                    """{"error":{"code":403,"message":"Your project does not have access to the model gemini-x.","status":"PERMISSION_DENIED"}}""",
+                ))
+            }
+            val keys = listOf("k1", "k2")
+            var turn = 0
+            val rejected = mutableListOf<Pair<String, Int>>()
+            val model = GeminiModel(server.url("/").toString(), "", "gemini-x", caps, OkHttpClient(),
+                keySupplier = { keys[turn++ % keys.size] }, onKeyRejected = { key, _, status -> rejected += key to status })
 
             val error = runCatching { model.complete("s", emptyList(), emptyList()) }.exceptionOrNull()
 
             assertTrue("期望 ModelNotAvailable,实际 $error", error is ModelError.ModelNotAvailable)
-            assertTrue("不该记账:${pool.rejected}", pool.rejected.isEmpty())
-            assertEquals(1, server.requestCount)
+            assertTrue("不该记账:$rejected", rejected.isEmpty())
+            assertEquals(2, server.requestCount)
         } finally { server.shutdown() }
     }
 

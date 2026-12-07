@@ -2,11 +2,14 @@ package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.CancellationException
 
-/** 上游拒了这把密钥:HTTP 状态(429 限流;401/403 无效或被封)和它建议的冷却。 */
-data class KeyRejection(val status: Int, val retryAfterMs: Long?)
+/**
+ * 上游拒了这把密钥:HTTP 状态(429 限流;401/403 无效或被封)和它建议的冷却。
+ * [record] 为假时只在这次请求里换下一把没试过的,不在池里记账(不冷却、不标耗尽):这把对别的模型可能还好用。
+ */
+data class KeyRejection(val status: Int, val retryAfterMs: Long?, val record: Boolean = true)
 
 /**
- * 一次逻辑请求按密钥池轮换:[send] 的结果经 [rejectionOf] 判为「这把密钥被拒」时,先交 [rejected]
+ * 一次逻辑请求按密钥池轮换:[send] 的结果经 [rejectionOf] 判为「这把密钥被拒」时,要记账的([KeyRejection.record])先交 [rejected]
  * (接线处按状态码记 429 冷却或 401/403 耗尽),再向 [nextKey] 要下一把重发;每把密钥最多试一次,
  * 池里没有别的可用密钥就把最后一次的结果原样交回。预算、取消与网络错误不在这里处理。
  */
@@ -22,7 +25,7 @@ suspend fun <T> withKeyRotation(
         val result = send(key)
         val rejection = rejectionOf(result) ?: return result
         if (key == null || rejected == null) return result
-        rejected(key, rejection.retryAfterMs, rejection.status)
+        if (rejection.record) rejected(key, rejection.retryAfterMs, rejection.status)
         val next = nextKey()
         if (next.isNullOrBlank() || !attempted.add(next)) return result
         key = next
@@ -49,9 +52,11 @@ internal suspend fun requestWithKeyRotation(
  * 沿 cause 链找 [ModelError]:语音层会把它包一层再抛。
  * - 鉴权失败 [ModelError.Auth](含 Gemini 对失效密钥回的 400 + API_KEY_INVALID)→ 401,池里标耗尽;
  * - 限流 [ModelError.RateLimited]、额度/余额用完 [ModelError.QuotaExceeded]、这个账号在该模型上额度为零
- *   ([ModelError.ModelNotAvailable.zeroQuota])→ 429,池里冷却:限流和额度都按账号算,换一把可能就好,过一阵也可能恢复;
+ *   (429 的 [ModelError.ModelNotAvailable])→ 429,池里冷却:限流和额度都按账号算,换一把可能就好,过一阵也可能恢复;
+ * - 这个账号没开通或没权限用这个模型(403 的 [ModelError.ModelNotAvailable])→ 这次请求换下一把没试过的(可能是别的账号),
+ *   池里不记账:这把对别的模型照样能用;
  * - 各家映射认不出、原样留着状态的 401/403/429([ModelError.Server])照状态记。
- * 没开通这个模型、模型不存在、请求参数不对、网络和服务端故障都不是这把密钥的问题,不换。
+ * 模型不存在(404)、请求参数不对(400)、网络和服务端故障都不是这把密钥的问题,不换。
  */
 fun keyRejectionOf(error: Throwable): KeyRejection? = generateSequence(error) { it.cause }
     .take(MAX_CAUSE_DEPTH)
@@ -60,7 +65,11 @@ fun keyRejectionOf(error: Throwable): KeyRejection? = generateSequence(error) { 
             is ModelError.Auth -> KeyRejection(401, null)
             is ModelError.RateLimited -> KeyRejection(429, cause.retryAfterMs)
             is ModelError.QuotaExceeded -> KeyRejection(429, null)
-            is ModelError.ModelNotAvailable -> if (cause.zeroQuota) KeyRejection(429, null) else null
+            is ModelError.ModelNotAvailable -> when (cause.status) {
+                429 -> KeyRejection(429, null)
+                403 -> KeyRejection(403, null, record = false)
+                else -> null
+            }
             is ModelError.Server -> cause.status.takeIf { it in REJECTED_KEY_STATUSES }?.let { KeyRejection(it, null) }
             else -> null
         }
@@ -93,7 +102,7 @@ suspend fun <T> withKeyRotationOnFailure(
         }
         val rejection = keyRejectionOf(failure)
         if (rejection == null || key == null || rejected == null || !mayRetry()) throw failure
-        rejected(key, rejection.retryAfterMs, rejection.status)
+        if (rejection.record) rejected(key, rejection.retryAfterMs, rejection.status)
         val next = nextKey()
         if (next.isNullOrBlank() || !attempted.add(next)) throw failure
         key = next

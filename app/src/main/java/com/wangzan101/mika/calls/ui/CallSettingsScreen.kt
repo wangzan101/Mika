@@ -99,7 +99,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
                     runtime, onBack = { voiceProfilesOpen = false }, onOpenServices = onOpenVoiceCatalog,
                 )
                 2 -> CallVoiceProfilesScreen(runtime) { voiceProfilesOpen = false }
-                3 -> CallInstructionsScreen(runtime) { instructionsOpen = false }
+                3 -> CallInstructionsScreen(runtime.instructions) { instructionsOpen = false }
                 else -> workspaceState.SaveableStateProvider("call-workspace") {
                     CallSettingsWorkspace(runtime, taskDraft, onBack, onInstructions ?: { instructionsOpen = true },
                         { voiceProfilesOpen = true }, standalone, onHelperSetup, onAbout, updateAvailable, focusRequest, initialHistoryCallId,

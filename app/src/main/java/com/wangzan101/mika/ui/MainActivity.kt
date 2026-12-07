@@ -107,6 +107,8 @@ import com.wangzan101.mika.about.ui.LicensesScreen
 import com.wangzan101.mika.about.ui.UpdateMirrorsScreen
 import com.wangzan101.mika.about.ui.UpdateReadyCapsule
 import com.wangzan101.mika.about.ui.UpdateSheet
+import com.wangzan101.mika.backup.BackupRestoreGate
+import com.wangzan101.mika.backup.ui.BackupRestoredDialog
 import com.wangzan101.mika.browser.ui.BrowserScreen
 import com.wangzan101.mika.browser.ui.WebSitesState
 import com.wangzan101.mika.calls.ui.CallModeScreen
@@ -1123,6 +1125,13 @@ private fun MikaRoot(
                 AppLanguage.markPrompted(context)
             },
         )
+    }
+
+    // 备份恢复好了:进程里还是导入前那份服务商、对话和项目,盘上已经是恢复回来的数据。
+    // 盖在最上面、只留「关闭 Mika」:不点它就够不着任何页面,再写的东西也就不会落在刚恢复的文件上。
+    val restored by BackupRestoreGate.restored.collectAsState()
+    restored?.let { manifest ->
+        BackupRestoredDialog(manifest, onCloseApp = { com.wangzan101.mika.MikaQuit.quit(context) })
     }
 }
 

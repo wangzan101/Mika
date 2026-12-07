@@ -92,6 +92,19 @@ class AndroidSandboxRunTest {
         assertFalse(sb.launcherTimedOut(1, 60_000, 60))
     }
 
+    /** 工作区上限默认 4 GB(与设置默认档一致),注入档位后逐次现取。 */
+    @Test fun workspaceMaxComesFromTheConfiguredTier() {
+        assertEquals(com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES, sb.workspaceMaxBytes())
+        var mb = 4L shl 30
+        val tiered = AndroidSandbox(
+            SandboxDirs(File(tmp, "tier/files/sandbox"), File(tmp, "tier/cache"), File(tmp, "tier/lib"), JVM_GATE, SandboxTree()),
+            { SandboxStatus.Ready(false) }, { emptyList() }, workspaceMax = { mb },
+        )
+        assertEquals(4L shl 30, tiered.workspaceMaxBytes())
+        mb = 32L shl 30
+        assertEquals(32L shl 30, tiered.workspaceMaxBytes())
+    }
+
     @Test fun shareGoesToExporterWithItsOwnWorkspace() = runBlocking {
         val dirs = SandboxDirs(File(tmp, "s2/files/sandbox"), File(tmp, "s2/cache"), File(tmp, "s2/lib"), JVM_GATE, SandboxTree())
         val calls = mutableListOf<Pair<String, String>>()

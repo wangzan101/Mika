@@ -37,7 +37,7 @@
     <string name="pin">Sabitle</string>
     <string name="memory_clear_q">Her şey temizlensin mi?</string>
     <string name="memory_clear_sure">Gerçekten temizlensin mi?</string>
-    <string name="memory_clear_body">Tüm bellek, öğrenilen beceriler ve taslaklar silinecek.</string>
+    <string name="memory_clear_body">Tüm bellek, profiliniz, geçmiş görev özetleri, öğrenilen beceriler, uygulama bilgisi, ekran haritaları ve taslaklar silinecek.</string>
     <string name="memory_clear_final">Bu geri alınamaz.</string>
     <string name="memory_pinned_prefix">"Sabitlenmiş · "</string>
     <string name="memory_was">Öncekiydi: %1$s</string>

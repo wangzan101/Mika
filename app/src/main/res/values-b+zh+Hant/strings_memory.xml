@@ -37,7 +37,7 @@
     <string name="pin">置頂</string>
     <string name="memory_clear_q">全部清除?</string>
     <string name="memory_clear_sure">真的要清除嗎?</string>
-    <string name="memory_clear_body">所有記憶、學到的技能和草稿都會刪掉。</string>
+    <string name="memory_clear_body">所有記憶、你的畫像、辦過的任務摘要、學到的技能、App 知識、屏圖和草稿都會刪掉。</string>
     <string name="memory_clear_final">清除後不能恢復。</string>
     <string name="memory_pinned_prefix">"已置頂 · "</string>
     <string name="memory_was">原來:%1$s</string>

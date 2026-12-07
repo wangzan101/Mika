@@ -37,7 +37,7 @@
     <string name="pin">Pin</string>
     <string name="memory_clear_q">Clear everything?</string>
     <string name="memory_clear_sure">Really clear?</string>
-    <string name="memory_clear_body">All memory, learned skills and drafts will be deleted.</string>
+    <string name="memory_clear_body">All memory, your profile, past-task summaries, learned skills, app knowledge, screen maps and drafts will be deleted.</string>
     <string name="memory_clear_final">This can’t be undone.</string>
     <string name="memory_pinned_prefix">"Pinned · "</string>
     <string name="memory_was">Was: %1$s</string>

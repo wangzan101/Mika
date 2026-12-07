@@ -37,7 +37,7 @@
     <string name="pin">Fixar</string>
     <string name="memory_clear_q">Limpar tudo?</string>
     <string name="memory_clear_sure">Limpar mesmo?</string>
-    <string name="memory_clear_body">Toda a memória, as habilidades aprendidas e os rascunhos serão excluídos.</string>
+    <string name="memory_clear_body">Toda a memória, seu perfil, os resumos de tarefas anteriores, as habilidades aprendidas, o conhecimento sobre apps, os mapas de telas e os rascunhos serão excluídos.</string>
     <string name="memory_clear_final">Esta ação não pode ser desfeita.</string>
     <string name="memory_pinned_prefix">"Fixada · "</string>
     <string name="memory_was">Era: %1$s</string>

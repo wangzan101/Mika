@@ -125,4 +125,13 @@ class MemoryScreenTest {
         compose.onNodeWithText("记住的操作路线").performScrollTo().performClick()
         assertEquals(listOf("web", "routes"), opened)
     }
+
+    /** 「全部清除」的第一道确认要把真正会删掉的每一类都写出来,第二道只说不能恢复。 */
+    @Test fun clearAllConfirmDisclosesEveryCategoryItDeletes() {
+        show()
+        compose.onNodeWithText("全部清除").performScrollTo().performClick()
+        compose.onNodeWithText("所有记忆、你的画像、办过的任务摘要、学到的技能、App 知识、屏图和草稿都会删掉。").assertExists()
+        compose.onNodeWithTag("confirm-clear").performClick()
+        compose.onNodeWithText("清除后不能恢复。").assertExists()
+    }
 }

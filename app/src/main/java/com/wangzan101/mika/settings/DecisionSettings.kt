@@ -28,6 +28,8 @@ class DecisionSettings(
     private val dir: File,
     private val cipher: KeyCipher,
     private val usage: UsageSink = UsageSink { _, _ -> },
+    /** 借用 Gemini 服务商密钥池时:现取一把、被拒记账换下一把;没接池的(自己填的 Key)为 null。 */
+    private val geminiKeyRotation: () -> ProviderKeyRotation? = { null },
     private val geminiKeyProvider: () -> String? = { null },
 ) {
     private val file = File(dir, "decision-model.bin")
@@ -97,11 +99,14 @@ class DecisionSettings(
         require(valid(normalized, resolvedKey)) { "Invalid decision model configuration" }
         val endpoint = normalized.endpoint.trim()
         val model = normalized.model.trim()
+        // 没自己填 Key、用的是 Gemini 服务商那一串密钥池时,按池轮换;自己填的那把不参与轮换
+        val pool = if (apiKey.trim().isEmpty() && protocol == DecisionProtocol.Google) geminiKeyRotation() else null
         return when (protocol) {
             DecisionProtocol.Google -> {
                 val source = UsageSource("google-decision", "Google", model, UsagePurpose.Other)
                 GoogleDecisionModel(endpoint, resolvedKey, model,
-                    onUsage = { tokens, attempts -> usage.record(source, tokens, attempts) })
+                    onUsage = { tokens, attempts -> usage.record(source, tokens, attempts) },
+                    keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
             }
             DecisionProtocol.SystemOne -> {
                 val source = UsageSource("jev-decision", "Jev", model, UsagePurpose.Other)
@@ -139,6 +144,7 @@ class DecisionSettings(
                 File(app.filesDir, "settings"),
                 KeystoreKeyCipher("mika-decision-key"),
                 (app as? MikaApp)?.usage ?: UsageSink { _, _ -> },
+                geminiKeyRotation = { ProviderStore.get(app).geminiDeveloperKeyRotation() },
                 geminiKeyProvider = { ProviderStore.get(app).geminiDeveloperApiKey() },
             ).also { instance = it }
         }

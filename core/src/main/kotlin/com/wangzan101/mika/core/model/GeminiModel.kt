@@ -54,7 +54,7 @@ class GeminiModel(
     private fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected) { key ->
+        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
             HttpSupport.execute(http, request(system, messages, tools, stream = false, key = key.orEmpty()))
         }
         if (status !in 200..299) throw mapError(status, retryAfter, text)
@@ -65,7 +65,7 @@ class GeminiModel(
         system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
     ): ModelReply {
         var stream = GeminiStream(onText, ::parse, ::parseUsage)
-        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected) { key ->
+        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
             stream = GeminiStream(onText, ::parse, ::parseUsage)
             HttpSupport.stream(http, request(system, messages, tools, stream = true, key = key.orEmpty()), stream::accept)
         }

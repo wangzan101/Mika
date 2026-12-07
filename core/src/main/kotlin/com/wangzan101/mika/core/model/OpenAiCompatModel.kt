@@ -60,7 +60,7 @@ class OpenAiCompatModel(
     }
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        val response = requestWithKeyRotation(::resolveKey, onKeyRejected) { key ->
+        val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
             HttpSupport.execute(http, request(system, messages, tools, stream = false, key = key))
         }
         val (status, retryAfter, text) = response
@@ -76,7 +76,7 @@ class OpenAiCompatModel(
         system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
     ): ModelReply {
         var stream = OpenAiStream(onText, ::parseUsage, ::thinking)
-        val response = requestWithKeyRotation(::resolveKey, onKeyRejected) { key ->
+        val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
             stream = OpenAiStream(onText, ::parseUsage, ::thinking)
             var raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, key = key), stream::accept)
             if (raw.status == 400 && raw.body.contains("stream_options")) {

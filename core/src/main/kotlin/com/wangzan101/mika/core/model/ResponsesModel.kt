@@ -68,6 +68,10 @@ class ResponsesModel(
     private val reasoningEffort: String? = null,
     private val accountLogin: String? = null,
     private val serviceTier: OpenAiServiceTier? = null,
+    /** 固定 API Key 那条路:每次请求现取密钥池里的一把;null 表示用 [token](订阅登录、账号登录)。 */
+    private val keySupplier: (() -> String?)? = null,
+    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
     private val endpoint = baseUrl.trim().trimEnd('/') + "/responses"
@@ -81,10 +85,21 @@ class ResponsesModel(
     ): ModelReply {
         var includeReasoning = true
         var fresh = false
+        val supplier = keySupplier
         while (true) {
-            val stream = ResponsesStream(onText, ::errorOf)
+            var stream = ResponsesStream(onText, ::errorOf)
             val bearer = token.get(fresh)
-            val (status, retryAfter, text) = HttpSupport.stream(http, request(bearer, system, messages, tools, includeReasoning), stream::accept)
+            val (status, retryAfter, text) = if (supplier == null) {
+                HttpSupport.stream(http, request(bearer, system, messages, tools, includeReasoning), stream::accept)
+            } else {
+                // 固定 Key:先按适配器自己的说法分类(401 是这把密钥被拒,余额不足、模型无权等不算),
+                // 只有真鉴权/真限流才照池里的记账换下一把重发,和别的对话适配器同一套
+                requestWithKeyRotation({ supplier.invoke()?.takeIf { it.isNotBlank() } ?: bearer }, onKeyRejected,
+                    { status, retryAfter, text -> httpError(status, retryAfter, text, errorBody(text)) }) { key ->
+                    stream = ResponsesStream(onText, ::errorOf)
+                    HttpSupport.stream(http, request(key, system, messages, tools, includeReasoning), stream::accept)
+                }
+            }
             if (status in 200..299) {
                 if (text.isNotEmpty()) return stream.fromBody(text).also { reply ->
                     reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.takeIf(String::isNotEmpty)?.let(onText)
@@ -93,6 +108,7 @@ class ResponsesModel(
             }
             val err = errorBody(text)
             when {
+                // 固定 Key 的 401 是这把密钥被拒,已经在上面换过池里的下一把;没有别的可用密钥才走到这里,照常报错
                 status == 401 && token.refreshable && !fresh -> fresh = true
                 status == 400 && includeReasoning && (err?.param == "include" || text.contains("reasoning.encrypted_content")) ->
                     includeReasoning = false

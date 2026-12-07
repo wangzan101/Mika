@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.model
 
 import com.wangzan101.mika.core.net.jsonObjectOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -95,6 +96,22 @@ object ModelHttp {
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /**
+     * Gemini 对失效的 Key 回 HTTP 400(INVALID_ARGUMENT),原因写在内容里:`error.details[*].reason` 是
+     * `API_KEY_INVALID`,或 `error.message` 明说「API key not valid」。只有这两种才算 Key 失效;
+     * 别的 400(参数非法、模型名写错、内容被拒等)不能被误判成鉴权问题。
+     */
+    fun isGeminiInvalidKey(status: Int, body: String): Boolean {
+        if (status != 400) return false
+        val error = json.jsonObjectOrNull(body)?.get("error") as? JsonObject
+        val reasons = (error?.get("details") as? JsonArray)?.mapNotNull { detail ->
+            ((detail as? JsonObject)?.get("reason") as? JsonPrimitive)?.contentOrNull
+        }.orEmpty()
+        if (reasons.any { it == "API_KEY_INVALID" }) return true
+        val message = (error?.get("message") as? JsonPrimitive)?.contentOrNull ?: body
+        return "API_KEY_INVALID" in message || "API key not valid" in message
+    }
+
     /** Gemini 原生接口的错误映射。 */
     fun geminiError(status: Int, retryAfter: String?, body: String, model: String): ModelError {
         val err = json.jsonObjectOrNull(body)?.get("error") as? JsonObject
@@ -104,6 +121,8 @@ object ModelHttp {
         ModelAccessErrors.of(status, body, model)?.let { return it }
         return when {
             status == 401 || status == 403 -> ModelError.Auth()
+            // 失效的 Key 回的是 400 + API_KEY_INVALID,不是请求本身有问题:按鉴权失败处理,坏 Key 才会被耗尽并换下一把
+            isGeminiInvalidKey(status, body) -> ModelError.Auth()
             // 这个模型额度为零的 429 上面已认成用不了;其余 429 按可重试限流处理(其限流与额度文案混用,无法可靠区分)
             status == 429 || st == "RESOURCE_EXHAUSTED" -> ModelError.RateLimited(HttpSupport.retryAfterMs(retryAfter, msg))
             status == 404 -> ModelError.ModelNotFound(model, ModelAccessErrors.jsonDetail(body))

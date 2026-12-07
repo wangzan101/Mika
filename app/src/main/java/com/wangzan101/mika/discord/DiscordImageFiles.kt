@@ -143,10 +143,7 @@ internal fun androidDiscordImages(
         tree = dirs.tree,
         download = { url, limit -> api.downloadAttachment(url, limit) },
         maxDownloadBytes = maxDownloadBytes,
-        room = { thread ->
-            sandbox.freeBytes() >= Attachments.MIN_FREE &&
-                sandbox.workspaceBytes(WorkspaceResolver.resolveFor(context, thread)) <= Attachments.WORKSPACE_MAX
-        },
+        room = { thread -> sandbox.hasRoom(WorkspaceResolver.resolveFor(context, thread)) },
         openExport = { uri -> context.contentResolver.openInputStream(Uri.parse(uri)) },
     )
 }

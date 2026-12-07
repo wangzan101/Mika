@@ -417,6 +417,13 @@ class AndroidSandbox internal constructor(
 
     fun workspaceBytes(key: WorkspaceKey): Long = workspaceBytes(key.wire)
 
+    /**
+     * 这个工作区还放不放得下 [incoming] 字节:手机至少留 [Attachments.MIN_FREE],工作区不超过当前档位([workspaceMaxBytes])。
+     * 渠道图片、电脑传来的文件都按它判断余量;单个文件多大由各自的定额管。
+     */
+    fun hasRoom(key: WorkspaceKey, incoming: Long = 0): Boolean =
+        freeBytes() - incoming >= Attachments.MIN_FREE && workspaceBytes(key) + incoming <= workspaceMaxBytes()
+
     /** 不跟随链接地累加;缓存一分钟,本工作区跑过命令后作废。 */
     override fun workspaceBytes(workspace: String): Long {
         val ws = dir(workspace)

@@ -25,7 +25,7 @@ sealed interface SandboxStatus {
     data class Broken(val reason: String) : SandboxStatus
 }
 
-/** 一个工作区默认最多占这么多(4 GiB),与设置里工作区上限的默认档一致。 */
+/** 单个工作区上限的默认档(4 GiB);设置里的默认档位、附件导入的默认上限都取这一个值。 */
 const val SANDBOX_WORKSPACE_MAX_BYTES = 4L shl 30
 
 /** Agent 接触 Linux 沙箱的唯一入口;路径都是沙箱里的路径([SandboxPaths])。 */

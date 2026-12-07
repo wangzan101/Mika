@@ -105,6 +105,18 @@ class AndroidSandboxRunTest {
         assertEquals(32L shl 30, tiered.workspaceMaxBytes())
     }
 
+    /** 渠道图片、电脑传来的文件判断工作区余量都走 hasRoom:跟当前档位,不是写死的默认值。 */
+    @Test fun hasRoomFollowsTheConfiguredTier() {
+        val dirs = SandboxDirs(File(tmp, "room/files/sandbox"), File(tmp, "room/cache"), File(tmp, "room/lib"), JVM_GATE, SandboxTree())
+        val key = WorkspaceKey.Conversation("c1")
+        dirs.workspace(key).apply { mkdirs() }.resolve("a.bin").writeBytes(ByteArray(4096))
+        fun sandbox(max: Long) = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }, workspaceMax = { max })
+        assertFalse(sandbox(2048).hasRoom(key))
+        assertTrue(sandbox(8192).hasRoom(key))
+        assertTrue(sandbox(8192).hasRoom(key, incoming = 4096))
+        assertFalse(sandbox(8192).hasRoom(key, incoming = 4097))
+    }
+
     @Test fun shareGoesToExporterWithItsOwnWorkspace() = runBlocking {
         val dirs = SandboxDirs(File(tmp, "s2/files/sandbox"), File(tmp, "s2/cache"), File(tmp, "s2/lib"), JVM_GATE, SandboxTree())
         val calls = mutableListOf<Pair<String, String>>()

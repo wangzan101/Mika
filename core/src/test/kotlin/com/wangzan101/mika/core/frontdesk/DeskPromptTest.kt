@@ -86,12 +86,13 @@ class DeskPromptTest {
 
     /** 没传索引就不带这一段(测试和别的前台用法不必都背着它)。 */
     @Test fun userPromptHasNoIndexUnlessOneIsPassed() {
-        assertFalse(DeskPrompt.user(spoken = false).contains("Work tools"))
+        assertFalse(DeskPrompt.user(spoken = false).contains(INDEX))
+        assertFalse(DeskPrompt.user(spoken = false).endsWith(INDEX))
     }
 
     /** 电话里替主人说话的那一份不带任务工具索引:那一套只有 ask_owner,不派活。 */
     @Test fun phonePromptHasNoTaskToolIndex() {
-        assertFalse(DeskPrompt.phone("goal: x", "policy").contains("Work tools"))
+        assertFalse(DeskPrompt.phone("goal: x", "policy").contains(INDEX))
     }
 
     @Test fun theDefaultPersonaAddsNothing() {

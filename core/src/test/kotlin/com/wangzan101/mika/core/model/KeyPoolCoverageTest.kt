@@ -8,7 +8,6 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Base64
@@ -310,15 +309,6 @@ class KeyPoolCoverageTest {
         assertTrue(pool.rejected.isEmpty())
     }
 
-    /** 决策模型把 429 原样记成 [com.wangzan101.mika.core.model.decision.DecisionError.Http],也要认成密钥被拒。 */
-    @Test fun `decision http failures on rejected statuses count as key rejections`() {
-        assertEquals(
-            KeyRejection(429, null),
-            keyRejectionOf(com.wangzan101.mika.core.model.decision.DecisionError.Http(429)),
-        )
-        assertNull(keyRejectionOf(com.wangzan101.mika.core.model.decision.DecisionError.Http(500)))
-    }
-
     /**
      * Anthropic 的 403 说的是「这个账号用不了这个模型」时不是 Key 被拒:应当原样报成
      * [ModelError.ModelNotAvailable],不改池里的账、不换 Key 重发。
@@ -341,32 +331,39 @@ class KeyPoolCoverageTest {
         } finally { server.shutdown() }
     }
 
-    /** Responses 的 429 说 `insufficient_quota` 是账号余额用完,不是这把 Key 被限流:不冷却 Key,也不换 Key 重发。 */
-    @Test fun `responses 429 insufficient quota does not cool down or rotate the key`() = runTest {
+    /** Responses 的 429 说 `insufficient_quota` 是这把 Key 所属账号余额用完:冷却这把,换下一把重发。 */
+    @Test fun `responses 429 insufficient quota cools down the key and rotates`() = runTest {
         val server = MockWebServer().also { it.start() }
         try {
             server.enqueue(MockResponse().setResponseCode(429).setBody(
                 """{"error":{"message":"You exceeded your current quota, please check your plan and billing details.","type":"insufficient_quota","code":"insufficient_quota"}}""",
             ))
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
+                "data: {\"type\":\"response.completed\",\"response\":{\"output\":[" +
+                    "{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"ok\"}]}]}}\n\n",
+            ))
             val pool = Pool("k1", "k2")
             val model = ResponsesModel(server.url("/v1").toString(), BearerToken.fixed(null), "m", caps, OkHttpClient(),
                 keySupplier = pool.next, onKeyRejected = pool.reject)
 
-            val error = runCatching { model.complete("s", emptyList(), emptyList()) }.exceptionOrNull()
-
-            assertTrue("期望 QuotaExceeded,实际 $error", error is ModelError.QuotaExceeded)
-            assertTrue("不该记账:${pool.rejected}", pool.rejected.isEmpty())
-            assertEquals(1, server.requestCount)
+            assertEquals(listOf(Part.Text("ok")), model.complete("s", emptyList(), emptyList()).parts)
+            assertEquals(listOf("k1" to 429), pool.rejected)
+            assertEquals(2, server.requestCount)
         } finally { server.shutdown() }
     }
 
-    /** Gemini 的 429 说这个账号在这个模型上的额度是零(limit: 0):模型用不了,不是 Key 被限流。 */
-    @Test fun `gemini 429 zero quota for the model does not cool down the key`() = runTest {
+    /**
+     * Gemini 的 429 说这个账号在这个模型上的额度是零(limit: 0):额度按账号算,冷却这把换下一把;
+     * 池里都一样时如实报成这个模型用不了,交给备援换模型。
+     */
+    @Test fun `gemini 429 zero quota for the model cools down the key and rotates`() = runTest {
         val server = MockWebServer().also { it.start() }
         try {
-            server.enqueue(MockResponse().setResponseCode(429).setBody(
-                """{"error":{"code":429,"message":"Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-x","status":"RESOURCE_EXHAUSTED"}}""",
-            ))
+            repeat(2) {
+                server.enqueue(MockResponse().setResponseCode(429).setBody(
+                    """{"error":{"code":429,"message":"Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-x","status":"RESOURCE_EXHAUSTED"}}""",
+                ))
+            }
             val pool = Pool("k1", "k2")
             val model = GeminiModel(server.url("/").toString(), "", "gemini-x", caps, OkHttpClient(),
                 keySupplier = pool.next, onKeyRejected = pool.reject)
@@ -374,8 +371,8 @@ class KeyPoolCoverageTest {
             val error = runCatching { model.complete("s", emptyList(), emptyList()) }.exceptionOrNull()
 
             assertTrue("期望 ModelNotAvailable,实际 $error", error is ModelError.ModelNotAvailable)
-            assertTrue("不该记账:${pool.rejected}", pool.rejected.isEmpty())
-            assertEquals(1, server.requestCount)
+            assertEquals(listOf("k1" to 429, "k2" to 429), pool.rejected)
+            assertEquals(2, server.requestCount)
         } finally { server.shutdown() }
     }
 
@@ -393,7 +390,7 @@ class KeyPoolCoverageTest {
                 keySupplier = pool.next, onKeyRejected = pool.reject)
 
             assertEquals(listOf(Part.Text("ok")), model.complete("s", emptyList(), emptyList()).parts)
-            // 记账带上游原样的 400:池按 401/403 之外的状态同样把坏密钥标耗尽
+            // 记账带上游原样的 400:池按 429 之外的状态同样把坏密钥标耗尽
             assertEquals(listOf("bad" to 400), pool.rejected)
             assertEquals(listOf("bad", "good"), (1..2).map { server.takeRequest().getHeader("x-goog-api-key") })
         } finally { server.shutdown() }

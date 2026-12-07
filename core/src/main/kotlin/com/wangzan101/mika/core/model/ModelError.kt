@@ -35,8 +35,9 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
     /**
      * 服务商有这个模型,这个账号却用不了(没开通、没权限、没买);[detail] 是服务端的原话(截短),没有为空。
      * 换一个模型或到服务商后台开通才行,重试没用。见 [ModelAccessErrors]。
+     * [zeroQuota] 为真时是 429 说这个账号在该模型上的额度为零:额度按账号算,换同一服务商的另一把 Key 可能就行(见 [keyRejectionOf])。
      */
-    class ModelNotAvailable(val model: String = "", val detail: String = "") :
+    class ModelNotAvailable(val model: String = "", val detail: String = "", val zeroQuota: Boolean = false) :
         ModelError(if (model.isEmpty()) "这个账号用不了该模型(没开通或没权限)" else "这个账号用不了模型「$model」(没开通或没权限)")
     /** 服务端明说这个模型不支持调用工具(带工具的请求被拒)。Mika 干活靠工具,它当不了主模型。 */
     class ToolsUnsupported(val model: String = "") :

@@ -305,6 +305,7 @@ class GoogleDecisionModelTest {
             when (status) {
                 401, 403 -> assertTrue(error is ModelError.Auth)
                 402 -> assertTrue(error is ModelError.QuotaExceeded)
+                429 -> assertTrue(error is ModelError.RateLimited)
                 else -> assertEquals(status, (error as DecisionError.Http).status)
             }
             noSecrets(error)

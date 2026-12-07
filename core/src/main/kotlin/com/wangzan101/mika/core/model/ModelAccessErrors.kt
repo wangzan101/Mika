@@ -78,7 +78,7 @@ object ModelAccessErrors {
     /** [model] 是请求的模型名。 */
     fun of(status: Int, body: String, model: String): ModelError? {
         val lower = body.lowercase()
-        if (status == 429) return if (QUOTA_ZERO.containsMatchIn(lower)) ModelError.ModelNotAvailable(model, detail(body)) else null
+        if (status == 429) return if (QUOTA_ZERO.containsMatchIn(lower)) ModelError.ModelNotAvailable(model, detail(body), zeroQuota = true) else null
         if (status != 400 && status != 403 && status != 404) return null
         return when {
             TOOLS_UNSUPPORTED.any { it in lower } -> ModelError.ToolsUnsupported(model)

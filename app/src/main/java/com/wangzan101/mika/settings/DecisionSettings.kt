@@ -5,6 +5,7 @@ import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.core.model.decision.DecisionConfig
 import com.wangzan101.mika.core.model.decision.DecisionModel
 import com.wangzan101.mika.core.miniapp.PageValues
+import com.wangzan101.mika.core.model.KeyPoolManager
 import com.wangzan101.mika.core.model.decision.DecisionProtocol
 import com.wangzan101.mika.core.model.decision.GoogleDecisionModel
 import com.wangzan101.mika.core.model.decision.SystemOneDecisionModel
@@ -99,21 +100,39 @@ class DecisionSettings(
         require(valid(normalized, resolvedKey)) { "Invalid decision model configuration" }
         val endpoint = normalized.endpoint.trim()
         val model = normalized.model.trim()
-        // 没自己填 Key、用的是 Gemini 服务商那一串密钥池时,按池轮换;自己填的那把不参与轮换
-        val pool = if (apiKey.trim().isEmpty() && protocol == DecisionProtocol.Google) geminiKeyRotation() else null
+        // 自己填的 Key 也可能是逗号/分号连起来的几把:只发其中一把,几把时按池轮换;没自己填就借 Gemini 服务商的密钥池
+        val explicitKeys = KeyPoolManager.shared.parseKeys(apiKey)
+        val key = explicitKeys.firstOrNull() ?: resolvedKey
+        val pool = when {
+            protocol != DecisionProtocol.Google -> null
+            explicitKeys.isEmpty() -> geminiKeyRotation()
+            explicitKeys.size > 1 -> explicitKeyRotation(explicitKeys)
+            else -> null
+        }
         return when (protocol) {
             DecisionProtocol.Google -> {
                 val source = UsageSource("google-decision", "Google", model, UsagePurpose.Other)
-                GoogleDecisionModel(endpoint, resolvedKey, model,
+                GoogleDecisionModel(endpoint, key, model,
                     onUsage = { tokens, attempts -> usage.record(source, tokens, attempts) },
                     keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
             }
             DecisionProtocol.SystemOne -> {
                 val source = UsageSource("jev-decision", "Jev", model, UsagePurpose.Other)
-                SystemOneDecisionModel(endpoint, resolvedKey, model,
+                SystemOneDecisionModel(endpoint, key, model,
                     onUsage = { tokens, attempts -> usage.record(source, tokens, attempts) })
             }
         }
+    }
+
+    /** 自己填的几把 Key 单独成一个池:现取一把,被拒记账(429 冷却、401/403 耗尽)换下一把。 */
+    private fun explicitKeyRotation(keys: List<String>): ProviderKeyRotation {
+        KeyPoolManager.shared.register(EXPLICIT_KEY_POOL, keys)
+        return ProviderKeyRotation(
+            nextKey = { KeyPoolManager.shared.getActiveKey(EXPLICIT_KEY_POOL) ?: keys.first() },
+            onKeyRejected = { key, retryAfterMs, status ->
+                KeyPoolManager.shared.markRejected(EXPLICIT_KEY_POOL, key, status, retryAfterMs)
+            },
+        )
     }
 
     private fun read(): Pair<DecisionConfig, String>? {
@@ -137,6 +156,7 @@ class DecisionSettings(
 
     companion object {
         @Volatile private var instance: DecisionSettings? = null
+        private const val EXPLICIT_KEY_POOL = "decision-explicit-keys"
 
         fun get(context: Context): DecisionSettings = instance ?: synchronized(this) {
             val app = context.applicationContext

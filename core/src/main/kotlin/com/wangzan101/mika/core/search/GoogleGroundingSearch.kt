@@ -6,7 +6,9 @@ import com.wangzan101.mika.core.model.KeyRejection
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelHttp
 import com.wangzan101.mika.core.model.headerOrReject
+import com.wangzan101.mika.core.model.keyRejectionOf
 import com.wangzan101.mika.core.model.withHeaders
+import com.wangzan101.mika.core.model.withKeyRotation
 import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.net.awaitBody
 import kotlinx.serialization.json.Json
@@ -47,7 +49,8 @@ class GoogleGroundingSearch private constructor(
 
     private sealed interface ExecuteResult {
         class Ok(val text: String) : ExecuteResult
-        class Failure(val failure: WebSearchResult.Failure) : ExecuteResult
+        /** [rejection] 不为空时这次失败是这把密钥被拒,池里记账后换下一把重发。 */
+        class Failure(val failure: WebSearchResult.Failure, val rejection: KeyRejection? = null) : ExecuteResult
     }
 
     override suspend fun search(query: String, count: Int): WebSearchResult {
@@ -69,7 +72,7 @@ class GoogleGroundingSearch private constructor(
         return parseResponse(root, cleanQuery, limit)
     }
 
-    private fun resolveKey(): String = keySupplier?.invoke()?.trim()?.takeIf { it.isNotEmpty() } ?: apiKey
+    private fun resolveKey(): String = keySupplier?.invoke()?.trim()?.takeIf { it.isNotEmpty() } ?: apiKey.trim()
 
     private fun buildPayload(query: String): JsonObject = buildJsonObject {
         putJsonObject("systemInstruction") {
@@ -95,45 +98,32 @@ class GoogleGroundingSearch private constructor(
         }
         val url = (baseUrl.trim().trimEnd('/').removeSuffix("/v1beta") + "/v1beta/models/$cleanModel:generateContent").toHttpUrlOrNull()
             ?: return ExecuteResult.Failure(WebSearchResult.Failure("invalid_config", "The Gemini search endpoint URL is invalid."))
-        // 密钥池里的一把被拒(429/401/403)时记账换下一把重发;别的失败照旧返回。
-        // 取到的 Key 已经试过(池里只剩它、或全被拒时落回第一把)就交回最近一次真实失败,不再多发一个同样的请求。
-        val attempted = mutableSetOf<String>()
-        var lastFailure: ExecuteResult.Failure? = null
-        while (true) {
-            val trimmedKey = resolveKey().trim()
-            if (trimmedKey.isEmpty()) {
-                return ExecuteResult.Failure(WebSearchResult.Failure("authentication_failed", "The Gemini API key is missing."))
-            }
-            if (!ApiKeyText.isHeaderLegal(trimmedKey)) {
-                return ExecuteResult.Failure(
-                    WebSearchResult.Failure("authentication_failed", "The configured API key contains unusable characters."),
-                )
-            }
-            // 这把已经试过、池里又没有别的:交回最近一次真实失败,不再发一个同样的请求
-            if (!attempted.add(trimmedKey)) return lastFailure ?: ExecuteResult.Failure(
-                WebSearchResult.Failure("authentication_failed", "The Gemini API key was rejected."),
-            )
-            val request = try {
-                baseRequestBuilder(url)
-                    .headerOrReject("x-goog-api-key", trimmedKey)
-                    .post(SearchHttp.json(payload))
-                    .build()
-            } catch (_: ModelError.IllegalHeader) {
-                return ExecuteResult.Failure(
-                    WebSearchResult.Failure("authentication_failed", "The configured request header contains unusable characters."),
-                )
-            }
-            when (val result = runCall(request)) {
-                is ExecuteResult.Ok -> return result
-                is ExecuteResult.Failure -> {
-                    lastFailure = result
-                    val rejection = keyRejectionOf(result.failure)
-                    val reject = onKeyRejected
-                    if (rejection == null || reject == null) return result
-                    reject(trimmedKey, rejection.retryAfterMs, rejection.status)
-                }
-            }
+        // 密钥池里的一把被拒时记账换下一把重发,和对话模型同一套判定与轮换(见 [withKeyRotation]、[keyRejectionOf])
+        return withKeyRotation(::resolveKey, onKeyRejected, { (it as? ExecuteResult.Failure)?.rejection }) { key ->
+            execute(url, payload, cleanModel, key.orEmpty())
         }
+    }
+
+    private suspend fun execute(url: HttpUrl, payload: JsonObject, model: String, key: String): ExecuteResult {
+        if (key.isEmpty()) {
+            return ExecuteResult.Failure(WebSearchResult.Failure("authentication_failed", "The Gemini API key is missing."))
+        }
+        if (!ApiKeyText.isHeaderLegal(key)) {
+            return ExecuteResult.Failure(
+                WebSearchResult.Failure("authentication_failed", "The configured API key contains unusable characters."),
+            )
+        }
+        val request = try {
+            baseRequestBuilder(url)
+                .headerOrReject("x-goog-api-key", key)
+                .post(SearchHttp.json(payload))
+                .build()
+        } catch (_: ModelError.IllegalHeader) {
+            return ExecuteResult.Failure(
+                WebSearchResult.Failure("authentication_failed", "The configured request header contains unusable characters."),
+            )
+        }
+        return runCall(request, model)
     }
 
     private fun baseRequestBuilder(url: HttpUrl): Request.Builder {
@@ -147,7 +137,7 @@ class GoogleGroundingSearch private constructor(
         return builder
     }
 
-    private suspend fun runCall(request: Request): ExecuteResult {
+    private suspend fun runCall(request: Request, model: String): ExecuteResult {
         val outcome = try {
             client.newCall(request).awaitBody { response ->
                 val body = readBounded(response) ?: return@awaitBody HttpOutcome.TooLarge
@@ -170,7 +160,10 @@ class GoogleGroundingSearch private constructor(
                 if (outcome.status in 200..299) {
                     ExecuteResult.Ok(outcome.body)
                 } else {
-                    ExecuteResult.Failure(httpFailure(outcome.status, outcome.retryAfter, outcome.body))
+                    ExecuteResult.Failure(
+                        httpFailure(outcome.status, outcome.retryAfter, outcome.body),
+                        keyRejectionOf(ModelHttp.geminiError(outcome.status, outcome.retryAfter, outcome.body, model)),
+                    )
                 }
             }
         }
@@ -212,7 +205,8 @@ class GoogleGroundingSearch private constructor(
         ModelHttp.isGeminiInvalidKey(status, body) -> WebSearchResult.Failure(
             "authentication_failed",
             "The Google Search grounding service rejected the configured API key.",
-        ) else -> WebSearchResult.Failure(
+        )
+        else -> WebSearchResult.Failure(
             "service_unavailable",
             "The Google Search grounding service returned HTTP $status.",
         )
@@ -368,11 +362,4 @@ class GoogleGroundingSearch private constructor(
             onKeyRejected = onKeyRejected,
         )
     }
-}
-
-/** 这次失败是不是「这把密钥被拒」(429/401/403):照 [httpFailure] 给出的类别判断。 */
-private fun keyRejectionOf(failure: WebSearchResult.Failure): KeyRejection? = when (failure.code) {
-    "rate_limited" -> KeyRejection(429, failure.retryAfterSeconds?.times(1000L))
-    "authentication_failed" -> KeyRejection(401, null)
-    else -> null
 }

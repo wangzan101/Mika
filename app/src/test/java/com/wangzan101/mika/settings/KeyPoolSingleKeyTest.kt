@@ -5,7 +5,11 @@ import com.wangzan101.mika.core.model.KeyPoolManager
 import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.TtsCapabilities
+import com.wangzan101.mika.core.model.decision.DecisionConfig
+import com.wangzan101.mika.core.model.decision.DecisionProtocol
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
@@ -159,57 +163,27 @@ class KeyPoolSingleKeyTest {
         assertEquals(setOf("AIza-1", "AIza-2"), (1..4).map { pool.nextKey() }.toSet())
     }
 
-    /**
-     * 用户在原地把服务商地址从 A 改成 B 并保存 B 的 Key 后,还在跑的旧实例(照 A 建的那台)
-     * 不能再从池里拿 B 的 Key 发给 A;它对 A 的拒绝也不能记到新地址的池上。
-     */
-    @Test fun keyRotationStopsHandingOutKeysAfterTheBaseUrlIsChangedInPlace() {
-        val s = store()
-        val p = connected(s, "P", ProviderConfig.Kind.OpenAiCompat, "https://a.test/v1", "a-bad,a-good")
-        val oldPool = s.keyRotation(p.id)!!
-
-        // 把整个池换成新地址存的那把 B 的 Key:旧实例若还能取池,就会把 b-key 发给 A
-        assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(p.id, "https://b.test/v1"))
-        s.updateProviderKey(p.id, "b-key")
-
-        // 旧实例:既拿不到新池里的 B 的 Key(交回 null,退回建句柄时快照的那把),拒绝也不记账
-        assertNull("旧地址的实例不该借用新池的 Key", oldPool.nextKey())
-        oldPool.onKeyRejected("b-key", null, 401)
-        assertEquals("旧地址的拒绝不该污染新池", 1, KeyPoolManager.shared.activeKeyCount(p.id))
-        assertEquals(listOf("b-key"), KeyPoolManager.shared.allKeys(p.id))
-
-        // 照新地址建的新实例照常轮换
-        assertEquals("b-key", s.keyRotation(p.id)!!.nextKey())
-    }
-
-    /**
-     * 旧实例被拒时退回建模型时快照的那把 Key,不会把新地址的 Key 发给旧地址。
-     * 两个地址各一台 MockWebServer:旧实例请求的是哪台、带的是哪把 Key,直接看请求。
-     */
-    @Test fun aModelBuiltBeforeTheBaseUrlChangeKeepsUsingItsCapturedKey() = runTest {
+    /** 决策模型自己填的 Key 也可能是逗号连起来的几把:每次只发一把,被拒的那把记账后换下一把。 */
+    @Test fun decisionModelSendsOneExplicitKeyAndRotatesOnRejection() = runBlocking {
         val server = MockWebServer().also { it.start() }
         try {
-            val s = store()
-            val p = connected(s, "P", ProviderConfig.Kind.OpenAiCompat,
-                server.url("/v1").toString().trimEnd('/'), "a-key")
-            assertTrue(s.use(ModelRole.Main, p.id, "m", none))
-            val model = s.modelFor(ModelRole.Main)!!
+            val s = DecisionSettings(tmp.newFolder(), AesGcmKeyCipher { aes })
+            val cfg = DecisionConfig(
+                enabled = true,
+                endpoint = server.url("/v1beta/decisions").toString(),
+                model = DecisionConfig.GOOGLE_MODEL,
+                protocol = DecisionProtocol.Google,
+            )
+            server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":{"code":401}}"""))
+            server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(
+                """{"model":"gemini-decision-1","answers":{"choice":{"type":"choice","choice":"a","probabilities":{"a":0.9,"b":0.1}}}}""",
+            ))
 
-            // 另一台 MockWebServer 冒充新地址;旧实例不该碰到它
-            val replacement = MockWebServer().also { it.start() }
-            try {
-                assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(p.id,
-                    replacement.url("/v1").toString().trimEnd('/')))
-                s.updateProviderKey(p.id, "b-key")
+            s.testModel(cfg, "AIza-e1,AIza-e2").choose(JsonPrimitive("hi"), "Pick", mapOf("a" to "A", "b" to "B"), null)
 
-                server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"content":"ok"},"finish_reason":"stop"}]}"""))
-                model.complete("s", listOf(), listOf())
-
-                val request = server.takeRequest(2, TimeUnit.SECONDS)!!
-                assertEquals("/v1/chat/completions", request.path)
-                assertEquals("Bearer a-key", request.getHeader("Authorization"))
-                assertEquals("新地址不该被旧实例打到", 0, replacement.requestCount)
-            } finally { replacement.shutdown() }
+            val sent = (1..2).map { server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key") }
+            assertTrue("请求头里出现了连起来的整串:$sent", sent.all { it == "AIza-e1" || it == "AIza-e2" })
+            assertEquals("两次请求用了同一把:$sent", 2, sent.distinct().size)
         } finally { server.shutdown() }
     }
 }

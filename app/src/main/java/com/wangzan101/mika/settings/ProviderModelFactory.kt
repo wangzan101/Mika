@@ -5,7 +5,6 @@ import com.wangzan101.mika.core.agent.PoolMember
 import com.wangzan101.mika.core.model.MemberKey
 import com.wangzan101.mika.core.model.ModelGroup
 import com.wangzan101.mika.core.model.AnthropicModel
-import com.wangzan101.mika.core.model.KeyPoolManager
 import com.wangzan101.mika.core.model.BearerToken
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.ClientHeaders
@@ -286,44 +285,34 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
         ?.takeIf { it in MODEL_READ_TIMEOUT_SECONDS }
         ?.let { seconds -> defaultHttp.newBuilder().readTimeout(seconds.toLong(), TimeUnit.SECONDS).build() }
         ?: defaultHttp
-    // 这台模型是照此刻的地址建的:用户把这家的地址就地改掉以后,旧实例不能再借新地址池里的 Key,
-    // 也不能把旧地址的拒绝记到新池上,而是退回建模型时快照的 apiKey
-    val capturedBaseUrl = provider(cfg.providerId)?.baseUrl?.trim()
-    val keySupplier: () -> String? = {
-        if (servesCapturedBaseUrl(cfg.providerId, capturedBaseUrl)) activeApiKey(cfg.providerId) else null
-    }
-    val onKeyRejected: (String, Long?, Int) -> Unit = { key, retryMs, status ->
-        if (servesCapturedBaseUrl(cfg.providerId, capturedBaseUrl)) {
-            KeyPoolManager.shared.markRejected(cfg.providerId, key, status, retryMs)
-        }
-    }
+    val pool = keyRotation(cfg.providerId)
     return when (kind) {
         ProviderConfig.Kind.OpenAiCompat ->
             OpenAiCompatModel(
                 baseUrl, apiKey, cfg.model, cfg.capabilities, http, endpoint?.reasoningField, setup.headers,
                 reasoningEffort = setup.reasoningEffort,
-                keySupplier = keySupplier,
-                onKeyRejected = onKeyRejected,
+                keySupplier = pool?.nextKey,
+                onKeyRejected = pool?.onKeyRejected,
             )
         ProviderConfig.Kind.Anthropic -> AnthropicModel(
             baseUrl, apiKey.orEmpty(), cfg.model, cfg.capabilities, http,
             maxTokens = setup.maxOutputTokens,
             headers = setup.headers, reasoningEffort = setup.reasoningEffort, thinkingTypes = setup.thinkingTypes,
-            keySupplier = keySupplier,
-            onKeyRejected = onKeyRejected,
+            keySupplier = pool?.nextKey,
+            onKeyRejected = pool?.onKeyRejected,
         )
         ProviderConfig.Kind.Gemini ->
             GeminiModel(
                 baseUrl, apiKey.orEmpty(), cfg.model, cfg.capabilities, http, setup.headers, setup.maxOutputTokens,
                 reasoningEffort = setup.reasoningEffort,
-                keySupplier = keySupplier,
-                onKeyRejected = onKeyRejected,
+                keySupplier = pool?.nextKey,
+                onKeyRejected = pool?.onKeyRejected,
             )
         ProviderConfig.Kind.OpenAiResponses ->
             ResponsesModel(baseUrl, BearerToken.fixed(apiKey), cfg.model, cfg.capabilities, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier,
-                keySupplier = keySupplier,
-                onKeyRejected = onKeyRejected)
+                keySupplier = pool?.nextKey,
+                onKeyRejected = pool?.onKeyRejected)
         ProviderConfig.Kind.ChatGpt ->
             ResponsesModel(baseUrl, tokensFor(cfg.providerId), cfg.model, cfg.capabilities, http, chatGptPlan = true, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier)

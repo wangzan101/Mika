@@ -283,6 +283,29 @@ class GoogleGroundingSearchTest {
         assertEquals(2, server.requestCount)
     }
 
+    /** 和对话路径同一套判定:403 说的是这个账号用不了该模型,不是 Key 坏了,不把共享池里的 Key 记耗尽、也不换 Key 重发。 */
+    @Test
+    fun forbiddenModelAccessDoesNotBurnPoolKeys() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(403)
+                .setBody("""{"error":{"code":403,"message":"Your project does not have access to the model gemini-2.5-flash.","status":"PERMISSION_DENIED"}}"""),
+        )
+        val rejected = mutableListOf<Pair<String, Int>>()
+        val keys = ArrayDeque(listOf("gk-1", "gk-2"))
+        val search = GoogleGroundingSearch.forGemini(
+            baseUrl = baseUrl(),
+            apiKey = "gk-1",
+            model = "gemini-2.5-flash",
+            client = client,
+            keySupplier = { keys.removeFirstOrNull() },
+            onKeyRejected = { key, _, status -> rejected += key to status },
+        )
+
+        assertTrue(search.search("q", 5) is WebSearchResult.Failure)
+        assertTrue("不该记账:$rejected", rejected.isEmpty())
+        assertEquals(1, server.requestCount)
+    }
+
     @Test
     fun providerMarksUnsupportedWhenGroundingUnavailable() {
         assertEquals(null, WebSearchProvider.Google.problem("", "", groundingAvailable = true))

@@ -1,6 +1,5 @@
 package com.wangzan101.mika.core.model
 
-import com.wangzan101.mika.core.model.decision.DecisionError
 import kotlinx.coroutines.CancellationException
 
 /** 上游拒了这把密钥:HTTP 状态(429 限流;401/403 无效或被封)和它建议的冷却。 */
@@ -31,11 +30,8 @@ suspend fun <T> withKeyRotation(
 }
 
 /**
- * 对话适配器那条路:先把 HTTP 错误按适配器自己的说法映射成 [ModelError]([mapError]),再判这把密钥是不是被拒。
- * 只有真正代表密钥被拒的 [ModelError.Auth] 与 [ModelError.RateLimited](见 [keyRejectionOf])才换密钥;
- * 账号额度用完、没开通这个模型、计划不符、请求参数不对等都直接停下,不把好密钥记成耗尽或冷却。
- * 记账用的状态码照上游原样报(429 冷却、401/403 耗尽;Gemini 对失效密钥的 400 + API_KEY_INVALID 同样是这把不能用),
- * [ModelError.RateLimited] 的 `retryAfterMs` 原样保留。
+ * 对话适配器那条路:先把 HTTP 错误按适配器自己的说法映射成 [ModelError]([mapError]),再交 [keyRejectionOf] 判这把密钥是不是被拒。
+ * 被拒且不是冷却(429)的,记账带上游原样的状态码。
  */
 internal suspend fun requestWithKeyRotation(
     nextKey: () -> String?,
@@ -44,27 +40,28 @@ internal suspend fun requestWithKeyRotation(
     send: suspend (String?) -> RawResponse,
 ): RawResponse = withKeyRotation(nextKey, rejected, { response ->
     if (response.status in 200..299) null
-    else when (val error = mapError(response.status, response.retryAfter, response.body)) {
-        is ModelError.RateLimited -> KeyRejection(429, error.retryAfterMs)
-        is ModelError.Auth -> KeyRejection(response.status, null)
-        else -> null
-    }
+    else keyRejectionOf(mapError(response.status, response.retryAfter, response.body))
+        ?.let { if (it.status == 429) it else it.copy(status = response.status) }
 }, send)
 
 /**
- * 已经映射成 [ModelError] 抛出来的失败(语音转写、朗读等不经 [RawResponse] 的调用)里,是不是「这把密钥被拒」。
- * 沿 cause 链找:语音层会把 [ModelError] 包一层再抛。和 [requestWithKeyRotation] 认同样的三种状态。
- * 决策模型只把 401/403 映射成 [ModelError.Auth],429 原样记成 [DecisionError.Http],这里一并认。
- * Gemini 对失效密钥回的 400 已在 [ModelHttp.geminiError] 里认成 [ModelError.Auth],同样在这里被耗尽。
+ * 「这把密钥被拒、该换下一把」的唯一判定,所有轮换入口(对话适配器、图片/朗读/视频/决策/转写、搜索接地)都经这里。
+ * 沿 cause 链找 [ModelError]:语音层会把它包一层再抛。
+ * - 鉴权失败 [ModelError.Auth](含 Gemini 对失效密钥回的 400 + API_KEY_INVALID)→ 401,池里标耗尽;
+ * - 限流 [ModelError.RateLimited]、额度/余额用完 [ModelError.QuotaExceeded]、这个账号在该模型上额度为零
+ *   ([ModelError.ModelNotAvailable.zeroQuota])→ 429,池里冷却:限流和额度都按账号算,换一把可能就好,过一阵也可能恢复;
+ * - 各家映射认不出、原样留着状态的 401/403/429([ModelError.Server])照状态记。
+ * 没开通这个模型、模型不存在、请求参数不对、网络和服务端故障都不是这把密钥的问题,不换。
  */
 fun keyRejectionOf(error: Throwable): KeyRejection? = generateSequence(error) { it.cause }
     .take(MAX_CAUSE_DEPTH)
     .firstNotNullOfOrNull { cause ->
         when (cause) {
-            is ModelError.RateLimited -> KeyRejection(429, cause.retryAfterMs)
             is ModelError.Auth -> KeyRejection(401, null)
+            is ModelError.RateLimited -> KeyRejection(429, cause.retryAfterMs)
+            is ModelError.QuotaExceeded -> KeyRejection(429, null)
+            is ModelError.ModelNotAvailable -> if (cause.zeroQuota) KeyRejection(429, null) else null
             is ModelError.Server -> cause.status.takeIf { it in REJECTED_KEY_STATUSES }?.let { KeyRejection(it, null) }
-            is DecisionError.Http -> cause.status.takeIf { it in REJECTED_KEY_STATUSES }?.let { KeyRejection(it, null) }
             else -> null
         }
     }

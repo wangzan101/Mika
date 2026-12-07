@@ -84,7 +84,9 @@ import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaSwitch
+import com.wangzan101.mika.ui.components.NoticeBanner
 import com.wangzan101.mika.ui.components.SegmentedControl
+import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaRadius
 import com.wangzan101.mika.ui.theme.MikaShapes
@@ -314,27 +316,13 @@ internal fun ExportConversationDialog(
                             Text(stringResource(R.string.export_done), style = MikaType.BodyStrong, color = c.ok)
                         }
                         outcome?.takeIf { it.warnings.isNotEmpty() }?.let {
-                            Row(
-                                Modifier.fillMaxWidth().background(c.warnSoft, MikaShapes.Chip).padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(MikaIcons.Exclaim, null, Modifier.size(16.dp), tint = c.warn)
-                                Text(stringResource(R.string.export_warnings, it.warnings.size), style = MikaType.Caption, color = c.warn)
-                            }
+                            NoticeBanner(stringResource(R.string.export_warnings, it.warnings.size), tone = TileTone.Warn)
                         }
                     }
                 }
                 failure != null -> {
                     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                        Row(
-                            Modifier.fillMaxWidth().background(c.badSoft, MikaShapes.Card).padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(MikaIcons.Exclaim, null, Modifier.padding(top = 2.dp).size(18.dp), tint = c.bad)
-                            Text(stringResource(R.string.export_failed, failure.orEmpty()), style = MikaType.Body, color = c.bad)
-                        }
+                        NoticeBanner(stringResource(R.string.export_failed, failure.orEmpty()))
                     }
                 }
                 else -> {

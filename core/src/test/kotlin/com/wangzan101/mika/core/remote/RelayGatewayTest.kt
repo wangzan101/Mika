@@ -46,4 +46,33 @@ class RelayGatewayTest {
             assertEquals("DELETE", server.takeRequest().method)
         }
     }
+
+    @Test fun rejectedPairingCodeIsToldApartFromOtherFailures() = runBlocking {
+        // 网关明确拒绝配对码:填错、过期或已用过。
+        for (code in listOf(401, 403)) MockWebServer().use { server ->
+            server.start(); server.enqueue(MockResponse().setResponseCode(code).setBody("""{"error":"invalid_pairing_code"}"""))
+            val failure = try { RelayGateway(server.url("/"), RelayGateway.http()).pair("one-time-code"); fail("rejected code accepted") }
+            catch (e: RelayGateway.Failure) { e }
+            assertTrue("HTTP $code must be unauthorized", failure.unauthorized)
+        }
+        // 别的都算通用失败:网关忙、已达配对上限、连不上。
+        MockWebServer().use { server ->
+            server.start(); server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"pairing_unavailable"}"""))
+            val failure = try { RelayGateway(server.url("/"), RelayGateway.http()).pair("one-time-code"); fail() }
+            catch (e: RelayGateway.Failure) { e }
+            assertFalse(failure.unauthorized)
+        }
+        MockWebServer().use { server ->
+            server.start(); server.enqueue(MockResponse().setResponseCode(200).setBody("""{"deviceToken":"short","mcpUrl":"https://elsewhere.example/mcp"}"""))
+            val failure = try { RelayGateway(server.url("/"), RelayGateway.http()).pair("one-time-code"); fail() }
+            catch (e: RelayGateway.Failure) { e }
+            assertFalse(failure.unauthorized)
+        }
+        val unreachable = MockWebServer().use { server ->
+            server.start(); val url = server.url("/"); server.shutdown()
+            try { RelayGateway(url, RelayGateway.http()).pair("one-time-code"); fail() }
+            catch (e: RelayGateway.Failure) { e }
+        }
+        assertFalse(unreachable.unauthorized)
+    }
 }

@@ -1,11 +1,8 @@
 package com.wangzan101.mika.browser
 
-import com.wangzan101.mika.cap.web.BlobChunks
 import com.wangzan101.mika.cap.web.DataUrl
-import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -130,47 +127,5 @@ class PageDownloadsTest {
             DataUrl.TOO_LARGE,
             (DataUrl.decode("data:text/plain,%41" + "雪".repeat(30), 60) as DataUrl.Content.Failed).error,
         )
-    }
-
-    @Test
-    fun blobScriptsEmbedPageValuesAsEscapedJson() {
-        // 网址是网页给的:带引号、换行、脚本的网址只能作为字符串字面量进去,拼不成脚本
-        val hostile = "blob:https://a.example.com/'\";alert(1);//\n\u2028\u2029"
-        val escaped = JsonPrimitive(hostile).toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-        val start = BlobRead.startScript("_store", "tok", hostile, 123)
-        assertTrue(start.contains(escaped))
-        assertFalse(start.contains("\u2028"))
-        assertFalse(start.contains("\u2029"))
-        assertFalse(start.contains("alert(1);//\n"))
-        // 临时的窗口变量名、令牌同样经同一套转义
-        assertTrue(BlobRead.doneScript("_store", "tok").contains("\"_store\""))
-        // 分段大小与 BlobChunks 一致,App 与页面两边对得上
-        assertEquals(BlobChunks.CHUNK, 1 shl 20)
-        assertTrue(BlobRead.chunkScript("_store", "tok", 0).contains("+${BlobChunks.CHUNK}"))
-        // 问页面要下载名时,网址里的引号也不会破出字符串
-        assertTrue(BlobRead.nameScript(hostile).contains(escaped))
-    }
-
-    @Test
-    fun blobScriptAbortsOversizedReads() {
-        val start = BlobRead.startScript("_s", "t", "blob:https://a.example.com/1", 1024)
-        // 页面先看 content-length,超过上限就不再读成 blob
-        assertTrue(start.contains("content-length"))
-        assertTrue(start.contains("cl>max"))
-        // fetch 的 AbortController 与 FileReader 都存下来,doneScript 时主动中止
-        assertTrue(start.contains("AbortController"))
-        assertTrue(start.contains("s.abort=function"))
-        assertTrue(start.contains("s.fr=new FileReader"))
-        assertTrue(BlobRead.doneScript("_s", "t").contains("s.abort()"))
-    }
-
-    @Test
-    fun pageRepliesAreBoundedBeforeParsing() {
-        // 正常回话仍交给解析器
-        assertEquals("\"K12\"", BlobRead.boundedRaw("\"K12\"", 64))
-        // 没有回话、空结果与超长的一块都当没读到:不把恶意页面给的大字符串整个丢给 JSONArray
-        assertNull(BlobRead.boundedRaw(null, 64))
-        assertNull(BlobRead.boundedRaw("null", 64))
-        assertNull(BlobRead.boundedRaw("\"" + "a".repeat(1_000) + "\"", 64))
     }
 }

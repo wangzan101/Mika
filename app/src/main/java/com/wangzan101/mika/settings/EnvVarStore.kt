@@ -42,6 +42,16 @@ class EnvVarStore(private val dir: File) {
         }
     }
 
+    /** 保存 [k]=[v]；若从 [previousKey] 改名则在同一轮写入里移除旧键，避免中间态。 */
+    fun save(k: String, v: String, previousKey: String? = null) {
+        synchronized(this) {
+            val next = all().toMutableMap()
+            if (previousKey != null && previousKey != k) next.remove(previousKey)
+            if (v.isEmpty()) next.remove(k) else next[k] = v
+            write(next)
+        }
+    }
+
     fun remove(k: String) {
         synchronized(this) {
             val next = all().toMutableMap()

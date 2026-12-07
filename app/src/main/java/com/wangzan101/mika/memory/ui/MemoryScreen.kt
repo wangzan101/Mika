@@ -113,6 +113,8 @@ fun MemoryDataScreen(
     importRequest: SkillImportRequest? = null,
     /** 收下导入的路线;第二个参数为真表示覆盖本机同一路线。 */
     onImportRoute: (LearnedRoute, Boolean) -> Unit = { _, _ -> },
+    onDeleteRoute: (LearnedRoute) -> Unit = {},
+    onRestoreRoute: (LearnedRoute) -> Unit = {},
 ) {
     var page by rememberSaveable { mutableStateOf(MemoryDataPage.Home) }
     val toHome = { page = MemoryDataPage.Home }
@@ -125,7 +127,10 @@ fun MemoryDataScreen(
             importRequest = importRequest,
         )
         MemoryDataPage.WebSites -> WebSitesScreen(webSites, onBack = toHome)
-        MemoryDataPage.Routes -> RoutesScreen(routes, onClear = onClearRoutes, onBack = toHome, onImport = onImportRoute)
+        MemoryDataPage.Routes -> RoutesScreen(
+            routes, onClear = onClearRoutes, onBack = toHome, onImport = onImportRoute,
+            onDelete = onDeleteRoute, onRestore = onRestoreRoute,
+        )
     }
 }
 

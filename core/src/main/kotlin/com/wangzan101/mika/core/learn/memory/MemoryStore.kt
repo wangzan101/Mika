@@ -218,5 +218,8 @@ class MemoryStore(
         const val MAX_KEYWORDS = 8
         const val UNDO_KEEP = 50
         private val WHITESPACE = Regex("\\s+")
+
+        /** 输入框里的字数按存进去的样子算(首尾空白去掉、连续空白压成一个空格),免得和实际能不能存对不上。 */
+        fun storedLength(content: String): Int = WHITESPACE.replace(content.trim(), " ").length
     }
 }

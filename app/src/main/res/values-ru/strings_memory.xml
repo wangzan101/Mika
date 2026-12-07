@@ -45,6 +45,7 @@
     <string name="memory_keywords">Ключевые слова (через пробел)</string>
     <string name="memory_sensitive">Такую информацию я не запоминаю</string>
     <string name="memory_too_long">Запись в памяти должна содержать от 1 до 200 символов</string>
+    <string name="memory_length">%1$d / %2$d символов</string>
     <string name="memory_full">Память заполнена; сначала удалите несколько записей</string>
     <string name="memory_unavailable">Сейчас память прочитать не удаётся; попробуйте позже</string>
     <string name="memory_not_changed">Не удалось изменить</string>

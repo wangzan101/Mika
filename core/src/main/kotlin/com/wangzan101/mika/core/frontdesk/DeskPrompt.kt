@@ -17,16 +17,18 @@ data class DeskPersona(val assistant: String = PersonaPrompt.DEFAULT_NICKNAME, v
 object DeskPrompt {
     /**
      * 和用户本人说话的前台提示词;[spoken] 为真时要求按朗读的方式写回复。分层和后台一样:
-     * 角色说明(称呼进第一句)→ 改了称呼时的说明(`persona/renamed.md`)→ 人格层。
-     * 同一套人格逐字节一样;默认人格时没有后两层。
+     * 角色说明(称呼进第一句)→ 改了称呼时的说明(`persona/renamed.md`)→ 人格层 → 任务工具索引
+     * (见 [DeskToolIndex],人格之后、和后台的能力说明同一层)。同一套人格逐字节一样;默认人格时没有中间两层。
+     * 工具索引从工具声明现生成,同样每次一样,提示词缓存不受影响。
      */
-    fun user(spoken: Boolean, persona: DeskPersona = DeskPersona()): String {
+    fun user(spoken: Boolean, persona: DeskPersona = DeskPersona(), toolIndex: String = DeskToolIndex.text): String {
         // 称呼落在人格围栏之外,这里自己再清洗一遍,不指望调用方洗过
         val name = PersonaPrompt.nickname(persona.assistant)
         val body = listOfNotNull(
             Prompts.fill(Prompts.role("front_desk"), mapOf("assistant" to name)),
             if (name == PersonaPrompt.DEFAULT_NICKNAME) null else Prompts.fill(Prompts.read("persona/renamed.md"), mapOf("assistant" to name)),
             persona.layer,
+            toolIndex.ifBlank { null },
         ).joinToString("\n\n")
         return if (spoken) LlmBrain.SPOKEN_STYLE + "\n\n" + body else body
     }

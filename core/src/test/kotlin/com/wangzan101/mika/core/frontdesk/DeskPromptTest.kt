@@ -60,19 +60,33 @@ class DeskPromptTest {
         assertEquals(DeskPrompt.user(false), DeskPrompt.user(false))
     }
 
-    // 用户在人格页改了称呼、选了说话方式:前台和后台一样带上(称呼进身份句,人格层接在最后)
+    // 用户在人格页改了称呼、选了说话方式:前台和后台一样带上(称呼进身份句,人格层在工具索引之前、原样一整块)
     @Test fun aRenamedPersonaCarriesTheNameAndTheLayer() {
         val layer = PersonaPrompt.layer("温柔", "说话温柔一点，多用短句。", assistant = "小薇")!!
         val persona = DeskPersona("小薇", layer)
         val prompt = DeskPrompt.user(spoken = false, persona = persona)
         assertTrue(prompt, prompt.startsWith("You are 小薇"))
         assertTrue(prompt.contains("The user has given you the name 小薇"))
-        assertTrue(prompt.endsWith(layer))
+        assertTrue(prompt.contains(layer))
+        assertTrue(prompt.indexOf(layer) < prompt.indexOf(DeskToolIndex.text))
         val spoken = DeskPrompt.user(spoken = true, persona = persona)
         assertTrue(spoken.startsWith(LlmBrain.SPOKEN_STYLE))
-        assertTrue(spoken.endsWith(layer))
+        assertTrue(spoken.contains(layer))
         // 同一套人格逐字节一样(缓存前缀才稳)
         assertEquals(prompt, DeskPrompt.user(spoken = false, persona = DeskPersona("小薇", layer)))
+    }
+
+    /** 工具索引接在提示词最后,和人格层一样每次一字不差;前台知道它只是知识、不能自己调。 */
+    @Test fun userPromptCarriesTheTaskToolIndexAsKnowledge() {
+        val prompt = DeskPrompt.user(spoken = false)
+        assertTrue(prompt.endsWith(DeskToolIndex.text))
+        assertTrue(prompt.contains("knowledge, not tools you can call"))
+        assertTrue(prompt.contains("Never read the list or a tool name"))
+    }
+
+    /** 电话里替主人说话的那一份不带任务工具索引:那一套只有 ask_owner,不派活。 */
+    @Test fun phonePromptHasNoTaskToolIndex() {
+        assertFalse(DeskPrompt.phone("goal: x", "policy").contains(DeskToolIndex.text))
     }
 
     @Test fun theDefaultPersonaAddsNothing() {

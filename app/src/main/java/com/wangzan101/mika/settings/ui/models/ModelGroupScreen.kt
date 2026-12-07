@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,12 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +48,7 @@ import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.settings.ModelContextSettings
 import com.wangzan101.mika.settings.ModelOption
 import com.wangzan101.mika.settings.Provider
+import com.wangzan101.mika.ui.components.BarIconButton
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
 import com.wangzan101.mika.ui.components.EmptyNote
@@ -73,6 +70,7 @@ import com.wangzan101.mika.ui.components.SearchField
 import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaShapes
+import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.launch
@@ -400,82 +398,22 @@ private fun GroupMemberRow(
         ) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (canEditContext) {
-                    Box(
-                        Modifier
-                            .heightIn(min = 34.dp)
-                            .clip(MikaShapes.Tile)
-                            .background(c.fill, MikaShapes.Tile)
-                            .clickable(role = Role.Button, onClick = onContext)
-                            .testTag("group-context-$index")
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            contextLabel,
-                            style = MikaType.Caption.copy(fontWeight = FontWeight.Medium),
-                            color = c.ink2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    MikaButton(contextLabel, onContext, Modifier.testTag("group-context-$index"),
+                        kind = ButtonKind.Tonal, size = ButtonSize.Small)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (total > 1) {
-                    MemberActionIcon(
-                        icon = MikaIcons.Up,
-                        description = moveUpLabel,
-                        enabled = index > 0,
-                        tint = c.ink2,
-                        modifier = Modifier.testTag("group-up-$index"),
-                        onClick = onMoveUp,
-                    )
-                    MemberActionIcon(
-                        icon = MikaIcons.Down,
-                        description = moveDownLabel,
-                        enabled = index < total - 1,
-                        tint = c.ink2,
-                        modifier = Modifier.testTag("group-down-$index"),
-                        onClick = onMoveDown,
-                    )
+                    BarIconButton(MikaIcons.Up, moveUpLabel, onMoveUp, enabled = index > 0,
+                        modifier = Modifier.testTag("group-up-$index"), tint = c.ink2, iconSize = MikaSize.SmallIcon)
+                    BarIconButton(MikaIcons.Down, moveDownLabel, onMoveDown, enabled = index < total - 1,
+                        modifier = Modifier.testTag("group-down-$index"), tint = c.ink2, iconSize = MikaSize.SmallIcon)
                     Box(Modifier.padding(horizontal = 4.dp).width(0.5.dp).height(16.dp).background(c.hair))
                 }
-                MemberActionIcon(
-                    icon = MikaIcons.Trash,
-                    description = removeLabel,
-                    enabled = true,
-                    tint = c.bad,
-                    modifier = Modifier.testTag("group-remove-$index"),
-                    onClick = onRemove,
-                )
+                BarIconButton(MikaIcons.Trash, removeLabel, onRemove,
+                    modifier = Modifier.testTag("group-remove-$index"), tint = c.bad, iconSize = MikaSize.SmallIcon)
             }
         }
-    }
-}
-
-@Composable
-private fun MemberActionIcon(
-    icon: ImageVector,
-    description: String,
-    enabled: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val c = MikaTheme.colors
-    Box(
-        modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = description,
-            modifier = Modifier.size(16.dp),
-            tint = if (enabled) tint else c.ink3.copy(alpha = 0.35f),
-        )
     }
 }
 

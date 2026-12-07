@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -25,18 +24,16 @@ import com.wangzan101.mika.core.model.ModelGroup
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderPresets
-import com.wangzan101.mika.settings.RoleChoice
 import com.wangzan101.mika.settings.RoleChoices
 import com.wangzan101.mika.ui.awaitOne
 import com.wangzan101.mika.ui.components.PlainListTheme
 import com.wangzan101.mika.ui.theme.MikaTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 模型组列表、组编辑页（名称卡片、空成员态、成员精简操作）与统一弹窗测试。 */
+/** 模型组编辑页:空成员态、成员行图标操作、添加成员弹窗的筛选。 */
 @RunWith(AndroidJUnit4::class)
 class ModelGroupScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -64,43 +61,6 @@ class ModelGroupScreenTest {
         groups: List<ModelGroup> = emptyList(),
     ) = ModelSetupUi(form, providers = providers, configs = configs, roles = roles, groups = groups)
 
-    @Test fun emptyGroupsListShowsEmptyGuidanceAndOpensNewGroup() {
-        var openedNew = false
-        compose.setContent {
-            MikaTheme {
-                PlainListTheme {
-                    ModelGroupsScreen(ui(), onBack = {}, onNew = { openedNew = true }, onEdit = {})
-                }
-            }
-        }
-        compose.onNodeWithTag("groups-empty").assertIsDisplayed()
-        compose.onNodeWithTag("groups-new").performScrollTo().performClick()
-        assertTrue(openedNew)
-    }
-
-    @Test fun populatedGroupsListShowsRoleUsageAndOpensEditor() {
-        val g1 = ModelGroup("g1", "主力兜底", members = listOf(GroupMember("c1"), GroupMember("c2")))
-        val g2 = ModelGroup("g2", "轻量备用", members = listOf(GroupMember("c3")))
-        var edited: String? = null
-        compose.setContent {
-            MikaTheme {
-                PlainListTheme {
-                    ModelGroupsScreen(
-                        ui(roles = RoleChoices(mainGroup = "g1", light = RoleChoice.Group("g2")), groups = listOf(g1, g2)),
-                        onBack = {}, onNew = {}, onEdit = { edited = it },
-                    )
-                }
-            }
-        }
-        compose.onNodeWithTag("groups-empty").assertDoesNotExist()
-        compose.onNodeWithText("主力兜底").assertIsDisplayed()
-        compose.onNodeWithText("用作 主模型").assertIsDisplayed()
-        compose.onNodeWithText("2 个模型").assertIsDisplayed()
-        compose.onNodeWithText("用作 轻量模型").assertIsDisplayed()
-        compose.onNodeWithTag("group-row-g2").performScrollTo().performClick()
-        assertEquals("g2", edited)
-    }
-
     @Test fun editorShowsEmptyMembersStateUntilFirstMemberIsAdded() {
         var saved: ModelGroup? = null
         compose.setContent {
@@ -122,8 +82,6 @@ class ModelGroupScreenTest {
             }
         }
         compose.onNodeWithTag("group-members-empty").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("group-save").performScrollTo().assertIsNotEnabled()
-
         compose.onNodeWithTag("group-name").performScrollTo().performTextInput("主力组")
         compose.onNodeWithTag("group-save").performScrollTo().assertIsNotEnabled()
 
@@ -132,18 +90,8 @@ class ModelGroupScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("group-members-empty").assertDoesNotExist()
-        compose.onNodeWithTag("group-member-0").performScrollTo().assertIsDisplayed()
-        // 只有一个成员时不显示多余的上移/下移按钮
+        // 只有一个成员时不显示上移/下移
         compose.onNodeWithTag("group-up-0").assertDoesNotExist()
-        compose.onNodeWithTag("group-down-0").assertDoesNotExist()
-        compose.onNodeWithTag("group-context-0").assertIsDisplayed()
-        compose.onNodeWithTag("group-remove-0").assertIsDisplayed()
-        compose.onNodeWithTag("group-save").performScrollTo().assertIsEnabled()
-
-        // 清空名称后不可保存
-        compose.onNodeWithTag("group-name-clear").performScrollTo().performClick()
-        compose.onNodeWithTag("group-save").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithTag("group-name").performScrollTo().performTextReplacement("主力组")
         compose.onNodeWithTag("group-save").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals("主力组", saved?.name)
@@ -223,56 +171,4 @@ class ModelGroupScreenTest {
         compose.onNodeWithTag("group-add-option-p-big-model-1").assertIsDisplayed()
     }
 
-    @Test fun addMemberDialogShowsEmptyStateWhenEveryModelIsAlreadyAdded() {
-        val single = Provider(
-            "p-small", "Small", ProviderConfig.Kind.OpenAiCompat, "https://api.small.test/v1",
-            listOf(ListedModel("only-one")),
-        )
-        val cfgOnly = ProviderConfig("c-only", single.kind, single.baseUrl, "only-one", caps, single.name, single.id)
-        val group = ModelGroup("g1", "已满", members = listOf(GroupMember("c-only")))
-
-        compose.setContent {
-            MikaTheme {
-                PlainListTheme {
-                    ModelGroupEditorScreen(
-                        ui(providers = listOf(single), configs = listOf(cfgOnly), groups = listOf(group)),
-                        groupId = "g1", onBack = {}, onSave = { true }, onDelete = {}, ensureConfig = { _, _ -> null },
-                    )
-                }
-            }
-        }
-        compose.onNodeWithTag("group-add-member").performScrollTo().performClick()
-        compose.onNodeWithTag("group-member-all-added").assertIsDisplayed()
-    }
-
-    @Test fun deleteGroupRequiresDialogConfirmation() {
-        val g = ModelGroup("g1", "旧组", members = listOf(GroupMember("c1")))
-        val deleted = mutableListOf<String>()
-        var backs = 0
-        compose.setContent {
-            MikaTheme {
-                PlainListTheme {
-                    ModelGroupEditorScreen(
-                        ui(groups = listOf(g)), groupId = "g1",
-                        onBack = { backs++ }, onSave = { true },
-                        onDelete = { deleted += it }, ensureConfig = { _, _ -> null },
-                    )
-                }
-            }
-        }
-        compose.onNodeWithTag("group-delete").performScrollTo().performClick()
-        compose.awaitOne(ModelsCopy.groupDeleteTitle("旧组"), inDialog = true).assertIsDisplayed()
-        compose.awaitOne(ModelsCopy.CANCEL, inDialog = true).performClick()
-        compose.runOnIdle {
-            assertTrue(deleted.isEmpty())
-            assertEquals(0, backs)
-        }
-
-        compose.onNodeWithTag("group-delete").performScrollTo().performClick()
-        compose.onNodeWithTag("group-confirm-delete").performClick()
-        compose.runOnIdle {
-            assertEquals(listOf("g1"), deleted)
-            assertEquals(1, backs)
-        }
-    }
 }

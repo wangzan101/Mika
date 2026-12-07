@@ -1,7 +1,5 @@
 package com.wangzan101.mika.settings.ui
 
-import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,7 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -45,7 +41,6 @@ import com.wangzan101.mika.settings.AppAccessStore
 import com.wangzan101.mika.settings.modelFor
 import com.wangzan101.mika.ui.components.*
 import com.wangzan101.mika.ui.theme.MikaIcons
-import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.CancellationException
@@ -78,8 +73,6 @@ internal data class AppAccessCategoryGroup(
 
 internal enum class AppAccessListMode { Loading, EmptySearch, EmptyApps, Content }
 
-internal enum class AllowAllAction { Disabled, Confirm, Direct }
-
 internal fun groupVisibleApps(
     apps: List<Pair<String, String>>,
     classifications: Map<String, AppClassification>,
@@ -109,12 +102,6 @@ internal fun resolveAppAccessListMode(
     query.isNotBlank() -> AppAccessListMode.EmptySearch
     !hasApps && !hasFailure -> AppAccessListMode.EmptyApps
     else -> null
-}
-
-internal fun resolveAllowAllAction(state: AppAccessState): AllowAllAction = when {
-    state.blocked.isNotEmpty() -> AllowAllAction.Confirm
-    state.shareAllowed.isNotEmpty() -> AllowAllAction.Direct
-    else -> AllowAllAction.Disabled
 }
 
 internal fun currentCategoryFor(state: AppAccessState, pkg: String): AppCategory =
@@ -155,8 +142,6 @@ fun AppAccessScreen(
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<Failure?>(null) }
     var confirmingClassify by remember { mutableStateOf(false) }
-    var confirmingAllowAll by remember { mutableStateOf(false) }
-    var confirmingReset by remember { mutableStateOf(false) }
     var recommending by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
     DisposableEffect(accessStore) { val protection = accessStore.protectUi(); onDispose { protection.close() } }
@@ -168,12 +153,9 @@ fun AppAccessScreen(
         }
     }
 
-    fun save(onSuccess: () -> Unit = {}, action: () -> Unit) {
+    fun save(action: () -> Unit) {
         runCatching(action)
-            .onSuccess {
-                failure = null
-                onSuccess()
-            }
+            .onSuccess { failure = null }
             .onFailure { failure = Failure(R.string.appaccess_error_save, it.message) }
     }
     suspend fun loadApps() {
@@ -225,9 +207,9 @@ fun AppAccessScreen(
     PageScaffold(stringResource(R.string.appaccess_title), onBack, modifier = Modifier.imePadding()) {
         PageIntro(stringResource(R.string.appaccess_intro))
         failure?.let { f ->
-            AppAccessErrorBanner(
-                text = formatFailureMessage(stringResource(f.message), f.detail),
-                modifier = Modifier.testTag("appaccess-error"),
+            NoticeBanner(
+                formatFailureMessage(stringResource(f.message), f.detail),
+                Modifier.padding(bottom = 12.dp).testTag("appaccess-error"),
             )
         }
         if (!state.available) {
@@ -245,13 +227,13 @@ fun AppAccessScreen(
                     first = true,
                     titleColor = c.bad,
                     tone = TileTone.Bad,
-                    onClick = { confirmingReset = true },
+                    onClick = { save { accessStore.reset() } },
                     modifier = Modifier.testTag("appaccess-reset"),
                 )
             }
         } else {
             val refreshEnabled = loaded && !busy
-            val allowAllAction = resolveAllowAllAction(state)
+            val canAllowAll = state.blocked.isNotEmpty() || state.shareAllowed.isNotEmpty()
             GroupCard(note = stringResource(R.string.appaccess_privacy)) {
                 ListRow(
                     icon = MikaIcons.Refresh,
@@ -288,12 +270,8 @@ fun AppAccessScreen(
                 ListRow(
                     icon = MikaIcons.Check,
                     title = stringResource(R.string.appaccess_allow_all),
-                    titleColor = if (allowAllAction == AllowAllAction.Disabled) c.ink3 else c.ink,
-                    onClick = when (allowAllAction) {
-                        AllowAllAction.Disabled -> null
-                        AllowAllAction.Confirm -> ({ confirmingAllowAll = true })
-                        AllowAllAction.Direct -> ({ save { accessStore.allowAll() } })
-                    },
+                    titleColor = if (canAllowAll) c.ink else c.ink3,
+                    onClick = if (canAllowAll) ({ save { accessStore.allowAll() } }) else null,
                     modifier = Modifier.testTag("appaccess-allow-all"),
                 ) {
                     if (state.blocked.isNotEmpty()) {
@@ -324,22 +302,11 @@ fun AppAccessScreen(
                 )
             ) {
                 AppAccessListMode.Loading -> {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 28.dp)
-                            .testTag("appaccess-loading"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        CircularProgressIndicator(
-                            Modifier.size(22.dp),
-                            color = c.accent,
-                            trackColor = c.hair,
-                            strokeWidth = 2.dp,
-                        )
-                        Text(stringResource(R.string.appaccess_loading), style = MikaType.Caption, color = c.ink3)
-                    }
+                    EmptyNote(
+                        stringResource(R.string.appaccess_loading),
+                        Modifier.testTag("appaccess-loading"),
+                        loading = true,
+                    )
                 }
                 AppAccessListMode.EmptySearch -> {
                     Column(
@@ -444,43 +411,6 @@ fun AppAccessScreen(
             dismissButton = { TextButton({ confirmingClassify = false }) { Text(stringResource(R.string.appaccess_cancel)) } },
         )
     }
-    if (confirmingAllowAll) {
-        val allowAllDone = stringResource(R.string.appaccess_allow_all_done)
-        MikaDialog(
-            onDismissRequest = { confirmingAllowAll = false },
-            title = { Text(stringResource(R.string.appaccess_allow_all_title)) },
-            text = { Text(stringResource(R.string.appaccess_allow_all_body, state.blocked.size)) },
-            confirmButton = {
-                TextButton(
-                    {
-                        confirmingAllowAll = false
-                        save(onSuccess = { Toast.makeText(context, allowAllDone, Toast.LENGTH_SHORT).show() }) {
-                            accessStore.allowAll()
-                        }
-                    },
-                    Modifier.testTag("appaccess-allow-all-confirm"),
-                ) { Text(stringResource(R.string.appaccess_allow_all), color = c.bad) }
-            },
-            dismissButton = { TextButton({ confirmingAllowAll = false }) { Text(stringResource(R.string.appaccess_cancel)) } },
-        )
-    }
-    if (confirmingReset) {
-        MikaDialog(
-            onDismissRequest = { confirmingReset = false },
-            title = { Text(stringResource(R.string.appaccess_reset_title)) },
-            text = { Text(stringResource(R.string.appaccess_reset_body)) },
-            confirmButton = {
-                TextButton(
-                    {
-                        confirmingReset = false
-                        save { accessStore.reset() }
-                    },
-                    Modifier.testTag("appaccess-reset-confirm"),
-                ) { Text(stringResource(R.string.reset), color = c.bad) }
-            },
-            dismissButton = { TextButton({ confirmingReset = false }) { Text(stringResource(R.string.appaccess_cancel)) } },
-        )
-    }
     if (recommending) {
         MikaDialog(
             onDismissRequest = { recommending = false },
@@ -569,24 +499,5 @@ fun AppAccessScreen(
             },
             confirmButton = { TextButton({ editing = null }) { Text(stringResource(R.string.appaccess_cancel)) } },
         )
-    }
-}
-
-@Composable
-private fun AppAccessErrorBanner(text: String, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
-    val shape = if (LocalPlainList.current) PlainCardShape else MikaShapes.Card
-    Row(
-        modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp)
-            .clip(shape)
-            .background(c.badSoft, shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(MikaIcons.Exclaim, null, Modifier.size(18.dp), tint = c.bad)
-        Text(text, Modifier.weight(1f), style = MikaType.Caption, color = c.bad)
     }
 }

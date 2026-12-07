@@ -63,17 +63,6 @@ class AppAccessScreenLogicTest {
     }
 
     @Test
-    fun resolveAllowAllActionDistinguishesBlockedShareOnlyAndEmptyStates() {
-        assertEquals(AllowAllAction.Disabled, resolveAllowAllAction(AppAccessState()))
-        assertEquals(AllowAllAction.Confirm, resolveAllowAllAction(AppAccessState(blocked = setOf("com.example.bank"))))
-        assertEquals(
-            AllowAllAction.Confirm,
-            resolveAllowAllAction(AppAccessState(blocked = setOf("com.example.bank"), shareAllowed = setOf("com.example.bank"))),
-        )
-        assertEquals(AllowAllAction.Direct, resolveAllowAllAction(AppAccessState(shareAllowed = setOf("com.example.bank"))))
-    }
-
-    @Test
     fun categoryHelpersDefaultToUnknownAndSkipRedundantManualSave() {
         val state = AppAccessState(
             classifications = mapOf(

@@ -63,36 +63,24 @@ class AppAccessScreenTest {
         compose.onNodeWithTag("appaccess-empty-search").assertDoesNotExist()
     }
 
-    @Test fun allowAllRequiresConfirmationWhenBlockedAppsExist() {
+    @Test fun allowAllUnblocksImmediately() {
         val store = tempStore()
         store.setBlocked("com.example.bank", true)
         compose.setContent { MikaTheme { AppAccessScreen(onBack = {}, classifyApps = false, store = store) } }
 
         compose.onNodeWithTag("appaccess-allow-all").performScrollTo().performClick()
-        compose.onNodeWithText("允许全部应用？").assertIsDisplayed()
-        compose.onNodeWithText("取消").performClick()
-        assertTrue("com.example.bank" in store.current().blocked)
-
-        compose.onNodeWithTag("appaccess-allow-all").performScrollTo().performClick()
-        compose.onNodeWithTag("appaccess-allow-all-confirm").performClick()
+        compose.waitForIdle()
         assertTrue(store.current().blocked.isEmpty())
     }
 
-    @Test fun unavailableStoreRequiresConfirmationBeforeReset() {
+    @Test fun unavailableStoreResetsImmediately() {
         val store = tempStore(corrupt = true)
         assertFalse(store.current().available)
         compose.setContent { MikaTheme { AppAccessScreen(onBack = {}, classifyApps = false, store = store) } }
 
         compose.onNodeWithTag("appaccess-unavailable").assertIsDisplayed()
-        compose.onNodeWithText("应用访问设置不可用").assertIsDisplayed()
-
         compose.onNodeWithTag("appaccess-reset").performScrollTo().performClick()
-        compose.onNodeWithText("重置应用访问？").assertIsDisplayed()
-        compose.onNodeWithText("取消").performClick()
-        assertFalse(store.current().available)
-
-        compose.onNodeWithTag("appaccess-reset").performScrollTo().performClick()
-        compose.onNodeWithTag("appaccess-reset-confirm").performClick()
+        compose.waitForIdle()
         assertTrue(store.current().available)
     }
 

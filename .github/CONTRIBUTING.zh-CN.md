@@ -27,11 +27,7 @@
 ```bash
 ./gradlew :app:assembleDebug                  # 调试包
 ./gradlew :app:assemblePerf                   # 看流畅度用的包：和发布版一样预先编译、不可调试，用调试签名，可直接覆盖调试包
-./gradlew :core:test :core:cliTest :app:testDebugUnitTest   # 单元测试
-python3 -m unittest discover -s tools/i18n -v              # 翻译工具测试（不需要 JDK/Android SDK）
-python3 tools/i18n/translations.py check                  # 轻量翻译资源检查
-python3 -m unittest discover -s tools -p 'test_pull_logs.py' -v   # 日志导出工具测试（用模拟的 adb，不需要手机）
-python3 -m unittest discover -s tools/voice-models -v      # 语音包工具测试
+tools/check.sh                                # CI 跑的全部检查；也可只跑一段：tools/check.sh core|cli|app|relay
 ./gradlew updateReadme                        # 重新生成 README 里的内置知识、服务商清单
 ```
 
@@ -39,22 +35,18 @@ python3 -m unittest discover -s tools/voice-models -v      # 语音包工具测�
 
 - 仓库有两个模块：`:core` 是纯 Kotlin，主循环、工具、提示词、知识都在这里，可以在电脑上用单测和假模型跑；`:app` 是安卓宿主。
 - README 里夹在 `generated` 标记之间的段落由 `./gradlew updateReadme` 生成，不要手改；单元测试会检查它们没过期。
-- README 有几种语言：仓库根目录的英文 `README.md` 是原文，译文都在 `docs/readme/`。其中简体中文 `README.zh-CN.md` 和 `README.md` 一样带生成段落；`README.zh-Hant.md`、`README.ja.md`、`README.ko.md`、`README.es.md` 的生成段落换成一句指向英文或简体中文 README 的话。根目录的 `README.en.md` 只是一句指向 `README.md` 的话，留着让旧链接还能用。每份译文开头有 `<!-- translated-from: README.md @ <指纹> -->`，指纹是根目录 README.md 去掉生成段落后的 SHA-256 前 12 位。改了 README.md 以后，`ReadmeTranslationsTest` 会列出过期的译文并给出新指纹：照着改动更新译文，再把开头的指纹换成新的。译文还要和 README.md 的 `## ` 小节数、本地图片保持一致。欢迎母语使用者直接提 PR 改进译文。
+- README 有几种语言：仓库根目录的英文 `README.md` 是原文，译文都在 `docs/readme/`。改了 README.md 以后，`ReadmeTranslationsTest` 会列出过期的译文并给出要换上的新指纹。欢迎母语使用者直接提 PR 改进译文。
 - 沙箱的原生程序和自带运行环境已在仓库里；重新构建见 [`tools/sandbox/README.md`](../tools/sandbox/README.md)。
 - 不需要 JDK 或 Android SDK 的翻译 key 检查与多语对照 CSV 导出见 [`tools/i18n/README.md`](../tools/i18n/README.md)。轻量检查覆盖当前全部 11 种 UI 语言（含 Arabic 和 Persian），但不能替代 JVM `StringResourcesTest` 对精确占位符、CLDR 复数规则和语言注册的权威检查。
 - 真机评测见 [`eval/README.md`](../eval/README.md)。
 
 ### CI
 
-PR 和合入 `main` 的提交会在 GitHub Actions 上跑（[`ci.yml`](workflows/ci.yml)），不需要配置任何密钥：
+PR 和合入 `main` 的提交会在 GitHub Actions 上跑（[`ci.yml`](workflows/ci.yml)），不需要配置任何密钥。`core`、`cli`、`app`、`relay` 四个 job 各跑 [`tools/check.sh`](../tools/check.sh) 里对应的一段，本地跑 `tools/check.sh` 就是同一套检查。能机械检查的仓库规则（新页面和新包放哪、清单组件名、品牌名单、服务商预设、第三方署名）在 `RepoRulesTest` 里，失败信息会说明怎么改。
 
-- `core (JVM)`：`./gradlew :core:test`
-- `cli (Python)`：`./gradlew :core:cliTest`，另跑 `tools/i18n` 单元测试、翻译资源检查和日志导出工具 `tools/pull-logs.py` 和语音包工具 `tools/voice-models` 的单元测试（Python 3.10+；CI 使用 3.12）
-- `app (Android)`：`./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin`（设备测试只编译、不运行）
-- `relay (Go)`：先在 `companions/relay` 下跑 `go test ./...`，再跑 `./gradlew :core:relayTest`
 - `maintainer edits allowed`（[`pr-maintainer-edits.yml`](workflows/pr-maintainer-edits.yml)）：从 fork 提的 PR 没勾选「Allow edits by maintainers」时失败；勾选本身不会触发重跑，勾上后推一个提交或请维护者重新运行。组织名下的 fork 没有这个选项，只给警告。
 
-本地按上面的命令逐项复现即可。仓库用 `.gitattributes` 把文本文件固定成 LF：金样、提示词和 README 都按字节比较，换行随平台变（例如 `core.autocrlf=true` 的旧 Windows 检出）会让测试和金样对不上。工作区不是 LF 时，先重新检出或把换行改回 LF，再运行测试或 `-PupdateSnapshots`。
+仓库用 `.gitattributes` 把文本文件固定成 LF：金样、提示词和 README 都按字节比较，换行随平台变（例如 `core.autocrlf=true` 的旧 Windows 检出）会让测试和金样对不上。工作区不是 LF 时，先重新检出或把换行改回 LF，再运行测试或 `-PupdateSnapshots`。
 
 ### 模型配置细节
 

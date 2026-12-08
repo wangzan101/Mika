@@ -93,7 +93,7 @@ internal fun CallInstructionsScreen(store: CallInstructionStore, onBack: () -> U
     PageScaffold(stringResource(R.string.call_instructions_title), onBack,
         Modifier.testTag("call-instructions").imePadding()) {
         PageIntro(stringResource(R.string.call_instructions_intro))
-        storageError?.let { NoticeBanner(it, Modifier.padding(bottom = 12.dp)) }
+        storageError?.let { NoticeBanner(it.display(), Modifier.padding(bottom = 12.dp)) }
         MikaButton(stringResource(R.string.call_instructions_add), { open(CallInstruction("", "", "", "")) },
             Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("call-instruction-add"))
         if (storageError == null) feedback?.let {

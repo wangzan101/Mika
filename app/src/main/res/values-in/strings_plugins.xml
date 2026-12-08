@@ -4,7 +4,7 @@
     <string name="plugins_install">Pasang plugin</string>
     <string name="plugins_installing">Memasang…</string>
     <string name="plugins_empty">Belum ada plugin</string>
-    <string name="plugins_empty_sub">Pasang zip plugin untuk menambah keterampilan yang bisa dibaca Mika. Plugin tidak dapat mengubah setelan aplikasi atau membaca data Anda yang lain.</string>
+    <string name="plugins_empty_sub">Pasang zip plugin untuk menambahkan keterampilan yang bisa dibaca Mika. Plugin yang hanya berisi keterampilan hanyalah teks dan tidak bisa membaca data Anda. Plugin dengan alat skrip atau penulisan ulang prompt menjalankan skripnya sebagai Mika, jadi bisa membaca percakapan, memori, dan kunci model Anda, serta mengubah data dan pengaturan Mika. Pasang hanya plugin yang Anda percayai.</string>
     <string name="plugins_enabled">Aktif</string>
     <string name="plugins_skills">Keterampilan</string>
     <string name="plugins_no_skills">Tidak ada keterampilan</string>
@@ -41,7 +41,7 @@
     <string name="env_vars_overwrite_hint">Variabel dengan nama ini sudah ada dan akan diganti.</string>
     <string name="plugins_disclosure_title">Apa yang bisa dilakukan plugin ini</string>
     <string name="plugins_disclosure_prompt">Menulis ulang prompt sistem</string>
-    <string name="plugins_disclosure_reads">Dapat membaca percakapan, memori, dan kunci model</string>
+    <string name="plugins_disclosure_reads">Skripnya berjalan sebagai Mika: bisa membaca percakapan, memori, dan kunci model Anda, serta mengubah data dan pengaturan Mika. Simpan hanya jika Anda memercayainya.</string>
     <string name="plugins_rules">Aturan prompt</string>
     <string name="plugins_rules_view">Lihat</string>
     <string name="plugins_rules_restore">Pulihkan default</string>

@@ -76,9 +76,7 @@ class GeminiTtsModel(
         val root = try { json.parseToJsonElement(body).jsonObject } catch (e: Exception) {
             throw ModelError.BadResponse(e.message.orEmpty().take(200), e)
         }
-        ((root["promptFeedback"] as? JsonObject)?.get("blockReason") as? JsonPrimitive)?.contentOrNull?.let {
-            throw ModelError.ContentRefused()
-        }
+        Refusal.check(Refusal.geminiBlocked(root))
         val candidates = root["candidates"] as? JsonArray ?: throw ModelError.BadResponse("missing candidates")
         for (candidateEl in candidates) {
             val candidate = candidateEl as? JsonObject ?: continue
@@ -99,7 +97,7 @@ class GeminiTtsModel(
                     TtsResponse(bytes, mime)
                 }
             }
-            val refused = (candidate["finishReason"] as? JsonPrimitive)?.contentOrNull in setOf("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII")
+            val refused = (candidate["finishReason"] as? JsonPrimitive)?.contentOrNull in Refusal.GEMINI_FINISHES
             if (refused) throw ModelError.ContentRefused()
         }
         throw ModelError.BadResponse("no audio in response")

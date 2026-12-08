@@ -4,7 +4,7 @@
     <string name="plugins_install">Eklenti yükle</string>
     <string name="plugins_installing">Yükleniyor…</string>
     <string name="plugins_empty">Henüz eklenti yok</string>
-    <string name="plugins_empty_sub">Mika\'nın okuyabileceği beceriler eklemek için bir eklenti zip\'i yükleyin. Bir eklenti, uygulama ayarlarını değiştiremez veya diğer verilerinizi okuyamaz.</string>
+    <string name="plugins_empty_sub">Mika\'nın okuyabileceği beceriler eklemek için bir eklenti zip\'i yükleyin. Yalnızca beceri içeren bir eklenti sadece metindir ve verilerinizi okuyamaz. Betik araçları olan veya istemi yeniden yazan bir eklenti betiklerini Mika olarak çalıştırır; bu yüzden konuşmalarınızı, belleğinizi ve model anahtarlarınızı okuyabilir, Mika\'nın verilerini ve ayarlarını değiştirebilir. Yalnızca güvendiğiniz eklentileri yükleyin.</string>
     <string name="plugins_enabled">Etkin</string>
     <string name="plugins_skills">Beceriler</string>
     <string name="plugins_no_skills">Beceri yok</string>
@@ -43,7 +43,7 @@
     <string name="env_vars_overwrite_hint">Bu adda bir değişken zaten var ve kaydedildiğinde değiştirilecek.</string>
     <string name="plugins_disclosure_title">Bu eklenti ne yapabilir</string>
     <string name="plugins_disclosure_prompt">Sistem istemini yeniden yazar</string>
-    <string name="plugins_disclosure_reads">Konuşmalarınızı, belleği ve model anahtarlarını okuyabilir</string>
+    <string name="plugins_disclosure_reads">Betikleri Mika olarak çalışır: konuşmalarınızı, belleğinizi ve model anahtarlarınızı okuyabilir, Mika\'nın verilerini ve ayarlarını değiştirebilir. Yalnızca güveniyorsanız tutun.</string>
     <string name="plugins_rules">İstem kuralları</string>
     <string name="plugins_rules_view">Görüntüle</string>
     <string name="plugins_rules_restore">Varsayılanı geri yükle</string>

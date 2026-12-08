@@ -32,7 +32,7 @@ import com.wangzan101.mika.core.model.usage.ProactiveBudget
 import com.wangzan101.mika.core.proactive.ProactiveCall
 import com.wangzan101.mika.core.proactive.TargetedModel
 import com.wangzan101.mika.core.proactive.TriageTarget
-import com.wangzan101.mika.core.model.usage.DeepSeekPriceTable
+import com.wangzan101.mika.core.model.usage.Tariffs
 import com.wangzan101.mika.core.model.usage.UsagePurpose
 import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
@@ -88,7 +88,7 @@ internal fun ProviderStore.meteredWith(
     val p = provider(cfg.providerId)
     val listed = listedOf(cfg)
     val source = UsageSource(cfg.providerId, p?.name ?: cfg.name, cfg.model, purpose,
-        deepSeekDirect = DeepSeekPriceTable.isOfficialEndpoint(adapterFor(cfg, listed?.endpoint).second))
+        tariff = Tariffs.forEndpoint(adapterFor(cfg, listed?.endpoint).second))
     val settings = p?.contextSettings?.get(cfg.model)
     val configured = if (settings == null) cfg.copy(capabilities = cfg.capabilities.copy(
         compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,

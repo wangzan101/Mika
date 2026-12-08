@@ -104,9 +104,7 @@ class GeminiImageModel(
         val root = try { json.parseToJsonElement(body).jsonObject } catch (e: Exception) {
             throw ModelError.BadResponse(e.message.orEmpty().take(200), e)
         }
-        ((root["promptFeedback"] as? JsonObject)?.get("blockReason") as? JsonPrimitive)?.contentOrNull?.let {
-            throw ModelError.ContentRefused()
-        }
+        Refusal.check(Refusal.geminiBlocked(root))
         val candidates = root["candidates"] as? JsonArray ?: throw ModelError.BadResponse("missing candidates")
         val images = mutableListOf<GeneratedImage>()
         val texts = mutableListOf<String>()
@@ -126,11 +124,11 @@ class GeminiImageModel(
                         texts += (part["text"] as JsonPrimitive).content
                 }
             }
-            if (parts == null && finish in SAFETY_FINISHES) throw ModelError.ContentRefused()
+            if (parts == null && finish in Refusal.GEMINI_FINISHES) throw ModelError.ContentRefused()
         }
         if (images.isEmpty()) {
             val refused = candidates.any { c ->
-                ((c as? JsonObject)?.get("finishReason") as? JsonPrimitive)?.contentOrNull in SAFETY_FINISHES
+                ((c as? JsonObject)?.get("finishReason") as? JsonPrimitive)?.contentOrNull in Refusal.GEMINI_FINISHES
             }
             if (refused) throw ModelError.ContentRefused()
             throw ModelError.BadResponse("no image in response")
@@ -144,9 +142,5 @@ class GeminiImageModel(
         val input = n("promptTokenCount") ?: return null
         val output = (n("candidatesTokenCount") ?: 0) + (n("thoughtsTokenCount") ?: 0)
         return Usage(input, output, n("cachedContentTokenCount") ?: 0, n("thoughtsTokenCount") ?: 0)
-    }
-
-    private companion object {
-        val SAFETY_FINISHES = setOf("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII")
     }
 }

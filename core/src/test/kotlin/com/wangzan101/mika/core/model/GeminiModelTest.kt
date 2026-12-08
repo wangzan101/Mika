@@ -234,7 +234,7 @@ class GeminiModelTest {
         server.enqueue(ok(cand("""[{"text":"x"}]""", "MAX_TOKENS")))
         assertEquals(StopReason.MaxTokens, model().complete("s", user, emptyList()).stopReason)
         server.enqueue(ok(cand("""[{"text":"x"}]""", "SAFETY")))
-        assertEquals(StopReason.Other, model().complete("s", user, emptyList()).stopReason)
+        try { model().complete("s", user, emptyList()); fail() } catch (e: ModelError) { assertTrue(e is ModelError.ContentRefused) }
         server.enqueue(ok("""{"candidates":[{"finishReason":"SAFETY"}]}"""))
         try { model().complete("s", user, emptyList()); fail() } catch (e: ModelError) { assertTrue(e is ModelError.ContentRefused) }
         server.enqueue(ok("""{"promptFeedback":{"blockReason":"SAFETY"}}"""))

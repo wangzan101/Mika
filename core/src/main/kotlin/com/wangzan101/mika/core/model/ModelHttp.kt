@@ -30,6 +30,7 @@ object ModelHttp {
      */
     fun openAiError(status: Int, retryAfter: String?, body: String, model: String): ModelError =
         ModelAccessErrors.of(status, body, model) ?: reasoningEffortRejected(status, body) ?: when {
+            status == 400 && errorCode(body) in Refusal.ERROR_CODES -> ModelError.ContentRefused()
             status == 401 -> ModelError.Auth()
             status == 402 || body.contains("insufficient_quota") -> ModelError.QuotaExceeded()
             status == 429 -> ModelError.RateLimited(HttpSupport.retryAfterMs(retryAfter, body))
@@ -46,6 +47,12 @@ object ModelHttp {
         else -> ModelError.BadResponse("HTTP $status ${body.take(200)}")
     }
 
+    /** 报错内容里的 `error.code`(没有时取 `error.type`);读不出为 null。 */
+    private fun errorCode(body: String): String? {
+        val error = json.jsonObjectOrNull(body)?.get("error") as? JsonObject ?: return null
+        return ((error["code"] ?: error["type"]) as? JsonPrimitive)?.contentOrNull
+    }
+
     /** HTTP 200 SSE 中的错误帧也按 HTTP 错误的分类交给重试和备援。 */
     fun streamError(root: JsonObject): ModelError? {
         val error = root["error"] ?: return null
@@ -53,6 +60,8 @@ object ModelHttp {
         val type = (errorObject?.get("type") as? JsonPrimitive)?.contentOrNull
             ?: (root["type"] as? JsonPrimitive)?.contentOrNull
         val detail = (errorObject?.get("message") as? JsonPrimitive)?.contentOrNull
+        val code = (errorObject?.get("code") as? JsonPrimitive)?.contentOrNull
+        if (code in Refusal.ERROR_CODES || type in Refusal.ERROR_CODES) return ModelError.ContentRefused()
         return when (type) {
             "rate_limit_error", "rate_limit_exceeded" -> ModelError.RateLimited(null)
             "overloaded_error" -> ModelError.Server(529, detail)

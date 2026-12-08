@@ -1,9 +1,9 @@
 package com.wangzan101.mika.memory.ui
 
+import com.wangzan101.mika.i18n.ClockFormat
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
-import com.wangzan101.mika.i18n.uiLocale
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.ui.components.keepsKeyboard
 import com.wangzan101.mika.ui.components.KeyboardDismissArea
@@ -61,8 +61,6 @@ import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
 import com.wangzan101.mika.browser.ui.WebSitesState
 import com.wangzan101.mika.settings.ui.RoutesScreen
 import com.wangzan101.mika.settings.ui.WebSitesScreen
@@ -261,7 +259,7 @@ private fun TaskMemoriesSection(vm: MemoryViewModel) {
     GroupCard {
         tasks.forEachIndexed { i, t ->
             val subtitle = listOfNotNull(
-                SimpleDateFormat("yyyy-MM-dd HH:mm", uiLocale()).format(Date(t.createdAt)),
+                ClockFormat.dateTime(t.createdAt),
                 t.conclusion.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
             ListRow(null, t.goal, subtitle, first = i == 0, onClick = { acting = t })

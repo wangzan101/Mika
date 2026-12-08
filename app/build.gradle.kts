@@ -107,6 +107,12 @@ android {
         aidl = true
         buildConfig = true
     }
+
+    // 存量问题冻结在 lint-baseline.xml,CI 只拦新增;重新生成:./gradlew :app:updateLintBaseline
+    lint {
+        baseline = file("lint-baseline.xml")
+        lintConfig = file("lint.xml")
+    }
 }
 
 kotlin {

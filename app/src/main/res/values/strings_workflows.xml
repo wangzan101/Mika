@@ -46,7 +46,7 @@
     <string name="workflow_read_failed">Could not read saved tasks. Try again.</string>
     <string name="workflow_result_save_failed">Could not save progress. Following steps have not started. Retry saving to continue.</string>
     <string name="workflow_empty_title">No multi-step tasks yet</string>
-    <string name="workflow_empty_body">Combine 2–8 steps into a reusable task. Mika runs them in order and passes each result to the next step.</string>
+    <string name="workflow_empty_body">Combine %1$d–%2$d steps into a reusable task. Mika runs them in order and passes each result to the next step.</string>
     <string name="workflow_saved_section">Saved tasks</string>
     <string name="workflow_no_templates_note">No saved task templates. Earlier runs remain below.</string>
     <string name="workflow_delete_record_action">Delete record</string>

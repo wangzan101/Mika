@@ -46,7 +46,7 @@
     <string name="workflow_read_failed">Không đọc được các tác vụ đã lưu. Hãy thử lại.</string>
     <string name="workflow_result_save_failed">Không lưu được tiến trình. Các bước tiếp theo chưa bắt đầu. Hãy thử lưu lại để tiếp tục.</string>
     <string name="workflow_empty_title">Chưa có tác vụ nhiều bước nào</string>
-    <string name="workflow_empty_body">Kết hợp 2–8 bước thành một tác vụ có thể dùng lại. Mika sẽ chạy theo thứ tự và chuyển kết quả mỗi bước sang bước tiếp theo.</string>
+    <string name="workflow_empty_body">Kết hợp %1$d–%2$d bước thành một tác vụ có thể dùng lại. Mika sẽ chạy theo thứ tự và chuyển kết quả mỗi bước sang bước tiếp theo.</string>
     <string name="workflow_saved_section">Tác vụ đã lưu</string>
     <string name="workflow_no_templates_note">Chưa có mẫu tác vụ đã lưu. Các lần chạy trước vẫn còn bên dưới.</string>
     <string name="workflow_delete_record_action">Xóa bản ghi</string>

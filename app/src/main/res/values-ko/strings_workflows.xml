@@ -46,7 +46,7 @@
     <string name="workflow_read_failed">저장된 작업을 읽지 못했습니다. 다시 시도하세요.</string>
     <string name="workflow_result_save_failed">진행 상황을 저장하지 못했습니다. 다음 단계는 시작되지 않았습니다. 저장을 다시 시도하세요.</string>
     <string name="workflow_empty_title">아직 여러 단계 작업이 없습니다</string>
-    <string name="workflow_empty_body">2–8개 단계를 묶어 반복 실행할 작업을 만들 수 있습니다. Mika가 순서대로 실행하고 각 단계 결과를 다음 단계로 전달합니다.</string>
+    <string name="workflow_empty_body">%1$d–%2$d개 단계를 묶어 반복 실행할 작업을 만들 수 있습니다. Mika가 순서대로 실행하고 각 단계 결과를 다음 단계로 전달합니다.</string>
     <string name="workflow_saved_section">저장된 작업</string>
     <string name="workflow_no_templates_note">저장된 작업 템플릿이 없습니다. 이전 실행 기록은 아래에 남아 있습니다.</string>
     <string name="workflow_delete_record_action">실행 기록 삭제</string>

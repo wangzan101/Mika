@@ -46,7 +46,7 @@
     <string name="workflow_read_failed">تعذرت قراءة المهام المحفوظة. حاول مجددًا.</string>
     <string name="workflow_result_save_failed">تعذر حفظ التقدم. لم تبدأ الخطوات التالية. أعد محاولة الحفظ.</string>
     <string name="workflow_empty_title">لا توجد مهام متعددة الخطوات بعد</string>
-    <string name="workflow_empty_body">اجمع بين 2 و8 خطوات في مهمة قابلة لإعادة الاستخدام. تنفذها Mika بالترتيب وتنقل نتيجة كل خطوة إلى التالية.</string>
+    <string name="workflow_empty_body">اجمع بين %1$d و%2$d خطوات في مهمة قابلة لإعادة الاستخدام. تنفذها Mika بالترتيب وتنقل نتيجة كل خطوة إلى التالية.</string>
     <string name="workflow_saved_section">المهام المحفوظة</string>
     <string name="workflow_no_templates_note">لا توجد قوالب مهام محفوظة. تبقى سجلات التنفيذ السابقة أدناه.</string>
     <string name="workflow_delete_record_action">حذف السجل</string>

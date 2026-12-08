@@ -46,7 +46,7 @@
     <string name="workflow_read_failed">Não foi possível ler as tarefas salvas. Tente novamente.</string>
     <string name="workflow_result_save_failed">Não foi possível salvar o progresso. As próximas etapas não começaram. Tente salvar novamente.</string>
     <string name="workflow_empty_title">Nenhuma tarefa com várias etapas ainda</string>
-    <string name="workflow_empty_body">Combine de 2 a 8 etapas em uma tarefa reutilizável. Mika executa na ordem e passa cada resultado para a etapa seguinte.</string>
+    <string name="workflow_empty_body">Combine de %1$d a %2$d etapas em uma tarefa reutilizável. Mika executa na ordem e passa cada resultado para a etapa seguinte.</string>
     <string name="workflow_saved_section">Tarefas salvas</string>
     <string name="workflow_no_templates_note">Nenhum modelo de tarefa salvo. As execuções anteriores permanecem abaixo.</string>
     <string name="workflow_delete_record_action">Excluir registro</string>

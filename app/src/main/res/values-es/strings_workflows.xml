@@ -46,7 +46,7 @@
     <string name="workflow_read_failed">No se pudieron leer las tareas guardadas. Reintenta.</string>
     <string name="workflow_result_save_failed">No se pudo guardar el progreso. Los pasos siguientes no han comenzado. Reintenta el guardado.</string>
     <string name="workflow_empty_title">Aún no hay tareas de varios pasos</string>
-    <string name="workflow_empty_body">Combina entre 2 y 8 pasos en una tarea reutilizable. Mika los ejecuta en orden y pasa cada resultado al paso siguiente.</string>
+    <string name="workflow_empty_body">Combina entre %1$d y %2$d pasos en una tarea reutilizable. Mika los ejecuta en orden y pasa cada resultado al paso siguiente.</string>
     <string name="workflow_saved_section">Tareas guardadas</string>
     <string name="workflow_no_templates_note">No hay plantillas guardadas. Las ejecuciones anteriores permanecen abajo.</string>
     <string name="workflow_delete_record_action">Eliminar registro</string>

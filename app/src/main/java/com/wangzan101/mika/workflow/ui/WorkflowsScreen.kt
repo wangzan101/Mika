@@ -328,7 +328,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
             ) {
                 Icon(MikaIcons.Route, null, Modifier.size(22.dp), tint = c.ink3)
                 Text(stringResource(R.string.workflow_empty_title), style = MikaType.BodyStrong, color = c.ink, textAlign = TextAlign.Center)
-                Text(stringResource(R.string.workflow_empty_body), style = MikaType.Caption, color = c.ink3, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.workflow_empty_body, WorkflowStore.MIN_STEPS, WorkflowStore.MAX_STEPS), style = MikaType.Caption, color = c.ink3, textAlign = TextAlign.Center)
                 MikaButton(stringResource(R.string.workflow_new), { editor = Json.encodeToString(blankWorkflowTemplate()) },
                     Modifier.padding(top = 6.dp).testTag("workflow-new"), size = ButtonSize.Medium)
             }
@@ -339,7 +339,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
                 GroupLabel(stringResource(R.string.workflow_saved_section))
                 GroupCard {
                     data.templates.forEachIndexed { index, item ->
-                        ListRow(MikaIcons.Route, item.title, stringResource(R.string.workflow_step_count, item.steps.size),
+                        ListRow(null, item.title, stringResource(R.string.workflow_step_count, item.steps.size),
                             first = index == 0, titleMaxLines = 1, onClick = { selectedTemplate = item.id }) { RowChevron() }
                     }
                 }
@@ -351,7 +351,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
                 GroupCard {
                     data.runs.forEachIndexed { index, item ->
                         val progress = stringResource(R.string.workflow_progress, item.completed, item.template.steps.size)
-                        ListRow(MikaIcons.Clock, item.template.title, "$progress · ${formatWorkflowTime(item.createdAt)}",
+                        ListRow(null, item.template.title, "$progress · ${formatWorkflowTime(item.createdAt)}",
                             first = index == 0, titleMaxLines = 1, onClick = { selectedRun = item.id }) {
                             StatusPill(stringResource(phaseLabel(item.phase)), phasePillTone(item.phase))
                             RowChevron()
@@ -369,7 +369,8 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
             })
     }
     resolving?.let { item ->
-        val current = item.current ?: return@let
+        // 这一步已经不在了(记录刚被别处推进或删掉):收起弹窗,不留着一个永远不显示的状态
+        val current = item.current ?: run { LaunchedEffect(item) { resolving = null }; return@let }
         WorkflowTextDialog(stringResource(R.string.workflow_mark_done), item.currentStepTitle(),
             stringResource(R.string.workflow_result_label), current.result, stringResource(R.string.workflow_continue),
             onDismiss = { resolving = null }, onSave = { text ->
@@ -377,7 +378,8 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
             })
     }
     retrying?.let { item ->
-        val current = item.current ?: return@let
+        // 这一步已经不在了(记录刚被别处推进或删掉):收起弹窗,不留着一个永远不显示的状态
+        val current = item.current ?: run { LaunchedEffect(item) { retrying = null }; return@let }
         val stepTitle = item.currentStepTitle()
         MikaDialog(onDismissRequest = { if (!busy) retrying = null }, title = { Text(stringResource(R.string.workflow_retry_step)) },
             text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -246,15 +246,38 @@ class BuiltinShellEngineTest {
         platform.pairErrors[37000] = AdbPairingException.Reason.CONNECT_FAILED
         platform.pairErrors[38000] = AdbPairingException.Reason.WRONG_CODE
         e.startPairing("123456", null)
-        // 引导页回到配对码这一步时会刷新监听。
-        e.startDiscovery()
-        runCurrent()
 
         assertEquals(listOf(5_000L), platform.pairingSearches)
         assertEquals(listOf("pair 37000 123456", "pair 38000 123456"), platform.calls)
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode), e.status.value)
         assertEquals(PairingDiscovery.Found(38000), e.pairingDiscovery.value)
         assertFalse(platform.pairedFlag)
+    }
+
+    /**
+     * 填错码后关掉配对框再重开(端口换了):回到配对这一步时照常重新找。找到之前留着刚应答过的端口(通知里的输入框不消失),
+     * 找到新端口就换掉它,下一次提交直接用新端口,不先在旧端口上白等。
+     */
+    @Test
+    fun afterAWrongCodeReturningToPairingFindsTheReopenedDialogsPort() = runTest {
+        val e = engine()
+        platform.pairingPorts = listOf(38000)
+        platform.pairErrors[38000] = AdbPairingException.Reason.WRONG_CODE
+        e.startPairing("111111", null)
+        assertEquals(PairingDiscovery.Found(38000), e.pairingDiscovery.value)
+
+        val reopened = CompletableDeferred<List<Int>>()
+        platform.discoverPairing = { reopened.await() }
+        e.startDiscovery()
+        runCurrent()
+        assertEquals(PairingDiscovery.Found(38000), e.pairingDiscovery.value)
+        reopened.complete(listOf(40000))
+        runCurrent()
+        assertEquals(PairingDiscovery.Found(40000), e.pairingDiscovery.value)
+
+        e.startPairing("222222", null)
+        assertEquals(listOf("pair 38000 111111", "pair 40000 222222", "paired=true", "launch"), platform.calls)
+        assertEquals(BuiltinShellStatus.Running, e.status.value)
     }
 
     @Test

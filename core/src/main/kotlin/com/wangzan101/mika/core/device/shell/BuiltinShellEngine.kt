@@ -677,19 +677,19 @@ class BuiltinShellEngine(
     override fun startDiscovery() {
         synchronized(this) {
             if (pausedFlag() || pairingLock.isLocked) return
-            // 引导页回到配对码这一步时会再次开始发现,保留刚刚收到配对答复的端口。
-            if (_status.value == BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode) &&
-                _discovery.value is PairingDiscovery.Found
-            ) return
+            // 配对码填错后又回到配对这一步(引导页刷新、重开配对框):照常重新找,配对框重开过端口就换了;
+            // 找到之前先留着刚应答过的端口,通知里的输入框不消失,找到新的就换掉它
+            val answered = (_discovery.value as? PairingDiscovery.Found)
+                ?.takeIf { _status.value == BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode) }
             // 还在找也重新开始:用户又回到配对这件事上了,找的时限从现在算
             discoveryJob?.cancel()
-            _discovery.value = PairingDiscovery.Searching
+            if (answered == null) _discovery.value = PairingDiscovery.Searching
             discoveryJob = scope.launch {
                 val ports = findPairingPorts(discoveryTimeoutMs)
                 synchronized(this@BuiltinShellEngine) {
                     ensureActive()
                     _discovery.value = ports.firstOrNull()?.let { PairingDiscovery.Found(it, ports.drop(1)) }
-                        ?: PairingDiscovery.Idle
+                        ?: answered ?: PairingDiscovery.Idle
                 }
             }
         }

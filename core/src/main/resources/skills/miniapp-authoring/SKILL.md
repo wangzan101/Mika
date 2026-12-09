@@ -56,7 +56,7 @@ terms: ["小应用", "小工具", "账本", "清单", "追踪", "打卡", "记�
 
 | kind | 做什么 | 要写的 |
 |---|---|---|
-| insert | 插一行,按列校验,缺的列用默认值 | table;params 可选:只收这几列,不写收全部列 |
+| insert | 插一行,按列校验,缺的列用默认值 | table;params 可选:只收这几列,不写收全部列;写了就要包含必填又没缺省值的列 |
 | update | 按 _id 改给出的列 | table;params 可选:只许改这几列 |
 | delete | 按 _id 删一行 | table |
 | query | 按条件取行 | table、filters、orderBy、limit(1 到 1000) |

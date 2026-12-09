@@ -42,6 +42,18 @@ class ManifestCheckTest {
         assertEquals(listOf("actions.x.table: no table \"entry\""), ManifestCheck.issues(bad, files))
     }
 
+    /** insert 的 params 漏了必填又没缺省值的列：不给被拒为必填、给了被拒为未知参数，这个动作一次也写不进去。 */
+    @Test fun insertParamsMustCoverRequiredColumns() {
+        val add = ledger.actions.getValue("add")
+        assertEquals(
+            listOf("actions.add.params: required column \"amount\" has no default and is not a param"),
+            ManifestCheck.issues(ledger.copy(actions = ledger.actions + ("add" to add.copy(params = listOf("note", "category")))), files),
+        )
+        // 有缺省值的必填列不用收：引擎拿缺省值填
+        val withDefault = ledger.copy(tables = mapOf("entries" to TableDecl(entries.columns + ("amount" to entries.columns.getValue("amount").copy(default = JsonPrimitive(0))))))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(withDefault.copy(actions = ledger.actions + ("add" to add.copy(params = listOf("note", "category")))), files))
+    }
+
     @Test fun badNamesAndUsesAreRejected() {
         val bad = ledger.copy(tables = mapOf("_t" to entries), uses = setOf("camera"))
         val issues = ManifestCheck.issues(bad, files)

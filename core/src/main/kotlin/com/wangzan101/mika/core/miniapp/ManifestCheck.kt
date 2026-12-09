@@ -72,6 +72,11 @@ object ManifestCheck {
                 else -> checkColumns(at, a, table.columns.keys + INTERNAL_COLUMNS)
             }
         }
+        // insert 的 params 漏了必填又没缺省值的列：引擎不给就拒为必填、给了拒为未知参数，这个动作写不进去
+        if (a.kind == ActionKind.insert && a.params != null) {
+            a.table?.let { m.tables[it] }?.columns.orEmpty().filter { (col, d) -> d.required && d.default == null && col !in a.params }
+                .keys.forEach { add("$at.params: required column \"$it\" has no default and is not a param") }
+        }
         if (a.limit != null && a.limit !in 1..MAX_LIMIT) add("$at.limit: must be 1..$MAX_LIMIT")
         if (a.kind == ActionKind.ask_mika && a.goal.isNullOrBlank()) add("$at.goal: required for ask_mika")
         if (a.kind == ActionKind.ai && a.prompt.isNullOrBlank()) add("$at.prompt: required for ai")

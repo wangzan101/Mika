@@ -105,6 +105,7 @@ object AttachCopy {
     val GRANT_HINT: String get() = tr(R.string.attach_grant_hint)
     val FULL: String get() = tr(R.string.attach_full, AttachTray.LIMIT)
     val NO_CAMERA: String get() = tr(R.string.attach_no_camera)
+    val CAMERA_DENIED: String get() = tr(R.string.attach_camera_denied)
     val GONE: String get() = tr(R.string.attach_gone)
     val IMPORTING: String get() = tr(R.string.attach_importing)
 
@@ -184,6 +185,16 @@ internal fun rememberAttachLaunchers(
     }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startCamera()
+        else {
+            // 和相册一样:系统不再弹框(选了「不再询问」,或 Android 11 起连着拒了两次)就直接去 App 信息页
+            // 还能再问的,只说一声这次没拍成,下次点「拍照」会再问
+            val activity = context.findActivity()
+            if (activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)) {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+            } else {
+                Toast.makeText(context, AttachCopy.CAMERA_DENIED, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
     val album = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(AttachTray.LIMIT)) { uris ->
         onPicked(uris.map { it.toString() })

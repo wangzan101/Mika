@@ -738,6 +738,47 @@ class RegionCaptureTest {
         assertEquals(0, normToPx(0, size))
     }
 
+    @Test fun labelGripAboveTheCropStillStartsAMove() {
+        val map = FrameMap.of(200, 400, 200, 400)
+        val selection = PxRect(0, 100, 180, 280)
+        val atTop = RegionMark.Label("标签", PxRect(30, 100, 110, 160), fontPx = 20f)
+        var flow = RegionFlow(
+            stage = RegionStage.Editing,
+            tool = RegionTool.Text,
+            model = EditorModel(200, 400, selection = selection, marks = listOf(atTop), selected = 0),
+            hintConsumed = true,
+        )
+        // 框贴着选区顶边,把手画在选区外面
+        val grip = labelGrip(map.viewRectOf(atTop.bounds), 16f)
+        assertTrue(grip.second < map.viewRectOf(selection).t)
+        assertEquals(BoxHandle.Move, hitLabel(atTop, map, grip.first, grip.second, 16f))
+        flow = flow.pointerDown(map, grip.first, grip.second, 16f)
+        assertEquals(BoxHandle.Move, flow.model.drag?.handle)
+        assertEquals(0, flow.model.selected)
+        flow = flow.pointerMove(map, grip.first, grip.second + 40f)
+        flow = flow.pointerUp(map)
+        assertEquals(140, (flow.model.marks.single() as RegionMark.Label).bounds.t)
+    }
+
+    @Test fun draggingTheLabelGripCanReachTheTopOfTheCrop() {
+        val map = FrameMap.of(200, 400, 200, 400)
+        val selection = PxRect(0, 100, 180, 280)
+        val lower = RegionMark.Label("标签", PxRect(30, 150, 110, 210), fontPx = 20f)
+        var moving = RegionFlow(
+            stage = RegionStage.Editing,
+            tool = RegionTool.Text,
+            model = EditorModel(200, 400, selection = selection, marks = listOf(lower), selected = 0),
+            hintConsumed = true,
+        )
+        val lowGrip = labelGrip(map.viewRectOf(lower.bounds), 16f)
+        moving = moving.pointerDown(map, lowGrip.first, lowGrip.second, 16f)
+        moving = moving.pointerMove(map, lowGrip.first, lowGrip.second - 80f)
+        moving = moving.pointerUp(map)
+        val moved = moving.model.marks.single() as RegionMark.Label
+        assertEquals(100, moved.bounds.t)
+        assertEquals(lower.bounds.height, moved.bounds.height)
+    }
+
     private fun element(name: String, bounds: List<Int>, secret: Boolean = false) = UiElement(
         ref = name, role = "text", name = name, centerX = 0, centerY = 0, bounds = bounds,
         resourceId = null, clickable = false, editable = false, scrollable = false, secret = secret,

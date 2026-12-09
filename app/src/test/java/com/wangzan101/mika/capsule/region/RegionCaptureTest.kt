@@ -710,6 +710,23 @@ class RegionCaptureTest {
         assertFalse(strokeHits(PxRect(0, 0, 1, 1), stroke, radius = 1f))
     }
 
+    @Test fun aLongFastMosaicSegmentCoversPixelsAlongItsWholeLine() {
+        // 一次移动事件里划过 1000 像素,两点之间离线 2 像素的格子仍在半径 3 以内
+        val stroke = listOf(0f to 0f, 1000f to 0f)
+        assertTrue(strokeHits(PxRect(7, 2, 8, 3), stroke, radius = 3f))
+        assertFalse(strokeHits(PxRect(7, 4, 8, 5), stroke, radius = 3f))
+
+        val width = 1001
+        val height = 8
+        val pixels = IntArray(width * height) { index -> if (index % 2 == 0) 0xFFFF0000.toInt() else 0xFF0000FF.toInt() }
+        val painted = mosaicStrokePixels(pixels, width, height, stroke, radius = 3f)
+        assertNotEquals(pixels[2 * width + 7], painted[2 * width + 7])
+
+        val spans = listOf(RegionSpan("12", PxRect(7, 2, 9, 3)))
+        val (lines, _) = RegionText.apply(spans, listOf(RegionMark.Mosaic(stroke, 3f)), PxRect(0, 0, width, height))
+        assertTrue(lines.isEmpty())
+    }
+
     @Test fun dimLeavesTheStatusBarAndTheSelectionUndimmed() {
         val full = dimBands(100f, 200f, insetTop = 20f, hole = null)
         assertEquals(listOf(DimBand(0f, 20f, 100f, 200f)), full)

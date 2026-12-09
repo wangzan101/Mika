@@ -1002,6 +1002,7 @@ private fun MikaRoot(
                         appDrafts = memoryRuntime.appKnowledge(),
                         builtinSkillNames = bundled.items.map { it.name }.toSet(),
                         onSkillRetired = { app.teach.forget(it) },
+                        taskMemory = memoryRuntime.taskMemory(),
                     )
                 }
             }

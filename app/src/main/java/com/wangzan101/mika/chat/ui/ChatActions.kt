@@ -51,8 +51,11 @@ interface TaskActions {
 interface LearningActions {
     suspend fun undo(token: String): Boolean
     suspend fun approve(pendingId: String): Boolean
-    /** 撤销令牌已失效(重启过)时「不要」直接删掉那条待批准的做法。 */
-    suspend fun forget(memoryId: String): Boolean
+    /**
+     * 结果卡片上对一条待批准的做法点「不要」:它改的是已有条目时恢复原来那份并保持生效,只有全新的条目才删除。
+     * [token] 是当初那次新增或修改的撤销令牌,还有效(没重启过)就撤销它;失效了再按条目现在有没有旧内容处理。
+     */
+    suspend fun reject(memoryId: String, token: String?): Boolean
     fun viewSkill(draftId: String)
     suspend fun restoreSkill(name: String)
     suspend fun deleteSkill(name: String)

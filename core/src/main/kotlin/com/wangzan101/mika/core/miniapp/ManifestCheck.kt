@@ -143,9 +143,21 @@ object ManifestCheck {
         kinds.filter { it != "notification" }.forEach { if (f.goal.isNullOrBlank()) add("$at.goal: required for $it") }
         val issue = writeActionIssue(m, f.then)
         if (issue != null) add("$at.then: $issue")
-        else m.actions.getValue(f.then).table?.let { m.tables[it] }?.let { table ->
-            f.fill.keys.filter { it !in table.columns.keys + INTERNAL_COLUMNS }.forEach { add("$at.fill: no column \"$it\"") }
+        else m.actions.getValue(f.then).let { then ->
+            then.table?.let { m.tables[it] }?.let { table -> f.fill.keys.forEach { k -> fillIssue(f.then, then, table, k)?.let { add("$at.fill: $it") } } }
         }
         if (f.ai && "ai" !in m.uses) add("$at.ai: needs uses \"ai\"")
+    }
+
+    /**
+     * fill 的键 [key] 交给写动作 [then]（名字 [name]）时会不会被拒，和动作引擎收参数的规则一致：
+     * _id 只有改、删收；别的内部列由引擎填；其余要是动作收的列（insert、update 是 params，没写时整张表的列；delete 不收列）。null 表示可以。
+     */
+    private fun fillIssue(name: String, then: ActionDecl, table: TableDecl, key: String): String? = when {
+        key == "_id" && then.kind != ActionKind.insert -> null
+        key in INTERNAL_COLUMNS -> "\"$key\" is filled in automatically"
+        key !in table.columns -> "no column \"$key\""
+        then.kind == ActionKind.delete || key !in (then.params ?: table.columns.keys) -> "\"$key\" is not a param of $name"
+        else -> null
     }
 }

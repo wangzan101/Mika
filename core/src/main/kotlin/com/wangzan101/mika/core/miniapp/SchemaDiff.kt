@@ -168,12 +168,12 @@ object SchemaDiff {
 
     /**
      * 新加的列给旧行补的值：常量缺省值照 [Values.defaultOf] 换算（不合法就抛，迁移整体回滚）；
-     * time 的 "now"、date 的 "today" 指写入那一刻，旧行不知道，留空不编造。
+     * time 的 "now"、"today" 和 date 的 "today" 指写入那一刻（或那天），旧行不知道，留空不编造。
      */
     private fun backfill(d: ColumnDecl, zone: ZoneId): Any? {
         val dflt = d.default ?: return null
         val text = (dflt as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
-        if ((d.type == ColType.time && text == "now") || (d.type == ColType.date && text == "today")) return null
+        if ((d.type == ColType.time && (text == "now" || text == "today")) || (d.type == ColType.date && text == "today")) return null
         // 走到这里的缺省值和「现在」无关，nowMs 用不上
         return Values.defaultOf(d, nowMs = 0L, zone = zone)
     }

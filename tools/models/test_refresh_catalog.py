@@ -27,6 +27,13 @@ class FactsTest(unittest.TestCase):
 
 
 class ShippedCatalogTest(unittest.TestCase):
+    def test_minimax_m4_fills_missing_model_facts_for_the_direct_preset(self):
+        catalog = json.loads(rc.OUT.read_text())["providers"]
+        self.assertEqual(
+            catalog["https://api.minimax.cn/v1"]["minimax-m4"],
+            {"c": 1_000_000, "o": 262_144, "r": True, "t": True, "v": True},
+        )
+
     def test_max_output_is_a_positive_int_where_present(self):
         catalog = json.loads(rc.OUT.read_text())["providers"]
         outputs = [f["o"] for models in catalog.values() for f in models.values() if "o" in f]

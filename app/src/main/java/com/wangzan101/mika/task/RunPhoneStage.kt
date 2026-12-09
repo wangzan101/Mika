@@ -270,6 +270,12 @@ internal suspend fun TaskRun.moveBackTarget(ph: RunPhone, fromMainOnly: Boolean 
     }
 }
 
+/** 本机分流解锁失败给用户看的一句;上次输入后没解开(attempt_blocked)时补上恢复办法。 */
+internal fun localUnlockFailureMessage(status: String): String =
+    tr(R.string.device_local_unlock_failed) +
+        // 自动解锁已暂停:开关和凭据看着都正常,只有重新保存凭据才恢复
+        if (status == "attempt_blocked") " " + tr(R.string.device_local_unlock_paused) else ""
+
 internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
@@ -331,7 +337,7 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
                 status == DeviceAccess.KEYS_REFUSED -> unlockKeysRefusedMessage()
                 channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
                 // 界面任务只有本机分流;定时任务按这次实际走的分流给指引
-                provenance.origin == RunOrigin.Ui || unlockWasLocal -> tr(R.string.device_local_unlock_failed)
+                provenance.origin == RunOrigin.Ui || unlockWasLocal -> localUnlockFailureMessage(status)
                 else -> tr(R.string.trigger_unlock_failed)
             }
         },

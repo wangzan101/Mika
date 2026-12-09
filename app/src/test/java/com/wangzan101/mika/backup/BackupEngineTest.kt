@@ -654,7 +654,26 @@ class BackupEngineTest {
         assertEquals(listOf("release:OLD", "restored:NEW"), calls)
     }
 
-    /** 导入失败(暂存时就坏了):旧文件没动,不通知重开,也不放开连接。 */
+    /** 导入成功才通知重开,并且先让进程里缓存的偏好重读:之后任何一次写入都不该再把导入前的设置写回去。 */
+    @Test fun importReloadsCachedPrefsAfterReplacingFiles() {
+        val srcFiles = tmp.newFolder("reload-src-files")
+        val srcPrefs = tmp.newFolder("reload-src-prefs")
+        srcPrefs.write("feature_flags.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name="theme_mode">DARK</string></map>""")
+        val zip = exportBytes(srcFiles, srcPrefs)
+
+        val dstFiles = tmp.newFolder("reload-dst-files")
+        val dstPrefs = tmp.newFolder("reload-dst-prefs")
+        val calls = mutableListOf<String>()
+        BackupEngine(
+            dstFiles, dstPrefs, { importCipher },
+            beforeReplace = { calls += "release" },
+            reloadPrefs = { calls += "reload:${File(dstPrefs, "feature_flags.xml").readText().contains("DARK")}" },
+            afterImport = { calls += "restored" },
+        ).import(ByteArrayInputStream(zip), replace = true)
+        assertEquals(listOf("release", "reload:true", "restored"), calls)
+    }
+
+    /** 导入失败(暂存时就坏了):旧文件没动,不重读,也不通知重开。 */
     @Test fun failedImportDoesNotRunRestoreHooks() {
         val srcFiles = tmp.newFolder("bad-src-files")
         val srcPrefs = tmp.newFolder("bad-src-prefs")

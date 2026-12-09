@@ -89,6 +89,8 @@ class BackupEngine(
     private val beforeReplace: () -> Unit = {},
     /** [beforeReplace] 跑过之后一定跑，换成功或换到一半失败都跑（小应用重开；通知监听和闹钟按盘上的数据对齐）。出错忽略。 */
     private val afterImport: () -> Unit = {},
+    /** 文件换好之后、[afterImport] 之前跑：进程里已经打开的偏好还是导入前那份，让它们按盘上的文件重读（见 [BackupEngine.create]）。出错忽略。 */
+    private val reloadPrefs: () -> Unit = {},
     /** 换完文件、导入成功之后跑（记下这个进程已经恢复过备份，见 [BackupRestoreGate]）。 */
     private val onRestored: (BackupManifest) -> Unit = {},
     /** [beforeExport] 出的错（记日志用）。 */
@@ -155,9 +157,10 @@ class BackupEngine(
 
         fun create(context: android.content.Context): BackupEngine {
             val app = context.applicationContext
+            val prefsDir = File(app.applicationInfo.dataDir, "shared_prefs")
             return BackupEngine(
                 filesDir = app.filesDir,
-                sharedPrefsDir = File(app.applicationInfo.dataDir, "shared_prefs"),
+                sharedPrefsDir = prefsDir,
                 cipherFor = { alias -> com.wangzan101.mika.settings.KeystoreKeyCipher(alias) },
                 appVersionName = com.wangzan101.mika.BuildConfig.VERSION_NAME,
                 appVersionCode = com.wangzan101.mika.BuildConfig.VERSION_CODE.toLong(),
@@ -165,6 +168,16 @@ class BackupEngine(
                 applyAppLanguage = { tag -> com.wangzan101.mika.i18n.AppLanguage.restoreTag(app, tag) },
                 beforeExport = { com.wangzan101.mika.miniapp.MiniApps.get(app).checkpointAll() },
                 beforeReplace = { com.wangzan101.mika.miniapp.MiniApps.get(app).releaseForRestore() },
+                // 系统把打开过的偏好缓存在进程里，换了盘上的文件它不会自己重读：之后任何一次写入都会把导入前的那份
+                // 整个写回去，盖掉刚恢复的设置。按多进程方式再取一次，系统发现盘上的文件变了（修改时间或大小对不上）
+                // 就重读，取回的是进程里正在用的那同一个实例。这里不需要知道进程打开过哪些文件：按盘上的文件遍历，
+                // 没打开过的取一次只是加载，不影响别的
+                reloadPrefs = {
+                    @Suppress("DEPRECATION")
+                    prefsDir.listFiles()
+                        ?.filter { it.isFile && it.name.endsWith(".xml") }
+                        ?.forEach { app.getSharedPreferences(it.name.removeSuffix(".xml"), android.content.Context.MODE_MULTI_PROCESS) }
+                },
                 afterImport = {
                     com.wangzan101.mika.miniapp.MiniApps.get(app).restored()
                     // 计划文件和数据一起恢复回来了：闹钟按恢复的计划排，不按这台机器原来的
@@ -374,8 +387,11 @@ class BackupEngine(
             }
             if (manifest.appLanguageTag != null) applyAppLanguage(manifest.appLanguageTag)
         } finally {
-            // 文件已经换了（或换了一部分）：重开出错不算导入失败，也不盖掉换文件时的错
-            if (released) runCatching(afterImport)
+            if (released) {
+                runCatching(reloadPrefs)
+                // 文件已经换了（或换了一部分）：重开出错不算导入失败，也不盖掉换文件时的错
+                runCatching(afterImport)
+            }
         }
         // 盘上已是恢复回来的数据、进程里还是导入前那份：记下之后，界面只留「关闭 Mika」一个出口
         onRestored(manifest)

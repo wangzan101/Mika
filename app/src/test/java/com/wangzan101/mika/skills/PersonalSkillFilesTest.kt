@@ -11,10 +11,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNoException
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -191,6 +194,23 @@ class PersonalSkillFilesTest {
         assertFalse(f.importedFiles().keys.any { it.startsWith("imported/other/") })
     }
 
+    // 「全部清除」(MemoryRuntime.wipeAll)之后:整个技能目录都没了;放进缓存的导入文件一并作废,
+    // 否则沙箱的技能目录按旧缓存核对,导入技能的脚本和参考资料一直留到应用重启
+    @Test fun clearAllDropsSkillsAndCachedImportedFiles() {
+        val f = files()
+        f.put(skill("my-trip"))
+        val md = "---\nname: pdf\ndescription: PDF tools\n---\nRun scripts/extract.py\n"
+        val origin = SkillOrigin(kind = SkillOrigin.KIND_GITHUB, url = "https://github.com/o/r", importedAt = 1, format = SkillOrigin.FORMAT_STANDARD)
+        f.putImported(PersonalSkill("pdf", md, SkillStatus.trial, null, null, 1L, emptyList(), origin = origin),
+            mapOf("scripts/extract.py" to "import pypdf\n".toByteArray()))
+        assertTrue("imported/pdf/scripts/extract.py" in f.importedFiles())
+        f.clearAll()
+        assertTrue(f.list().isEmpty())
+        assertTrue(f.pending().isEmpty())
+        assertFalse(File(tmp.root, "skills").exists())
+        assertTrue(f.importedFiles().isEmpty())
+    }
+
     @Test fun repeatedEditsKeepOnlyTheMostRecentRevisions() {
         val f = files()
         f.put(skill("my-trip", body = "v0"))
@@ -205,6 +225,41 @@ class PersonalSkillFilesTest {
         // 保留下来的旧版照样恢复得回来,而且是最新的那份
         assertTrue(f.restore(f.revisions("my-trip").first().id))
         assertTrue(files().get("my-trip")!!.markdown.endsWith("v8"))
+    }
+
+    @Test fun failedRestoreKeepsCurrentFilesAndHistory() {
+        val f = files()
+        val path = "scripts/old.py"
+        val current = "current".toByteArray()
+        f.putImported(skill("sample", body = "older"), mapOf(path to "older".toByteArray()))
+        f.putImported(skill("sample", body = "current"), mapOf("scripts/current.py" to current))
+        val revisions = f.revisions("sample")
+        val badFile = File(tmp.root, "skills/archive/${revisions.first().id}/$path").toPath()
+        Files.delete(badFile)
+        try {
+            Files.createSymbolicLink(badFile, badFile.resolveSibling("missing.py"))
+        } catch (e: IOException) {
+            assumeNoException(e)
+        } catch (e: UnsupportedOperationException) {
+            assumeNoException(e)
+        }
+
+        assertFalse(f.restore(revisions.first().id))
+        assertTrue(files().get("sample")!!.markdown.endsWith("current"))
+        assertArrayEquals(current, f.readFile("sample", "scripts/current.py"))
+        assertNull(f.readFile("sample", path))
+        assertEquals(revisions, f.revisions("sample"))
+    }
+
+    @Test fun reopensWithPreviousSkillAfterInterruptedSwap() {
+        val current = skill("sample", body = "current")
+        files().put(current)
+        val stage = File(tmp.root, "skills/restore-staging/sample").apply { mkdirs() }
+        File(stage, "next").mkdirs()
+        Files.move(File(tmp.root, "skills/personal/sample").toPath(), File(stage, "previous").toPath())
+
+        assertEquals(current, files().get("sample"))
+        assertFalse(stage.exists())
     }
 
     @Test fun prunedRevisionsDisappearFromHistoryAndJournal() {

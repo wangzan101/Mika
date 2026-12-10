@@ -86,14 +86,23 @@ class LlmBrain(
     private val opening = StringBuilder()
     private val lock = Any()
 
-    /** 历史开头被截掉的话折成的行,从旧到新(见 [trim]);[foldedNote] 是它们缓存成的尾注。 */
-    private val folded = ArrayDeque<String>()
+    /**
+     * 历史开头被截掉的话折成的行(见 [trim]):最早的 [FOLDED_HEAD_TURNS] 轮固定留在 [foldedHead],之后的按先后进 [foldedTail];
+     * 放不下时从中间丢(先丢 [foldedTail] 最早的),「我们最开始聊的是什么」聊多久都答得上。[foldedNote] 是它们缓存成的尾注。
+     */
+    private val foldedHead = mutableListOf<String>()
+    private val foldedTail = ArrayDeque<String>()
 
-    /** [folded] 里各行按 [TokenEstimate.cost] 累加的成本,判断放不放得下时不必重建整段。 */
+    /** [foldedHead] 里已有几轮(用户说的话的行数);满了或中间丢过行之后,新的行都进 [foldedTail]。 */
+    private var foldedHeadTurns = 0
+    private var foldedHeadClosed = false
+
+    /** 两段各行按 [TokenEstimate.cost] 累加的成本,判断放不放得下时不必重建整段。 */
     private var foldedCost = 0.0
 
-    /** 已经因为放不下而丢掉的行数;写进摘要第一行的说明。 */
-    private var foldedLeftOut = 0
+    /** 中间丢过行没有、丢了几轮;写进开头几轮之后那一行说明。 */
+    private var foldedLeftOut = false
+    private var foldedLeftOutTurns = 0
 
     /** 折出来的摘要尾注:只在新的一行折进来时重算一次;没折过话时为 null。 */
     private var foldedNote: Message? = null
@@ -286,44 +295,73 @@ class LlmBrain(
 
     /**
      * 被截掉的一条消息记成摘要里的一行:只记用户说的话和 Mika 回的话,各留开头 [FOLDED_LINE_MAX_CHARS] 个字;
-     * 通知、工具调用和结果不记。放不下时从最早的行丢掉(每行只丢一次),并重算缓存好的尾注。
+     * 通知、工具调用和结果不记。开头 [FOLDED_HEAD_TURNS] 轮固定留着,放不下时从中间丢(每行只丢一次),并重算缓存好的尾注。
      */
     private fun fold(message: Message) {
         val text = message.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.replace('\n', ' ').trim()
         if (text.isEmpty()) return
+        val said = message.role == Role.User && message.author == Author.User
         val prefix = when {
-            message.role == Role.User && message.author == Author.User -> "The user said: "
+            said -> SAID
             message.role == Role.Assistant -> REPLIED
             else -> return
         }
         val line = prefix + if (text.length <= FOLDED_LINE_MAX_CHARS) text else text.takeWhole(FOLDED_LINE_MAX_CHARS) + "…"
-        folded.addLast(line)
+        // 开头几轮收满了(下一轮的用户话来了)就封住:之后的都进中间那段
+        if (said && foldedHeadTurns >= FOLDED_HEAD_TURNS) foldedHeadClosed = true
+        if (foldedHeadClosed) foldedTail.addLast(line) else {
+            foldedHead += line
+            if (said) foldedHeadTurns++
+        }
         foldedCost += TokenEstimate.cost(line)
-        while (folded.size > 1 && !foldedFits()) dropEarliest()
-        // 去掉后开头是一句没有来由的 Mika 回话(它对应的用户话已经去掉)时,这一行也去掉:摘要从用户说的话起
-        if (folded.size > 1 && folded.first().startsWith(REPLIED)) dropEarliest()
+        dropOrphans()
+        while (!foldedFits() && dropMiddle()) Unit
         foldedNote = renderFolded()
     }
 
-    private fun dropEarliest() {
-        foldedCost -= TokenEstimate.cost(folded.removeFirst())
-        foldedLeftOut++
+    /**
+     * 从中间丢一行:先丢开头几轮之后最早的那行;那段丢空了(窗口小,开头几轮自己就放不下)才从开头几轮的末尾丢,第一行总留着。
+     * 丢不了时为 false。
+     */
+    private fun dropMiddle(): Boolean {
+        val line = when {
+            foldedTail.isNotEmpty() -> foldedTail.removeFirst()
+            foldedHead.size > 1 -> { foldedHeadClosed = true; foldedHead.removeAt(foldedHead.lastIndex) }
+            else -> return false
+        }
+        leaveOut(line)
+        dropOrphans()
+        return true
     }
+
+    /** 中间那段开头是一句没有来由的 Mika 回话(它对应的用户话已经丢了):一并丢掉,省略之后从用户说的话起。 */
+    private fun dropOrphans() {
+        while (foldedTail.firstOrNull()?.startsWith(REPLIED) == true) leaveOut(foldedTail.removeFirst())
+    }
+
+    private fun leaveOut(line: String) {
+        foldedCost -= TokenEstimate.cost(line)
+        foldedLeftOut = true
+        if (line.startsWith(SAID)) foldedLeftOutTurns++
+    }
+
+    private fun leftOutLine() = "(${maxOf(1, foldedLeftOutTurns)} turns in between are left out.)"
 
     /** 摘要整条是否还在 [foldedMaxTokens] 内:按行累加的成本取整,和整段 [TokenEstimate.of] 一致。 */
     private fun foldedFits(): Boolean {
-        val leftOutLine = if (foldedLeftOut > 0) TokenEstimate.cost("The earliest $foldedLeftOut lines are left out.") else 0.0
-        val lines = 1 + (if (foldedLeftOut > 0) 1 else 0) + folded.size
-        return ceil(foldedFixedCost + leftOutLine + foldedCost + (lines - 1) * foldedNewlineCost) <= foldedMaxTokens
+        val leftOut = if (foldedLeftOut) TokenEstimate.cost(leftOutLine()) else 0.0
+        val lines = 1 + (if (foldedLeftOut) 1 else 0) + foldedHead.size + foldedTail.size
+        return ceil(foldedFixedCost + leftOut + foldedCost + (lines - 1) * foldedNewlineCost) <= foldedMaxTokens
     }
 
-    /** 把折起来的行排成一条参考尾注(内容已在 [fold] 里按预算收好);没折过话时为 null。 */
+    /** 把折起来的行排成一条参考尾注:开头几轮、中间省略了几轮、之后留下的(内容已在 [fold] 里按预算收好);没折过话时为 null。 */
     private fun renderFolded(): Message? {
-        if (folded.isEmpty()) return null
+        if (foldedHead.isEmpty() && foldedTail.isEmpty()) return null
         val body = buildList {
             add(FOLDED_HEADER)
-            if (foldedLeftOut > 0) add("The earliest $foldedLeftOut lines are left out.")
-            addAll(folded)
+            addAll(foldedHead)
+            if (foldedLeftOut) add(leftOutLine())
+            addAll(foldedTail)
         }.joinToString("\n")
         return Message(
             Role.User,
@@ -351,10 +389,13 @@ class LlmBrain(
         /** 历史开头被截掉的几轮折成的摘要:最多占这么多 token;每行(一句话)最多留这么多字。 */
         const val FOLDED_MAX_TOKENS = 3_000
         const val FOLDED_LINE_MAX_CHARS = 300
+        /** 摘要里固定留着的开头几轮(超预算时从它们之后丢):「我们最开始聊的是什么」聊多久都答得上。 */
+        const val FOLDED_HEAD_TURNS = 3
         /** 模型窗口小时,摘要最多占窗口的几分之一。 */
         private const val FOLDED_WINDOW_SHARE = 8
         const val FOLDED_HEADER = "Earlier turns of this conversation, shortened (for reference only; the turns before this are complete):"
         private const val FOLDED_SOURCE = "earlier turns of this conversation"
+        private const val SAID = "The user said: "
         private const val REPLIED = "Mika replied: "
 
         /** How a spoken reply should read, prepended to every call's own instructions. */

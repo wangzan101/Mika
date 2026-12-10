@@ -34,12 +34,13 @@ interface RunStore {
     fun all(): List<StoredRun>
 
     /**
-     * 重启时逐个标记中断，不能静默把工具调用再跑一遍。[live] 里是此刻还在跑的运行,不动它们。
-     * [keep] 里的运行这次也不动:还没开始执行的定时任务交给定时一侧重新派发(见 [neverStartedScheduled])。
+     * 进程重启或任务服务销毁时逐个标记中断，不能静默把工具调用再跑一遍。[live] 里是此刻还在跑的运行,不动它们。
+     * 还没开始执行的定时运行([neverStartedScheduled])也不动:它什么都没做过,交给定时一侧按原时段重新派发或交代「未能启动」。
+     * 两个时机(重启善后、任务服务销毁)都经这里,规则只写这一处。
      */
-    fun interruptUnfinished(live: Set<RunId> = emptySet(), keep: (StoredRun) -> Boolean = { false }): List<StoredRun> {
+    fun interruptUnfinished(live: Set<RunId> = emptySet()): List<StoredRun> {
         val interrupted = all().filter {
-            it.phase != RunPhase.Ended && it.phase != RunPhase.Interrupted && it.id !in live && !keep(it)
+            it.phase != RunPhase.Ended && it.phase != RunPhase.Interrupted && it.id !in live && !it.neverStartedScheduled
         }
         interrupted.forEach { save(it.copy(phase = RunPhase.Interrupted)) }
         return interrupted

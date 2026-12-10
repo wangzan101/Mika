@@ -429,7 +429,8 @@ REST 和长连接都经 `NetProxy`。
 
 成功路线可记录下来,同类任务直接回放、每步轻量核对、不调模型,对不上就交还模型(`core/learn/replay/`,回放的动作以 `Origin.Replay` 经唯一入口执行)。
 同一步连续两次对不上,路线自动停用(`RouteReplay.ROUTE_MISSES_TO_DISABLE`),停用后在结果卡片下提示并可重新启用。只有路线本身对不上才计数(动作前的页面与记录不符、找不到目标、动作后没有出现预期的变化);
-因为环境原因那一步没执行或没能判断的不算(用户正在用这个 App、别的任务占着它、读不到屏、动作前那一页还在变,见 `ReplayOutcome.Diverged.blocked`)。
+因为环境原因那一步没执行或没能判断的不算(用户正在用这个 App、别的任务占着它、用户中途接管、读不到屏、动作前那一页还在变,见 `ReplayOutcome.Diverged.blocked`),单独计数:同一步连续 `RouteReplay.ROUTE_BLOCKED_TO_DISABLE` 次也停用,一直在动的页面、一直读不到屏的路线不再每次白跑。
+读屏时页面还在变、核对又没对上,先等它稳定(`ToolDispatcher.settle`)重读一次再核对。
 路线只从办成的运行里记录(`LearnGate`,`TaskRun.settleOutcome` 判过结局后从落盘的运行事件里取,`RouteRecorder` 只管路线本身记不记得下);回放走完、这次又算办成的,路线成功计数加一(`RouteReplay.noteResult`)。
 速度开关「照着上次的做法做」默认开:旧设置由 `FeatureFlags` 升级一次(`speed_defaults_applied_v3`),之后用户关掉就保持关闭。
 

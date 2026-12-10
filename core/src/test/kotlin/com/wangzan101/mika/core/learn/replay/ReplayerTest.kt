@@ -264,20 +264,61 @@ class ReplayerTest {
         assertEquals(1, s.opened)
     }
 
-    // 用户正在自己的屏幕上用这个 App:这一步没做,是环境原因,不说明路线对不上
-    @Test fun appInUseByUserIsBlockedNotAMiss() = runTest {
-        val s = Notes.screen()
-        val busy = object : ScreenPort by s {
-            override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = ActionResult.Failed("app_in_use_by_user")
+    // 执行前因环境原因被拒(用户正用着这个 App、别的任务占着等超时、动作前用户插了话):这一步没做,不说明路线对不上;
+    // App 没装这类不会自己好的,照旧算对不上
+    @Test fun environmentalRejectionsAreBlockedNotMisses() = runTest {
+        for ((code, blocked) in listOf("app_in_use_by_user" to true, "app_wait_timed_out" to true, "skipped_for_new_message" to true, "app_not_found" to false)) {
+            val s = Notes.screen()
+            val busy = object : ScreenPort by s {
+                override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = ActionResult.Failed(code)
+            }
+            val out = replayer(busy).run(RouteChoice(Notes.route(), listOf("今天天气不错"))) as ReplayOutcome.Diverged
+            assertEquals(code, 0, out.done)
+            assertFalse(code, out.executed)
+            assertEquals(code, blocked, out.blocked)
+            assertTrue(s.taps.isEmpty())
         }
-        val out = replayer(busy).run(RouteChoice(Notes.route(), listOf("今天天气不错"))) as ReplayOutcome.Diverged
+    }
+
+    // 用户中途接管动过屏幕:执行入口以拒绝返回,回放交还模型(环境原因),不抛异常
+    @Test fun manualTakeoverIsBlockedNotACrash() = kotlinx.coroutines.runBlocking {
+        val s = Notes.screen().apply { page = "home"; pkg = "com.notes" }
+        val control = com.wangzan101.mika.core.run.ManualControl()
+        var reads = 0
+        val taken = object : ScreenPort by s {
+            // 回放核对这一步的那次读屏时,用户申请接管(读完就接管,再交回)
+            override suspend fun snapshot(): ScreenSnapshot = s.snapshot().also {
+                if (++reads == 1) {
+                    kotlin.concurrent.thread { kotlinx.coroutines.runBlocking { control.begin(); control.end() } }
+                    while (control.state.value == com.wangzan101.mika.core.run.ManualControl.State.Automatic) Thread.sleep(5)
+                }
+            }
+        }
+        val d = toolDispatcher(taken).also { it.captureTargets = true; it.manualControl = control }
+        val out = replayerOn(d, Events()).run(RouteChoice(Notes.route(listOf(Notes.steps[1])), emptyList())) as ReplayOutcome.Diverged
         assertEquals(0, out.done)
-        assertFalse(out.executed)
+        assertEquals(com.wangzan101.mika.core.run.ManualControl.CHANGED, out.error)
         assertTrue(out.blocked)
         assertTrue(s.taps.isEmpty())
     }
 
-    // 动作前那一屏还在加载(读到一半页面还在变):锚点、目标可能只是还没出来,这一下判断不了,不算对不上
+    // 读屏时页面还在变、核对没对上:等它稳定下来重读一次,对上了就照常往下做
+    @Test fun changingPageIsReadAgainAfterSettling() = runTest {
+        val s = Notes.screen()
+        var stable = false
+        val loading = object : ScreenPort by s {
+            override suspend fun snapshot(): ScreenSnapshot = s.snapshot().let {
+                if (!stable && s.page == "home") it.copy(elements = it.elements.take(1), changedDuringRead = true) else it
+            }
+            override suspend fun waitStable(timeoutMs: Long): Boolean { stable = true; return true }
+        }
+        val out = replayer(loading).run(RouteChoice(Notes.route(), listOf("今天天气不错")))
+        assertEquals(ReplayOutcome.Completed(3), out)
+        assertTrue(stable)
+        assertEquals(listOf("新建"), s.taps)
+    }
+
+    // 等过之后页面仍在变(动画、跑马灯一类)又对不上:判断不了,按环境原因算(连续太多次由 RouteReplay 停用)
     @Test fun pageStillLoadingBeforeActionIsBlocked() = runTest {
         val s = Notes.screen()
         s.pages["home"] = listOf(Notes.home[1], ui("@e4", "text", "登录", listOf(0, 0, 999, 60), clickable = false))

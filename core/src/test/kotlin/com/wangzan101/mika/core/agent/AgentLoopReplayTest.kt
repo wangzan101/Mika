@@ -145,18 +145,36 @@ class AgentLoopReplayTest {
         assertTrue(m.requests.isEmpty())
     }
 
-    // 用户正在用路线里的 App 时两次都没能照着做:这是环境原因,路线不该被停用
-    @Test fun blockedStepsDoNotCountTowardsDisabling() {
+    // 用户正在用路线里的 App 时没能照着做:环境原因不算对不上,偶尔几次路线不停用;
+    // 同一步一直卡住到上限也停用(长期卡住的路线不再每次白跑),并记下这一笔
+    @Test fun blockedStepsDisableOnlyAfterTheirOwnLimit() {
         val store = MemRoutes(Notes.route())
         fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
             override suspend fun openApp(packageName: String, cold: Boolean) = ActionResult.Failed("app_in_use_by_user")
         } }
-        val runs = List(2) { run(screen = busy(), store = store) }
+        val limit = RouteReplay.ROUTE_BLOCKED_TO_DISABLE
+        assertTrue(limit > RouteReplay.ROUTE_MISSES_TO_DISABLE)
+        val runs = List(limit - 1) { run(screen = busy(), store = store) }
         val r1 = store.m["r1"]!!
         assertFalse(r1.disabled)
         assertEquals(0, r1.consecutiveMisses)
-        // 也没留下「路线被停用」的那一笔
+        assertEquals(limit - 1, r1.consecutiveBlocked)
         assertTrue(runs.all { r -> r.sink.all.none { it is RunEvent.State && it.name == ROUTE_DISABLED_STATE } })
+        val last = run(screen = busy(), store = store)
+        assertTrue(store.m["r1"]!!.disabled)
+        assertEquals(listOf("r1"), last.sink.all.filterIsInstance<RunEvent.State>().filter { it.name == ROUTE_DISABLED_STATE }.map { it.detail })
+    }
+
+    // 卡住之间有一次走过去了(没卡在这里):卡住的次数重新算
+    @Test fun blockedCountResetsWhenReplayGetsPast() {
+        val store = MemRoutes(Notes.route())
+        fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
+            override suspend fun openApp(packageName: String, cold: Boolean) = ActionResult.Failed("app_in_use_by_user")
+        } }
+        repeat(RouteReplay.ROUTE_BLOCKED_TO_DISABLE - 1) { run(screen = busy(), store = store) }
+        run(store = store)
+        repeat(RouteReplay.ROUTE_BLOCKED_TO_DISABLE - 1) { run(screen = busy(), store = store) }
+        assertFalse(store.m["r1"]!!.disabled)
     }
 
     // 页面两次和记录对不上:路线停用,任务里记下这一笔(结果卡片据此告诉用户)

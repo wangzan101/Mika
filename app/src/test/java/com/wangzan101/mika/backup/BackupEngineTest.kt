@@ -673,6 +673,34 @@ class BackupEngineTest {
         assertEquals(listOf("release", "reload:true", "restored"), calls)
     }
 
+    /**
+     * 重读的范围是导入前后盘上偏好文件的并集：「全部替换」删掉的（备份里没有）也要重读成空的，
+     * 不然退出时进程里的旧值又被写回、文件被重新建出来；只在备份里有的新文件同样要重读。
+     */
+    @Test fun importReloadsPrefsBeforeAndAfterIncludingOnesReplaceDeleted() {
+        val srcFiles = tmp.newFolder("union-src-files")
+        val srcPrefs = tmp.newFolder("union-src-prefs")
+        srcPrefs.write("feature_flags.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name="theme_mode">DARK</string></map>""")
+        srcPrefs.write("backup_only.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map />""")
+        val zip = exportBytes(srcFiles, srcPrefs)
+
+        val dstFiles = tmp.newFolder("union-dst-files")
+        val dstPrefs = tmp.newFolder("union-dst-prefs")
+        dstPrefs.write("feature_flags.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name="theme_mode">LIGHT</string></map>""")
+        dstPrefs.write("device_only.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name="x" value="true" /></map>""")
+        var reloaded: Set<String>? = null
+        var deviceOnlyOnDisk = true
+        BackupEngine(
+            dstFiles, dstPrefs, { importCipher },
+            reloadPrefs = { names ->
+                reloaded = names
+                deviceOnlyOnDisk = File(dstPrefs, "device_only.xml").exists()
+            },
+        ).import(ByteArrayInputStream(zip), replace = true)
+        assertEquals(setOf("feature_flags", "backup_only", "device_only"), reloaded)
+        assertFalse("replace all removes prefs the backup does not have before they are reloaded", deviceOnlyOnDisk)
+    }
+
     /** 导入失败(暂存时就坏了):旧文件没动,不重读,也不通知重开。 */
     @Test fun failedImportDoesNotRunRestoreHooks() {
         val srcFiles = tmp.newFolder("bad-src-files")

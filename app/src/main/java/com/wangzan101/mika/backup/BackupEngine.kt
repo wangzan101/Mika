@@ -89,8 +89,11 @@ class BackupEngine(
     private val beforeReplace: () -> Unit = {},
     /** [beforeReplace] 跑过之后一定跑，换成功或换到一半失败都跑（小应用重开；通知监听和闹钟按盘上的数据对齐）。出错忽略。 */
     private val afterImport: () -> Unit = {},
-    /** 文件换好之后、[afterImport] 之前跑：进程里已经打开的偏好还是导入前那份，让它们按盘上的文件重读（见 [BackupEngine.create]）。出错忽略。 */
-    private val reloadPrefs: () -> Unit = {},
+    /**
+     * 文件换好之后、[afterImport] 之前跑：进程里已经打开的偏好还是导入前那份，让它们按盘上的文件重读（见 [BackupEngine.create]）。
+     * 参数是要重读的偏好文件名（不带 `.xml`）：导入前后盘上出现过的都在里面，「全部替换」删掉的那些也要重读成空的。出错忽略。
+     */
+    private val reloadPrefs: (Set<String>) -> Unit = {},
     /** 换完文件、导入成功之后跑（记下这个进程已经恢复过备份，见 [BackupRestoreGate]）。 */
     private val onRestored: (BackupManifest) -> Unit = {},
     /** [beforeExport] 出的错（记日志用）。 */
@@ -169,14 +172,12 @@ class BackupEngine(
                 beforeExport = { com.wangzan101.mika.miniapp.MiniApps.get(app).checkpointAll() },
                 beforeReplace = { com.wangzan101.mika.miniapp.MiniApps.get(app).releaseForRestore() },
                 // 系统把打开过的偏好缓存在进程里，换了盘上的文件它不会自己重读：之后任何一次写入都会把导入前的那份
-                // 整个写回去，盖掉刚恢复的设置。按多进程方式再取一次，系统发现盘上的文件变了（修改时间或大小对不上）
-                // 就重读，取回的是进程里正在用的那同一个实例。这里不需要知道进程打开过哪些文件：按盘上的文件遍历，
+                // 整个写回去，盖掉刚恢复的设置。按多进程方式再取一次，系统发现盘上的文件变了（修改时间或大小对不上，
+                // 文件被删掉时取不到文件信息也算变了，重读成空的）就重读，取回的是进程里正在用的那同一个实例。
                 // 没打开过的取一次只是加载，不影响别的
-                reloadPrefs = {
+                reloadPrefs = { names ->
                     @Suppress("DEPRECATION")
-                    prefsDir.listFiles()
-                        ?.filter { it.isFile && it.name.endsWith(".xml") }
-                        ?.forEach { app.getSharedPreferences(it.name.removeSuffix(".xml"), android.content.Context.MODE_MULTI_PROCESS) }
+                    names.forEach { app.getSharedPreferences(it, android.content.Context.MODE_MULTI_PROCESS) }
                 },
                 afterImport = {
                     com.wangzan101.mika.miniapp.MiniApps.get(app).restored()
@@ -308,6 +309,11 @@ class BackupEngine(
     /** Read and validate a backup without writing anything. Throws [BackupException] when invalid. */
     fun inspect(input: InputStream): BackupManifest = readBackup(input).first
 
+    /** 盘上 shared_prefs 里的偏好文件名（不带 `.xml`）。 */
+    private fun prefsFileNames(): Set<String> =
+        sharedPrefsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".xml") }
+            ?.mapTo(mutableSetOf()) { it.name.removeSuffix(".xml") }.orEmpty()
+
     /**
      * Restore a backup. Validates the whole ZIP (manifest, version, entry list, paths) before
      * writing anything. When [replace] is false and this install already has data, refuses.
@@ -323,6 +329,8 @@ class BackupEngine(
         // before temporary imports appear in the tree. Excluded data stays outside
         // the replacement scope, just as it is outside the export scope.
         val targets = manifest.entries.associate { it.path to targetFile(it.path) }
+        // 导入前盘上的偏好文件：「全部替换」会删掉备份里没有的那些，换完它们已不在盘上，也得让进程里的缓存重读
+        val prefsBefore = prefsFileNames()
         val obsolete = if (replace) {
             val retained = targets.values.toSet()
             val prefs = sharedPrefsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".xml") }.orEmpty()
@@ -388,7 +396,7 @@ class BackupEngine(
             if (manifest.appLanguageTag != null) applyAppLanguage(manifest.appLanguageTag)
         } finally {
             if (released) {
-                runCatching(reloadPrefs)
+                runCatching { reloadPrefs(prefsBefore + prefsFileNames()) }
                 // 文件已经换了（或换了一部分）：重开出错不算导入失败，也不盖掉换文件时的错
                 runCatching(afterImport)
             }

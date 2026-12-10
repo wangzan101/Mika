@@ -22,6 +22,7 @@ import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerEngine
 import com.wangzan101.mika.core.trigger.ConditionOutcome
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
+import com.wangzan101.mika.core.trigger.TriggerWindow
 import com.wangzan101.mika.core.trigger.TriggerWindowState
 import com.wangzan101.mika.core.trigger.rescheduledTo
 import com.wangzan101.mika.core.trigger.EditedSchedule
@@ -29,7 +30,10 @@ import com.wangzan101.mika.core.trigger.afterCheck
 import com.wangzan101.mika.core.trigger.conditionCheckGoal
 import com.wangzan101.mika.core.trigger.revertFire
 import com.wangzan101.mika.core.run.PauseFlag
+import com.wangzan101.mika.core.run.RunPhase
+import com.wangzan101.mika.core.run.RunStore
 import com.wangzan101.mika.core.run.StoredRun
+import com.wangzan101.mika.core.run.neverStartedScheduled
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.MikaPause
 import java.io.File
@@ -240,20 +244,53 @@ object TriggerRuntime {
     }
 
     private fun recoverActive(context: Context, store: FileTriggerStore, reason: String) {
+        val app = context.applicationContext as MikaApp
+        val runs = app.runStore.all()
         store.windows().filter { it.state in setOf(
             TriggerWindowState.Claimed, TriggerWindowState.Dispatched, TriggerWindowState.ActionDispatched,
-        ) }.forEach {
-            val trigger = store.get(it.triggerId)
-            if (trigger?.reminderText != null) {
-                runCatching { deliverReminder(context, store, trigger, it.key) }
-                    .onFailure { error -> store.mark(it.key, TriggerWindowState.Unknown, error::class.simpleName) }
-            } else {
-                store.mark(it.key, TriggerWindowState.Unknown, reason)
-                if (trigger != null && !hasSavedResult(context, it.key))
-                    runCatching { reportUncertain(context, trigger, it.key) }
-                        .onFailure { error -> Log.w("MikaTrigger", "could not report recovered task", error) }
+        ) }.forEach { window ->
+            val trigger = store.get(window.triggerId)
+            when {
+                trigger?.reminderText != null -> runCatching { deliverReminder(context, store, trigger, window.key) }
+                    .onFailure { error -> store.mark(window.key, TriggerWindowState.Unknown, error::class.simpleName) }
+                // 这一次的任务还在排队、一次都没开始执行:重新派发,当它还在排队;不写「结果待确认」,也不提示去核实
+                trigger != null && neverStartedScheduledRun(runs, window.key) != null ->
+                    restartQueued(context, app.runStore, store, trigger, window, runs)
+                else -> {
+                    store.mark(window.key, TriggerWindowState.Unknown, reason)
+                    if (trigger != null && !hasSavedResult(context, window.key))
+                        runCatching { reportUncertain(context, trigger, window.key) }
+                            .onFailure { error -> Log.w("MikaTrigger", "could not report recovered task", error) }
+                }
             }
         }
+    }
+
+    /**
+     * 这个时段派出去的任务一次都没开始执行(进程在它还排着队时被回收/重启):按原来的时段重新派发,当它还在排队。
+     * 旧的运行记录不会再有结果,记成结束;派不出去时按「未能启动」交代,不写成「结果待确认」。
+     */
+    private fun restartQueued(context: Context, runs: RunStore, store: FileTriggerStore,
+        trigger: TriggerDefinition, window: TriggerWindow, all: List<StoredRun>) {
+        // 完全退出:现在什么也不发,窗口和记录留着,下次打开再处理
+        if (FeatureFlags.get(context).quitRequested()) return
+        // 条件计划在检查阶段派的是只读检查;检查通过后的动作那一次按 ActionDispatched 认
+        val checking = window.state != TriggerWindowState.ActionDispatched && trigger.conditionGoal != null
+        // 旧的那条运行记录不会再有结果:先记成结束,结果由这次重新派发的运行交代
+        all.filter { it.triggerWindowKey == window.key && it.neverStartedScheduled }
+            .forEach { queued -> runCatching { runs.save(queued.copy(phase = RunPhase.Ended)) } }
+        try {
+            TaskService.startTrigger(context, trigger.goal, trigger.threadId, window.key,
+                if (checking) trigger.conditionCheckGoal(ZoneId.systemDefault()) else null,
+                if (checking) trigger.conditionGoal else null,
+                trigger.preauthorizedCallNumber, trigger.miniappId, trigger.miniappFeed, trigger.channelPeer)
+        } catch (error: Exception) {
+            runCatching { reportStartFailure(context, store, trigger, window.key, error) }
+                .onFailure { failure -> Log.w("MikaTrigger", "could not report restart failure", failure) }
+            return
+        }
+        // 派发前已记过账(Claimed)的,这次派出去了,和 TriggerEngine.fire 一样记成已派出
+        if (window.state == TriggerWindowState.Claimed) runCatching { store.mark(window.key, TriggerWindowState.Dispatched) }
     }
 
     private fun engine(context: Context, store: FileTriggerStore) = TriggerEngine(store,
@@ -341,6 +378,13 @@ object TriggerRuntime {
     private const val PROMPTED = "exact_alarm_prompted"
     private const val KEY_DEVICE_ZONE = "device_timezone"
 }
+
+/**
+ * 这个时段派出去的那次运行是不是还在排队、一次都没开始执行:是的话重启后重新派发,不当成结果不明。
+ * 已经开跑、被善后标成中断的运行,或者账本里根本没有这次运行,都按原来的方式交代。
+ */
+internal fun neverStartedScheduledRun(runs: List<StoredRun>, windowKey: String): StoredRun? =
+    runs.firstOrNull { it.triggerWindowKey == windowKey && it.neverStartedScheduled }
 
 /**
  * 把定时运行「结果不明」写进对话,带上这次运行创建时的对话代次(见 [StoredRun.epoch]):

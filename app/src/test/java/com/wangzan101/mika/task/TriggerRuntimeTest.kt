@@ -7,6 +7,7 @@ import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.StoredRun
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,5 +56,17 @@ class TriggerRuntimeTest {
         assertEquals("unverified", written.status)
         assertEquals(message, written.outcome)
         assertEquals("看天气", written.userText)
+    }
+
+    // 重启恢复时:这个时段派出去的那次任务还排着队、一次都没开始执行 → 重新派发,不当成结果不明
+    @Test fun onlyARunStillQueuedBeforeItStartedIsRestarted() {
+        val queued = StoredRun(RunId("run-queued"), thread, "看天气", RunPhase.Queued, triggerWindowKey = key)
+        assertEquals(queued.id, neverStartedScheduledRun(listOf(queued), key)?.id)
+
+        // 开跑过的、善后已标中断的照旧按结果不明交代;别的计划、账本里没有记录的也一样
+        assertNull(neverStartedScheduledRun(listOf(queued.copy(phase = RunPhase.Running)), key))
+        assertNull(neverStartedScheduledRun(listOf(queued.copy(phase = RunPhase.Interrupted)), key))
+        assertNull(neverStartedScheduledRun(listOf(queued.copy(triggerWindowKey = "plan:other")), key))
+        assertNull(neverStartedScheduledRun(emptyList(), key))
     }
 }

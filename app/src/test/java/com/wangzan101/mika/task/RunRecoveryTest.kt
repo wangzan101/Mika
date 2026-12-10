@@ -216,6 +216,32 @@ class RunRecoveryTest {
         assertEquals(RunPhase.Interrupted, rig.store.get(RunId("a"))?.phase)
     }
 
+    // 定时任务还在排队、一次都没开始执行时进程被回收:它什么都没做过,不算中断,也不写「中断」「结果待确认」的提示
+    @Test fun queuedScheduledRunIsNotInterruptedOrReported() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        rig.store.save(run("q", RunPhase.Queued).copy(triggerWindowKey = "plan:1"))
+
+        val interrupted = rig.recovery.recover()
+
+        assertTrue(interrupted.isEmpty())
+        assertEquals(RunPhase.Queued, rig.store.get(RunId("q"))?.phase)
+        assertTrue(rig.channel.sent.isEmpty())
+        assertTrue(rig.conversations.turns("thread-q").isEmpty())
+    }
+
+    // 对照:真正执行过的定时运行照旧按中断交代;没有定时窗口的排队运行没有可重新派发的时段,也照旧
+    @Test fun startedScheduledRunAndQueuedChatRunStillReportInterruption() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        rig.store.save(run("started", RunPhase.Running).copy(triggerWindowKey = "plan:2"))
+        rig.store.save(run("chat", RunPhase.Queued))
+
+        val interrupted = rig.recovery.recover()
+
+        assertEquals(setOf(RunId("started"), RunId("chat")), interrupted.map { it.id }.toSet())
+        assertEquals(RunPhase.Interrupted, rig.store.get(RunId("started"))?.phase)
+        assertEquals(RunPhase.Interrupted, rig.store.get(RunId("chat"))?.phase)
+    }
+
     // 早就告知过的中断运行不再提示
     @Test fun alreadyToldRunIsNotToldAgain() = runTest(UnconfinedTestDispatcher()) {
         val rig = Rig(this)

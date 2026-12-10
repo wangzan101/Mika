@@ -129,6 +129,9 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
             scope.launch { recorder.record() }.invokeOnCompletion { recorder.releaseRecording() }
         }
     } else null
+    // 华为系路由慢、开头几秒上行计数不准:从桥接开始算,下行有声音 4 秒就算开始,15 秒没开始才放弃;卡顿容忍 6 轮
+    val compat = CallAudioCompat.keepHandsetMicOpen
+    val bridgeStartedAt = SystemClock.elapsedRealtime()
     try {
         withTimeoutOrNull(remaining ?: Long.MAX_VALUE) {
             coroutineScope {
@@ -159,7 +162,8 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                         }
                         val bytes = stats.getLong("downBytes")
                         if (!w.aiActive) {
-                            if (callAudioHasStarted(greeting, bytes, stats.getLong("upBytes"), w.mediaCounters.heardOther())) {
+                            if (callAudioHasStarted(greeting, bytes, stats.getLong("upBytes"), w.mediaCounters.heardOther()) ||
+                                compat && bytes > 0 && SystemClock.elapsedRealtime() - bridgeStartedAt >= 4_000) {
                                 if (!notifications.show(w.id, notification, ringing = false)) {
                                     throw CallProblem(CallMsg.NOTIFICATION_UNAVAILABLE())
                                 }
@@ -170,12 +174,13 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                                         else CallMsg.ANSWERED_BRIDGING()))
                                 }
                                 publish()
-                            } else if (SystemClock.elapsedRealtime() - w.activeElapsed >= 7_000) {
+                            } else if (if (compat) SystemClock.elapsedRealtime() - bridgeStartedAt >= 15_000
+                                else SystemClock.elapsedRealtime() - w.activeElapsed >= 7_000) {
                                 throw CallMediaFailure(CallMsg.BRIDGE_TIMEOUT())
                             }
                         } else {
                             stalled = if (lastBytes == bytes) stalled + 1 else 0
-                            if (stalled >= 2) throw CallMediaFailure(CallMsg.CARRIER_INPUT_STALLED())
+                            if (stalled >= (if (compat) 6 else 2)) throw CallMediaFailure(CallMsg.CARRIER_INPUT_STALLED())
                         }
                         lastBytes = bytes
                     }

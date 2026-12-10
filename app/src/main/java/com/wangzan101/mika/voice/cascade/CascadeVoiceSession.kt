@@ -54,6 +54,10 @@ private sealed interface Heard {
  *
  * When the other side talks over the assistant ([bargeIn]) the reply stops; without barge-in, input is ignored while
  * the assistant is audible.
+ *
+ * With a [planner] (outgoing persona calls) each finished utterance first asks it whether to play a prepared line, stay
+ * quiet, or let the brain answer after a short filler. With [ignoreMarks] (the persona focus rule) a brain reply that
+ * starts with one of the marks is not spoken.
  */
 class CascadeVoiceSession internal constructor(
     private val brain: DeskBrain,
@@ -78,6 +82,10 @@ class CascadeVoiceSession internal constructor(
     listenLevels: UtteranceDetector.Levels? = null,
     /** 边合成边出声的朗读;出错且还没出声时退回 [speak]。null 为整句合成。 */
     private val speakStream: ((String) -> Flow<PcmAudioOut>)? = null,
+    /** 每轮先问它要不要照准备好的说;它由建它的一方关。 */
+    private val planner: TurnPlanner? = null,
+    /** 模型的回复以其中一个开头时整句不说(专注规则:这句不接)。 */
+    private val ignoreMarks: List<String> = emptyList(),
 ) : CallRealtimeSession {
     /** Synthesized speech: 16-bit mono PCM at [sampleRate]. */
     class PcmAudioOut(val pcm: ByteArray, val sampleRate: Int)
@@ -130,6 +138,7 @@ class CascadeVoiceSession internal constructor(
 
     init {
         scope.launch { thinkLoop() }
+        planner?.bind { text -> if (!closed && text.isNotBlank()) pieces(text).forEach(::prepare) }
     }
 
     override fun sendPcm16(bytes: ByteArray, byteCount: Int): Boolean {
@@ -162,6 +171,7 @@ class CascadeVoiceSession internal constructor(
     override fun sendGreeting(text: String): Boolean {
         if (closed || text.isBlank()) return false
         synchronized(lock) {
+            planner?.said(text)
             startReply {
                 brain.remember(text)
                 it.say(text)
@@ -330,12 +340,79 @@ class CascadeVoiceSession internal constructor(
                     else -> {
                         held = ""
                         emit(VolcRealtimeEvent.UserTranscript(text, isFinal = true, isCompleteFinal = true, isCurrentTurn = true))
-                        startReply { brain.reply(text, it) }
+                        val p = planner
+                        startReply { if (p != null) planned(p, text, it) else live(text, it) }
                     }
                 }
                 return false
             }
         }
+    }
+
+    /** 模型现想这一句;带 [ignoreMarks] 时回复开头是记号就整句不说。返回说出口的文字。 */
+    private suspend fun live(text: String, ctx: ReplyContext): String {
+        val gate = IgnoreGate(ignoreMarks, ctx)
+        brain.reply(text, gate)
+        gate.finish()
+        return gate.spoken.toString()
+    }
+
+    /** 计划器先定这句怎么回:不出声、直接说准备好的、或先垫一句再交给模型现想。计划器出错按现想处理。 */
+    private suspend fun planned(p: TurnPlanner, text: String, ctx: ReplyContext) {
+        val turn = try {
+            p.turn(text)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            PlannedTurn.Live("")
+        }
+        when (turn) {
+            PlannedTurn.Quiet -> brain.heard(text)
+            is PlannedTurn.Say -> {
+                brain.heard(text)
+                brain.remember(turn.text)
+                p.said(turn.text)
+                ctx.say(turn.text)
+            }
+            is PlannedTurn.Live -> {
+                if (turn.filler.isNotBlank()) ctx.say(turn.filler + "\n")
+                val reply = live(text, ctx)
+                p.said(listOf(turn.filler, reply).filter { it.isNotBlank() }.joinToString(""))
+            }
+        }
+    }
+
+    /**
+     * 把模型的回复先压住几个字,看开头是不是「不接」的记号:是就整句不说,不是就照常放出去。
+     * 记号是一整句的开头,所以只看去掉开头空白后的前几个字。
+     */
+    private class IgnoreGate(private val marks: List<String>, private val inner: ReplyContext) : ReplyContext {
+        private val head = StringBuilder()
+        private var decided = marks.isEmpty()
+        private var ignored = false
+        val spoken = StringBuilder()
+
+        override suspend fun say(delta: String) {
+            if (ignored) return
+            if (decided) return pass(delta)
+            head.append(delta)
+            val t = head.trimStart().toString()
+            if (marks.any { it.startsWith(t) && t.length < it.length }) return
+            decided = true
+            if (marks.any { t.startsWith(it) }) ignored = true else pass(head.toString())
+        }
+
+        /** 回复写完还没定(整句只有记号的前半截或空白):当作不接。 */
+        fun finish() {
+            decided = true
+        }
+
+        private suspend fun pass(delta: String) {
+            spoken.append(delta)
+            inner.say(delta)
+        }
+
+        override suspend fun callTool(name: String, arguments: JsonObject): JsonObject? = inner.callTool(name, arguments)
     }
 
     /** Records one failure; true (and the call is failed) when it cannot recover. */

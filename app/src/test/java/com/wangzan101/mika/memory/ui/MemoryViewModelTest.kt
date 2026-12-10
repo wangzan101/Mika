@@ -88,6 +88,15 @@ class MemoryViewModelTest {
         assertEquals(3, vm.ui.value.rows.size)
     }
 
+    // 设置页的搜索是用户主动查找:同一个词在好几条记忆里都有,也要都列出来,不能显示「没有找到」
+    @Test fun searchListsEveryMemoryContainingTheWord() = runTest {
+        store.add(MemoryKind.fact, "用户住在上海", listOf("家"), MemorySource("manual", atMs = 1)).getOrThrow()
+        store.add(MemoryKind.preference, "用户喜欢上海菜", listOf("口味"), MemorySource("manual", atMs = 1)).getOrThrow()
+        val vm = vm()
+        vm.search("上海"); runCurrent()
+        assertEquals(setOf("用户住在上海", "用户喜欢上海菜"), vm.ui.value.rows.map { it.content }.toSet())
+    }
+
     @Test fun editPersists() = runTest {
         val vm = vm()
         val id = vm.ui.value.rows.first { it.kind == MemoryKind.fact }.id

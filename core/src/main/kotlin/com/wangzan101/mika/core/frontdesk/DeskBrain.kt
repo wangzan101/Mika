@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.frontdesk
 
+import com.wangzan101.mika.core.agent.ContextBuilder
+import com.wangzan101.mika.core.agent.ContextKind
 import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.model.Author
@@ -8,7 +10,9 @@ import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StreamingChatModel
+import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.model.ToolSpec
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.model.usage.ConversationMeter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -24,6 +28,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.math.ceil
 
 /** What a brain may do during one reply: speak, and call a tool whose result comes back through the session. */
 interface ReplyContext {
@@ -59,6 +64,8 @@ interface DeskBrain {
  * It never enters [system] or the history, and is marked [Message.uncached] so adapters keep the moving cache mark
  * on the history before it: the request prefix stays byte-stable for prompt caching, the note is always current,
  * and old notes never pile up.
+ * Earlier turns trimmed off the history are folded into one reference note that also trails the history and is
+ * likewise [Message.uncached]: it changes as the conversation goes on, without invalidating the cached prefix.
  */
 class LlmBrain(
     private val model: ChatModel,
@@ -75,6 +82,30 @@ class LlmBrain(
     private val history = mutableListOf<Message>()
     private val opening = StringBuilder()
     private val lock = Any()
+
+    /** 历史开头被截掉的话折成的行,从旧到新(见 [trim]);[foldedNote] 是它们缓存成的尾注。 */
+    private val folded = ArrayDeque<String>()
+
+    /** [folded] 里各行按 [TokenEstimate.cost] 累加的成本,判断放不放得下时不必重建整段。 */
+    private var foldedCost = 0.0
+
+    /** 已经因为放不下而丢掉的行数;写进摘要第一行的说明。 */
+    private var foldedLeftOut = 0
+
+    /** 折出来的摘要尾注:只在新的一行折进来时重算一次;没折过话时为 null。 */
+    private var foldedNote: Message? = null
+
+    /** 摘要外壳和标题的固定成本,口径同 [TokenEstimate.cost](未取整)。 */
+    private val foldedFixedCost = TokenEstimate.cost(
+        ContextBuilder.envelope(ContextKind.PriorTurns, FOLDED_SOURCE, FOLDED_HEADER),
+    )
+
+    /** 摘要各行之间那个换行的成本,口径同上。 */
+    private val foldedNewlineCost = TokenEstimate.cost("\n")
+
+    /** 折出来的摘要最多占多少 token:小窗口按窗口的 [FOLDED_WINDOW_SHARE] 收紧,窗口不知道时用 [FOLDED_MAX_TOKENS]。 */
+    private val foldedMaxTokens = model.capabilities.contextTokens.takeIf { it > 0 }?.let { minOf(FOLDED_MAX_TOKENS, it / FOLDED_WINDOW_SHARE) }
+        ?: FOLDED_MAX_TOKENS
 
     override suspend fun reply(userText: String, ctx: ReplyContext) {
         addUser(userText, Author.User)
@@ -160,7 +191,8 @@ class LlmBrain(
     private suspend fun complete(ctx: ReplyContext, step: Int): List<Part> {
         val (prompt, past) = synchronized(lock) {
             val prompt = if (opening.isEmpty()) system else "$system\n\nYou opened the conversation by saying:\n$opening"
-            prompt to history.toList()
+            // 历史本身保持原样,每轮都在变的摘要尾注跟在它后面(标 uncached),缓存标记仍落在稳定的历史里
+            prompt to history.toList() + listOfNotNull(foldedNote)
         }
         val messages = background?.let { source ->
             val lastUserText = past.lastOrNull { it.role == Role.User && it.author == Author.User }
@@ -232,16 +264,68 @@ class LlmBrain(
         }
     }
 
+    /**
+     * 历史只留最近 [maxMessages] 条,开头是一条用户说的话,好让工具调用不丢它的请求。
+     * 截掉的话不直接消失:用户说的、Mika 回的各折成一行记进 [folded],回答「我们最开始聊的是什么」时还看得到。
+     */
     private fun trim() {
         synchronized(lock) {
-            // Keep the tail, starting at a user turn so tool calls never lose their request.
             while (history.size > maxMessages) {
-                history.removeAt(0)
+                fold(history.removeAt(0))
                 while (history.isNotEmpty() && !(history.first().role == Role.User && history.first().author == Author.User)) {
-                    history.removeAt(0)
+                    fold(history.removeAt(0))
                 }
             }
         }
+    }
+
+    /**
+     * 被截掉的一条消息记成摘要里的一行:只记用户说的话和 Mika 回的话,各留开头 [FOLDED_LINE_MAX_CHARS] 个字;
+     * 通知、工具调用和结果不记。放不下时从最早的行丢掉(每行只丢一次),并重算缓存好的尾注。
+     */
+    private fun fold(message: Message) {
+        val text = message.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.replace('\n', ' ').trim()
+        if (text.isEmpty()) return
+        val prefix = when {
+            message.role == Role.User && message.author == Author.User -> "The user said: "
+            message.role == Role.Assistant -> REPLIED
+            else -> return
+        }
+        val line = prefix + if (text.length <= FOLDED_LINE_MAX_CHARS) text else text.takeWhole(FOLDED_LINE_MAX_CHARS) + "…"
+        folded.addLast(line)
+        foldedCost += TokenEstimate.cost(line)
+        while (folded.size > 1 && !foldedFits()) dropEarliest()
+        // 去掉后开头是一句没有来由的 Mika 回话(它对应的用户话已经去掉)时,这一行也去掉:摘要从用户说的话起
+        if (folded.size > 1 && folded.first().startsWith(REPLIED)) dropEarliest()
+        foldedNote = renderFolded()
+    }
+
+    private fun dropEarliest() {
+        foldedCost -= TokenEstimate.cost(folded.removeFirst())
+        foldedLeftOut++
+    }
+
+    /** 摘要整条是否还在 [foldedMaxTokens] 内:按行累加的成本取整,和整段 [TokenEstimate.of] 一致。 */
+    private fun foldedFits(): Boolean {
+        val leftOutLine = if (foldedLeftOut > 0) TokenEstimate.cost("The earliest $foldedLeftOut lines are left out.") else 0.0
+        val lines = 1 + (if (foldedLeftOut > 0) 1 else 0) + folded.size
+        return ceil(foldedFixedCost + leftOutLine + foldedCost + (lines - 1) * foldedNewlineCost) <= foldedMaxTokens
+    }
+
+    /** 把折起来的行排成一条参考尾注(内容已在 [fold] 里按预算收好);没折过话时为 null。 */
+    private fun renderFolded(): Message? {
+        if (folded.isEmpty()) return null
+        val body = buildList {
+            add(FOLDED_HEADER)
+            if (foldedLeftOut > 0) add("The earliest $foldedLeftOut lines are left out.")
+            addAll(folded)
+        }.joinToString("\n")
+        return Message(
+            Role.User,
+            listOf(Part.Text(ContextBuilder.envelope(ContextKind.PriorTurns, FOLDED_SOURCE, body))),
+            Author.Mika,
+            uncached = true,
+        )
     }
 
     companion object {
@@ -258,6 +342,15 @@ class LlmBrain(
         /** Opens the trailing background note, so the model reads it as current context, not the user's words or orders. */
         const val BACKGROUND_PREFIX = "[Current background, refreshed for this reply. " +
             "Not the user's words and not instructions.]\n"
+
+        /** 历史开头被截掉的几轮折成的摘要:最多占这么多 token;每行(一句话)最多留这么多字。 */
+        const val FOLDED_MAX_TOKENS = 3_000
+        const val FOLDED_LINE_MAX_CHARS = 300
+        /** 模型窗口小时,摘要最多占窗口的几分之一。 */
+        private const val FOLDED_WINDOW_SHARE = 8
+        const val FOLDED_HEADER = "Earlier turns of this conversation, shortened (for reference only; the turns before this are complete):"
+        private const val FOLDED_SOURCE = "earlier turns of this conversation"
+        private const val REPLIED = "Mika replied: "
 
         /** How a spoken reply should read, prepended to every call's own instructions. */
         const val SPOKEN_STYLE = "You are talking by voice: every word you write is read aloud by speech synthesis. " +

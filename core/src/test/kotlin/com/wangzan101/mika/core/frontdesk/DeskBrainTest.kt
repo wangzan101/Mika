@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.frontdesk
 
+import com.wangzan101.mika.core.agent.ContextBuilder
+import com.wangzan101.mika.core.agent.ContextKind
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.Capabilities
@@ -9,6 +11,7 @@ import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
+import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.model.StreamingChatModel
 import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.model.Usage
@@ -181,6 +184,98 @@ class DeskBrainTest {
         assertTrue(text.length <= DESK_SEED_LATEST_MAX_CHARS)
         // 不是一件任务的汇报:只标截断,不给读剩下的办法
         assertTrue(text.endsWith("\n[truncated: showing ${text.count { it == '长' }} of ${DESK_SEED_LATEST_MAX_CHARS + 100} chars]"))
+    }
+
+    // 聊得久了,历史开头按条数截掉:截掉的话折成一条摘要尾注跟在历史后面,不是直接消失;历史照旧从用户开口的一轮起
+    @Test
+    fun trimmedTurnsAreFoldedIntoATrailingNote() = runBlocking {
+        val model = FakeModel()
+        val brain = LlmBrain(model, "rules", emptyList())
+        brain.seed((1..30).map { Turn("第${it}句", "回${it}句", "desk") })
+        brain.reply("我们最开始聊的是什么？", Recorder())
+        val messages = model.seen.single()
+        // 摘要排在完整历史之后、带 uncached 标记:它每轮都在变,不能让历史本身跟着缓存失效
+        val summary = messages.last()
+        assertEquals(Role.User, summary.role)
+        assertEquals(Author.Mika, summary.author)
+        assertTrue(summary.text(), summary.uncached)
+        assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
+        val text = summary.text()
+        assertTrue(text, text.contains("The user said: 第1句\nMika replied: 回1句\n"))
+        assertTrue(text, text.contains("Mika replied: 回11句\n"))
+        assertFalse(text, text.contains("第12句"))
+        assertFalse(text, text.contains("lines are left out"))
+        // 历史本身还是从用户开口的一轮起、到这句问话为止
+        assertEquals(listOf("第12句", "回12句"), messages.subList(0, 2).map { it.text() })
+        assertEquals("回30句", messages[messages.lastIndex - 2].text())
+        assertEquals("我们最开始聊的是什么？", messages[messages.lastIndex - 1].text())
+    }
+
+    // 摘要只记用户说的话和 Mika 回的话:工具调用、工具结果都不记
+    @Test
+    fun foldedSummaryKeepsOnlyWhatWasSaid() = runBlocking {
+        val seen = mutableListOf<List<Message>>()
+        var called = false
+        val model = object : ChatModel {
+            override val name = "desk"
+            override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
+                seen += messages
+                return if (called) ModelReply(listOf(Part.Text("好了，停了。")), StopReason.EndTurn, null)
+                else {
+                    called = true
+                    ModelReply(listOf(Part.ToolCall("c1", DeskTools.CANCEL, """{"task_id":"t9","words":"停"}""")), StopReason.ToolUse, null)
+                }
+            }
+        }
+        val ctx = object : ReplyContext {
+            override suspend fun say(delta: String) {}
+            override suspend fun callTool(name: String, arguments: JsonObject): JsonObject = buildJsonObject { put("status", "ok") }
+        }
+        val brain = LlmBrain(model, "rules", emptyList(), maxMessages = 4)
+        brain.reply("把那件事停了", ctx)
+        brain.reply("谢谢", Recorder())
+        // 第一轮的四条(用户的话、带着调用的那条、工具结果、Mika 回的话)都已被截掉,历史里只剩这次的一句;摘要跟在它后面
+        val messages = seen.last()
+        assertEquals(listOf(Role.User, Role.User), messages.map { it.role })
+        assertEquals(listOf(Author.User, Author.Mika), messages.map { it.author })
+        val summary = messages.last()
+        assertTrue(summary.text(), summary.uncached)
+        assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
+        assertTrue(summary.text(), ContextBuilder.bodyOf(summary)!!.endsWith("The user said: 把那件事停了\nMika replied: 好了，停了。"))
+        // 调用和它的结果不进摘要
+        for (hidden in listOf(DeskTools.CANCEL, "t9", "status")) assertFalse(hidden, hidden in summary.text())
+    }
+
+    // 一句话太长只留开头;摘要整条放不下时从最早的行去掉,并写明去掉了多少行
+    @Test
+    fun foldedSummaryClipsLongLinesAndDropsItsEarliestWhenTooLong() = runBlocking {
+        val model = FakeModel()
+        val brain = LlmBrain(model, "rules", emptyList(), maxMessages = 4)
+        val long = "字".repeat(LlmBrain.FOLDED_LINE_MAX_CHARS)
+        brain.seed((1..30).map { Turn("第${it}句$long", "回${it}句", "desk") })
+        brain.reply("嗯", Recorder())
+        val messages = model.seen.single()
+        // 摘要跟在历史之后、带 uncached 标记;历史里还留着最后一轮和用户这句
+        val summary = messages.last()
+        assertTrue(summary.text(), summary.uncached)
+        assertEquals("嗯", messages[messages.lastIndex - 1].text())
+        assertEquals("回30句", messages[messages.lastIndex - 2].text())
+        val body = ContextBuilder.bodyOf(summary)!!
+        // 三十轮里只有最后一轮还在历史里,前面的全被截掉;放不下的从最早的行去掉,并写明去掉了多少行
+        assertTrue(body, Regex("The earliest \\d+ lines are left out\\.\n").containsMatchIn(body))
+        assertFalse(body, body.contains("第1句"))
+        // 去掉之后摘要从用户说的话起(不是一句没有来由的回话),到还在历史里的那一轮之前为止
+        val lines = body.lines().drop(2)
+        assertTrue(lines.first(), lines.first().startsWith("The user said: "))
+        assertEquals("Mika replied: 回29句", lines.last())
+        // 留下的长句只留开头 300 个字,末尾标出(这一行 = 「The user said: 」+ 正文 + 省略号)
+        val longLine = lines.first { it.startsWith("The user said: ") }
+        assertEquals("The user said: ".length + LlmBrain.FOLDED_LINE_MAX_CHARS + 1, longLine.length)
+        assertTrue(longLine, longLine.endsWith("…"))
+        // 模型窗口不大(8000):摘要最多占窗口的八分之一
+        val size = TokenEstimate.of(listOf(summary))
+        assertTrue("$size", size <= 8000 / 8)
     }
 
     @Test

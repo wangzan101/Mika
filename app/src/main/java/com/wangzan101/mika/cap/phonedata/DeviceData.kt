@@ -31,6 +31,8 @@ import com.wangzan101.mika.core.device.shell.PermissionCommands
 import com.wangzan101.mika.device.MainScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -178,57 +180,14 @@ internal class DeviceData(private val context: Context, private val shell: Shell
     }
 
     /** 按安装包和用户数据总量倒序列出应用;dataBytes 已包含 cacheBytes。 */
-    fun storage(args: JsonObject): JsonObject {
+    suspend fun storage(args: JsonObject): JsonObject {
         val manager = context.getSystemService(StorageStatsManager::class.java)
             ?: return failResult("storage_stats_unavailable", "Android StorageStatsManager is unavailable.")
         val installed = pm.getInstalledApplications(0)
-        val rows = ArrayList<Pair<Long, JsonObject>>(installed.size)
-        val failures = mutableListOf<JsonObject>()
-        var securityFailures = 0
-
-        for (info in installed) {
-            try {
-                val stats = retryStorageQuery {
-                    manager.queryStatsForPackage(
-                        info.storageUuid,
-                        info.packageName,
-                        UserHandle.getUserHandleForUid(info.uid),
-                    )
-                }
-                val totalBytes = stats.appBytes + stats.dataBytes
-                val appName = runCatching { pm.getApplicationLabel(info).toString() }
-                    .getOrNull()?.takeIf(String::isNotBlank) ?: info.packageName
-                rows += totalBytes to buildJsonObject {
-                    put("package", info.packageName)
-                    put("app", appName)
-                    put("app_bytes", stats.appBytes)
-                    put("data_bytes", stats.dataBytes)
-                    put("cache_bytes", stats.cacheBytes)
-                    put("total_bytes", totalBytes)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (e is SecurityException) securityFailures++
-                failures += buildJsonObject {
-                    put("package", info.packageName)
-                    put("error", e.javaClass.simpleName)
-                }
-            }
-        }
-
-        if (installed.isNotEmpty() && rows.isEmpty() && securityFailures == installed.size) {
-            throw SecurityException("Usage access is not granted to Mika.")
-        }
-
-        val ranked = rows.sortedByDescending { it.first }.take(args.limit())
-        return okResult {
-            put("scanned_packages", installed.size)
-            put("readable_packages", rows.size)
-            put("failed_packages", failures.size)
-            put("returned", ranked.size)
-            put("apps", JsonArray(ranked.map { it.second }))
-            if (failures.isNotEmpty()) put("failures", JsonArray(failures.take(3)))
+        return storageReport(installed, args.limit(), { it.packageName }) { info ->
+            val stats = manager.queryStatsForPackage(info.storageUuid, info.packageName, UserHandle.getUserHandleForUid(info.uid))
+            val appName = runCatching { pm.getApplicationLabel(info).toString() }.getOrNull()?.takeIf(String::isNotBlank) ?: info.packageName
+            StorageRow(info.packageName, appName, stats.appBytes, stats.dataBytes, stats.cacheBytes)
         }
     }
 
@@ -436,10 +395,61 @@ internal class DeviceData(private val context: Context, private val shell: Shell
     }
 }
 
-/** 系统存储统计初始化期间,第一次查询包可能暂时失败,最多重试一次。 */
+/** 一个应用的存储占用;[dataBytes] 已包含 [cacheBytes]。 */
+internal data class StorageRow(val pkg: String, val app: String, val appBytes: Long, val dataBytes: Long, val cacheBytes: Long) {
+    val totalBytes get() = appBytes + dataBytes
+}
+
+/**
+ * 逐个查已安装应用的存储占用,按总量倒序取前 [limit] 项。
+ * 没有「使用情况访问」时查别的应用抛 [SecurityException](查 Mika 自己同 uid 不需要权限,会成功):遇到第一个就直接抛出,
+ * 交给 [AndroidPhoneData] 补授权再试,仍不行由工具报 permission_missing,不返回只有 Mika 一项的列表。
+ * 别的失败记下来照常往下;几百个包各一次系统调用,每个之前看一眼任务是否已取消。
+ */
+internal suspend fun <T> storageReport(installed: List<T>, limit: Int, name: (T) -> String, query: (T) -> StorageRow): JsonObject {
+    val rows = ArrayList<StorageRow>(installed.size)
+    val failures = mutableListOf<JsonObject>()
+    for (info in installed) {
+        currentCoroutineContext().ensureActive()
+        try {
+            rows += retryStorageQuery { query(info) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SecurityException) {
+            throw e
+        } catch (e: Exception) {
+            failures += buildJsonObject {
+                put("package", name(info))
+                put("error", e.javaClass.simpleName)
+            }
+        }
+    }
+    val ranked = rows.sortedByDescending { it.totalBytes }.take(limit)
+    return okResult {
+        put("scanned_packages", installed.size)
+        put("readable_packages", rows.size)
+        put("failed_packages", failures.size)
+        put("returned", ranked.size)
+        put("apps", JsonArray(ranked.map { r ->
+            buildJsonObject {
+                put("package", r.pkg)
+                put("app", r.app)
+                put("app_bytes", r.appBytes)
+                put("data_bytes", r.dataBytes)
+                put("cache_bytes", r.cacheBytes)
+                put("total_bytes", r.totalBytes)
+            }
+        }))
+        if (failures.isNotEmpty()) put("failures", JsonArray(failures.take(3)))
+    }
+}
+
+/** 系统存储统计初始化期间,第一次查询包可能暂时失败,最多重试一次;没权限([SecurityException])重试也没用,直接抛出。 */
 internal fun <T> retryStorageQuery(query: () -> T): T = try {
     query()
 } catch (e: CancellationException) {
+    throw e
+} catch (e: SecurityException) {
     throw e
 } catch (_: Exception) {
     query()

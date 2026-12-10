@@ -35,6 +35,9 @@ interface CallRealtimeSession : AutoCloseable {
     /** 播放端回报:最近一次清空之后送出的声音,还有 [ms] 毫秒没真正播出去(排在桥接队列、管道或播放轨里)。 */
     fun playbackPending(ms: Long) {}
 
+    /** 接下来要说的这句话可以先准备(先合成好,说的时候不再等);协议自己生成声音的什么也不做。 */
+    fun prepareSpeech(text: String) {}
+
     /** 用户打字说的话,当成一句话来回;不支持返回 false。 */
     fun sendUserText(text: String): Boolean = false
     override fun close()

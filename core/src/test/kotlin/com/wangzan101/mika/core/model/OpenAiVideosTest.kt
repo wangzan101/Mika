@@ -8,10 +8,14 @@ import org.junit.Test
 
 /** OpenAI 视频接口(Videos API)的声明对照官方文档:seconds 4/8/12,size 宽x高。 */
 class OpenAiVideosTest {
-    @Test fun servesOpenAiAndHttpsV1Gateways() {
+    @Test fun servesOnlyTheOfficialOpenAiAddress() {
         assertTrue(OpenAiVideos.serves("https://api.openai.com/v1"))
-        assertTrue(OpenAiVideos.serves("https://relay.example.com/v1/"))
-        assertFalse(OpenAiVideos.serves("http://relay.example.com/v1"))
+        assertTrue(OpenAiVideos.serves(" https://api.openai.com/v1/ "))
+        // 以 /v1 结尾的「OpenAI 兼容」地址大多没有 /videos,不认
+        assertFalse(OpenAiVideos.serves("https://relay.example.com/v1/"))
+        assertFalse(OpenAiVideos.serves("https://api.moonshot.cn/v1"))
+        assertFalse(OpenAiVideos.serves("https://api.openai.com.evil.example/v1"))
+        assertFalse(OpenAiVideos.serves("http://api.openai.com/v1"))
         assertFalse(OpenAiVideos.serves("https://api.deepseek.com"))
         assertFalse(OpenAiVideos.serves("https://relay.example.com/api/v3"))
         assertFalse(OpenAiVideos.serves("not a url"))

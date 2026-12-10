@@ -28,12 +28,12 @@ import java.net.NoRouteToHostException
 import java.net.UnknownHostException
 
 /**
- * OpenAI 的视频接口(`POST /v1/videos`,Sora 2 同款),以及照它实现的兼容网关。依据 OpenAI 文档(Video generation / Videos API):
+ * OpenAI 的视频接口(`POST /v1/videos`,Sora 2 同款)。依据 OpenAI 文档(Video generation / Videos API):
  * - 提交:`model`、`prompt`、`seconds`("4" / "8" / "12")、`size`(宽x高:720x1280、1280x720;sora-2-pro 另有 1024x1792、1792x1024);
  *   带首帧时用 multipart,文件放 `input_reference`(图要和 size 同尺寸,服务商不合就拒,Mika 不裁)。
  * - 轮询 `GET /videos/{id}`:queued / in_progress / completed / failed;完成后 `GET /videos/{id}/content` 取 MP4。放弃时 `DELETE /videos/{id}`。
- * 认地址:OpenAI 官方 `https://api.openai.com/v1`,以及路径以 `/v1` 结尾的 https 地址(常见的 OpenAI 兼容网关写法)。
- * 方舟的官方地址排在前面,仍走 [ArkSeedance];明文 http 不认。
+ * 认地址:只认 OpenAI 官方 `https://api.openai.com`。地址以 `/v1` 结尾的「OpenAI 兼容」服务商(Moonshot、Groq、Mistral、
+ * xAI、OpenRouter 等)大多没有 `/videos`,按路径认会把它们都列成能生成视频、选了就 404;兼容网关要用,以后另加显式开关。
  */
 object OpenAiVideos : VideoBackend {
     override val id = "openai-videos"
@@ -45,7 +45,7 @@ object OpenAiVideos : VideoBackend {
     override fun serves(baseUrl: String): Boolean {
         val url = baseUrl.trim().toHttpUrlOrNull() ?: return false
         if (!url.isHttps) return false
-        return url.host == "api.openai.com" || url.encodedPath.trimEnd('/').endsWith("/v1")
+        return url.host == "api.openai.com" && url.port == 443
     }
 
     override fun capabilities(model: String): VideoCapabilities = VideoCapabilities(

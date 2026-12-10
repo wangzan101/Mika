@@ -248,6 +248,28 @@ class OpenAiCompatModelTest {
         assertEquals(StopReason.EndTurn, r.stopReason)
     }
 
+    /** 网关用空的 `data:` 行保活:这种事件没有内容,跳过,不当成坏 JSON 把整条回复打断。 */
+    @Test fun emptyDataEventsAreSkipped() = runTest {
+        val body = "data: {\"choices\":[{\"delta\":{\"content\":\"先\"}}]}\n\n" +
+            "data:\n\n" + "data: \n\n" +
+            "data: {\"choices\":[{\"delta\":{\"content\":\"好\"},\"finish_reason\":\"stop\"}]}\n\n" +
+            "data: [DONE]\n\n"
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body))
+        val streamed = model().completeStreaming("s", user, emptyList()) {}
+        assertEquals(listOf(Part.Text("先好")), streamed.parts)
+        assertEquals(StopReason.EndTurn, streamed.stopReason)
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body))
+        val whole = model().complete("s", user, emptyList())
+        assertEquals(listOf(Part.Text("先好")), whole.parts)
+    }
+
+    /** A stream made only of empty events still counts as an empty reply, not as a success. */
+    @Test fun streamOfOnlyEmptyEventsIsStillAnEmptyReply() = runTest {
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data:\n\ndata: \n\ndata: [DONE]\n\n"))
+        val e = runCatching { model().completeStreaming("s", user, emptyList()) {} }.exceptionOrNull()
+        assertTrue(e is ModelError.BadResponse)
+    }
+
     /** 没有参数的工具,有的适配器给 `""`:当成 `{}`,免得调用方按 JSON 解析失败。 */
     @Test fun blankToolCallArgumentsBecomeEmptyObject() = runTest {
         server.enqueue(ok("""{"choices":[{"finish_reason":"tool_calls","message":{"content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"get_time","arguments":""}}]}}]}"""))

@@ -315,7 +315,9 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         }, conversations, scope, records = com.wangzan101.mika.record.RunStore(app).reader(), label = labels::label,
             appLabel = { com.wangzan101.mika.task.ConfirmationNotifier.appLabel(app, it) },
             languageTag = { com.wangzan101.mika.i18n.AppLanguage.resolved(app).tag },
-            scheduledLocalChannel = localChannel(scheduled = true))
+            scheduledLocalChannel = localChannel(scheduled = true),
+            // 上个进程里任务等用户时发的「需要你」通知:任务已经不在,一并撤掉
+            clearStaleNotices = { TaskService.clearStaleAttention(app) })
     }
 
     /** 站点登记表(登录过的网站等):设置页和标签池共用。 */

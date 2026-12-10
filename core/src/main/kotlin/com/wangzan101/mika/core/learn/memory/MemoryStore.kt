@@ -165,6 +165,17 @@ class MemoryStore(
         true
     }
 
+    /**
+     * 对一条待批准的做法点「不要」(结果卡片和设置页「待确认」共用)。条目已经不是待批准的(在别处批准过):不动它,
+     * 撤销令牌还有效也不撤。[token] 是当初那次新增或修改的撤销令牌:还有效(没重启过)就撤销它;
+     * 失效后(令牌只在内存里)按条目有没有旧内容处理:改的是已有条目就恢复原来那份并保持生效([revertPending]),全新的一条才删掉。
+     */
+    fun rejectPending(id: String, token: String?): Boolean = synchronized(lock) {
+        if (_items.value.none { it.id == id && it.status == MemoryStatus.pending }) return false
+        if (token != null && undo(token)) return true
+        revertPending(id) || forget(id).isSuccess
+    }
+
     fun setPinned(id: String, pinned: Boolean): Unit = synchronized(lock) {
         if (!loaded) return
         val cur = _items.value

@@ -110,9 +110,11 @@ class ReplayerTest {
     @Test fun divergesOnMissingAnchor() = runTest {
         val s = Notes.screen()
         s.pages["home"] = listOf(Notes.home[1], ui("@e4", "text", "登录", listOf(0, 0, 999, 60), clickable = false))
-        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x天气")))
-        assertTrue(out is ReplayOutcome.Diverged); assertEquals(1, out.done)
-        assertFalse((out as ReplayOutcome.Diverged).executed)
+        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x天气"))) as ReplayOutcome.Diverged
+        assertEquals(1, out.done)
+        assertFalse(out.executed)
+        // 页面和记录对不上:路线本身的问题,算一次对不上
+        assertFalse(out.blocked)
         assertTrue(s.taps.isEmpty()); assertTrue(s.typed.isEmpty())
     }
 
@@ -161,6 +163,8 @@ class ReplayerTest {
         assertTrue(out is ReplayOutcome.Diverged); assertEquals(1, out.done)
         // 点下去了,只是没看到预期变化:交还时要让模型知道这一步已经执行过
         assertTrue((out as ReplayOutcome.Diverged).executed)
+        // 页面是停着的,就是没出现预期变化:路线对不上
+        assertFalse(out.blocked)
         assertEquals(listOf("新建"), s.taps)
     }
 
@@ -258,5 +262,32 @@ class ReplayerTest {
         assertFalse(out.executed)
         assertEquals("app_in_use_by_other_task", out.error)
         assertEquals(1, s.opened)
+    }
+
+    // 用户正在自己的屏幕上用这个 App:这一步没做,是环境原因,不说明路线对不上
+    @Test fun appInUseByUserIsBlockedNotAMiss() = runTest {
+        val s = Notes.screen()
+        val busy = object : ScreenPort by s {
+            override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = ActionResult.Failed("app_in_use_by_user")
+        }
+        val out = replayer(busy).run(RouteChoice(Notes.route(), listOf("今天天气不错"))) as ReplayOutcome.Diverged
+        assertEquals(0, out.done)
+        assertFalse(out.executed)
+        assertTrue(out.blocked)
+        assertTrue(s.taps.isEmpty())
+    }
+
+    // 动作前那一屏还在加载(读到一半页面还在变):锚点、目标可能只是还没出来,这一下判断不了,不算对不上
+    @Test fun pageStillLoadingBeforeActionIsBlocked() = runTest {
+        val s = Notes.screen()
+        s.pages["home"] = listOf(Notes.home[1], ui("@e4", "text", "登录", listOf(0, 0, 999, 60), clickable = false))
+        val loading = object : ScreenPort by s {
+            override suspend fun snapshot() = s.snapshot().copy(changedDuringRead = true)
+        }
+        val out = replayer(loading).run(RouteChoice(Notes.route(), listOf("x天气"))) as ReplayOutcome.Diverged
+        assertEquals(1, out.done)
+        assertFalse(out.executed)
+        assertTrue(out.blocked)
+        assertTrue(s.taps.isEmpty()); assertTrue(s.typed.isEmpty())
     }
 }

@@ -3,6 +3,8 @@ package com.wangzan101.mika.memory
 import android.content.Context
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.ui.LearningActions
+import com.wangzan101.mika.core.learn.replay.restored
+import com.wangzan101.mika.knowledge.FileRouteStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -24,6 +26,9 @@ class AppLearningActions(private val context: Context, private val memory: Memor
         } }
     }
     override suspend fun deleteSkill(name: String) = io { skills.remove(name) }
+    // 重新启用一条路线:清掉失误计数(见 [com.wangzan101.mika.core.learn.replay.restored]),下次又能照着做
+    override suspend fun restoreRoute(id: String) = io { FileRouteStore.shared(context).update(id) { it.restored() } }
+    override suspend fun deleteRoute(id: String) = io { FileRouteStore.shared(context).remove(id) }
     override suspend fun save(notes: RunNotes) {
         memory.publish(notes)
         io {

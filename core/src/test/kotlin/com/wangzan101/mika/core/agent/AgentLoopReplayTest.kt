@@ -12,8 +12,11 @@ import com.wangzan101.mika.core.learn.replay.Events
 import com.wangzan101.mika.core.learn.replay.MemRoutes
 import com.wangzan101.mika.core.learn.replay.Notes
 import com.wangzan101.mika.core.learn.replay.PagedScreen
+import com.wangzan101.mika.core.learn.replay.ROUTE_DISABLED_STATE
 import com.wangzan101.mika.core.learn.replay.RouteMatcher
 import com.wangzan101.mika.core.learn.replay.ui
+import com.wangzan101.mika.core.screen.uistate.ActionResult
+import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import com.wangzan101.mika.core.safety.verify.Verifier
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -31,10 +34,10 @@ class AgentLoopReplayTest {
     private val pass = """{"checks": [{"criterion": "t", "status": "met", "quote": "新笔记"}], "verdict": "pass", "reason": "屏上有"}"""
     private val goal = "在备忘录里写今天天气不错"
 
-    private class Run(val sink: Events, val main: FakeModel, val store: MemRoutes, val screen: PagedScreen)
+    private class Run(val sink: Events, val main: FakeModel, val store: MemRoutes, val screen: ScreenPort)
 
     private fun run(
-        screen: PagedScreen = Notes.screen(), store: MemRoutes = MemRoutes(Notes.route()), main: FakeModel = FakeModel(finish),
+        screen: ScreenPort = Notes.screen(), store: MemRoutes = MemRoutes(Notes.route()), main: FakeModel = FakeModel(finish),
         matcher: ChatModel = FakeModel(text(pick)), flags: SpeedFlags = SpeedFlags(replay = true), verifier: Verifier? = null,
         task: String = goal,
         /** 交出回答后判的结局(产品里在结果交给用户之后才判);路线只在办成时记成功。 */
@@ -142,12 +145,38 @@ class AgentLoopReplayTest {
         assertTrue(m.requests.isEmpty())
     }
 
+    // 用户正在用路线里的 App 时两次都没能照着做:这是环境原因,路线不该被停用
+    @Test fun blockedStepsDoNotCountTowardsDisabling() {
+        val store = MemRoutes(Notes.route())
+        fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
+            override suspend fun openApp(packageName: String, cold: Boolean) = ActionResult.Failed("app_in_use_by_user")
+        } }
+        val runs = List(2) { run(screen = busy(), store = store) }
+        val r1 = store.m["r1"]!!
+        assertFalse(r1.disabled)
+        assertEquals(0, r1.consecutiveMisses)
+        // 也没留下「路线被停用」的那一笔
+        assertTrue(runs.all { r -> r.sink.all.none { it is RunEvent.State && it.name == ROUTE_DISABLED_STATE } })
+    }
+
+    // 页面两次和记录对不上:路线停用,任务里记下这一笔(结果卡片据此告诉用户)
+    @Test fun disablingRouteIsRecorded() {
+        val store = MemRoutes(Notes.route())
+        fun broken() = Notes.screen().apply { pages["home"] = listOf(ui("@e4", "text", "请先登录", listOf(0, 0, 999, 60), clickable = false)) }
+        val first = run(screen = broken(), store = store)
+        assertTrue(first.sink.all.none { it is RunEvent.State && it.name == ROUTE_DISABLED_STATE })
+        val second = run(screen = broken(), store = store)
+        val noted = second.sink.all.filterIsInstance<RunEvent.State>().filter { it.name == ROUTE_DISABLED_STATE }
+        assertEquals(listOf("r1"), noted.map { it.detail })
+    }
+
     @Test fun replayOffNoMatcherCall() {
         val m = FakeModel()
-        val r = run(matcher = m, flags = SpeedFlags.OFF)
+        val s = Notes.screen()
+        val r = run(screen = s, matcher = m, flags = SpeedFlags.OFF)
         assertTrue(m.requests.isEmpty())
         assertTrue(r.sink.all.none { it is RunEvent.Replay })
-        assertTrue(r.screen.typed.isEmpty())
+        assertTrue(s.typed.isEmpty())
     }
 
     @Test fun noModelCallsDuringReplay() {

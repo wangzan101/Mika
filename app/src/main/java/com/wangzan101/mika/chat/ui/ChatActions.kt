@@ -56,6 +56,9 @@ interface LearningActions {
     fun viewSkill(draftId: String)
     suspend fun restoreSkill(name: String)
     suspend fun deleteSkill(name: String)
+    /** 重新启用一条停用的操作路线([id] 是路线编号);默认不做,测试里按需要换成记录调用。 */
+    suspend fun restoreRoute(id: String) {}
+    suspend fun deleteRoute(id: String) {}
     /** 提示改了(撤销、批准后去掉那一行):存进对话并通知界面。 */
     suspend fun save(notes: RunNotes)
 }

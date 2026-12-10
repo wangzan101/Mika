@@ -14,6 +14,7 @@ import com.wangzan101.mika.core.learn.replay.ReplayOutcome
 import com.wangzan101.mika.core.learn.replay.Replayer
 import com.wangzan101.mika.core.learn.replay.Route
 import com.wangzan101.mika.core.learn.replay.RouteMatcher
+import com.wangzan101.mika.core.learn.replay.ROUTE_DISABLED_STATE
 import com.wangzan101.mika.core.screen.map.ScreenMapStore
 import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.tool.Verb
@@ -83,15 +84,23 @@ internal class RouteReplay(
         )
         val out = replayer.run(choice)
         replayed = choice.route to out
+        var disabledNow = false
         update(choice.route.id) { r ->
             when (out) {
                 is ReplayOutcome.Diverged -> {
-                    val misses = if (r.missStep == out.done) r.consecutiveMisses + 1 else 1
-                    r.copy(consecutiveMisses = misses, missStep = out.done, disabled = r.disabled || misses >= ROUTE_MISSES_TO_DISABLE, lastUsedMs = clock())
+                    // 因为环境原因没执行或没能判断的那一步(用户正用着这个 App、读不到屏……)不算对不上,连续次数不动
+                    if (out.blocked) r.copy(lastUsedMs = clock())
+                    else {
+                        val misses = if (r.missStep == out.done) r.consecutiveMisses + 1 else 1
+                        disabledNow = !r.disabled && misses >= ROUTE_MISSES_TO_DISABLE
+                        r.copy(consecutiveMisses = misses, missStep = out.done, disabled = r.disabled || misses >= ROUTE_MISSES_TO_DISABLE, lastUsedMs = clock())
+                    }
                 }
                 else -> r.copy(lastUsedMs = clock())
             }
         }
+        // 刚被停用:记进运行记录(细节是路线的编号),结果卡片上据此告诉用户(见 [ROUTE_DISABLED_STATE])
+        if (disabledNow) emit(RunEvent.State(clock(), ROUTE_DISABLED_STATE, choice.route.id))
         val steps = choice.route.steps
         val doneLines = steps.take(out.done).mapIndexed { i, st -> "${i + 1}. ${Replayer.describe(st, choice.slots)}" }.joinToString("\n")
         val head = when (out) {

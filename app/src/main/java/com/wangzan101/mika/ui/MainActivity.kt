@@ -889,6 +889,8 @@ private fun MikaRoot(
                 onOpenPersonal = { nav.show(Route.Personal) },
                 onOpenPlans = { nav.push(Route.Plans) },
                 onOpenMiniApps = { nav.push(Route.MiniApps) },
+                // 流程页的「查看执行对话」:切到那一步的对话,回到对话页
+                onOpenConversation = { id -> app.chat.openWorkflowConversation(id); nav.reset() },
                 onOpenPersonas = if (personasOn) ({ nav.push(Route.Persona) }) else null,
                 autonomous = autonomous, onAutonomous = app.approvalControl::setAutonomous,
                 updateVersion = updateState.update?.version, onOpenAbout = { nav.push(Route.About) },

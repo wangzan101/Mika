@@ -442,6 +442,56 @@ class CascadeVoiceSessionTest {
     }
 
     @Test
+    fun `a greeting prepared ahead is played without synthesizing again`() = runTest {
+        val synthesized = mutableListOf<String>()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val session = CascadeVoiceSession(
+            brain = ScriptBrain { _, _ -> }, listen = FakeListen(),
+            speak = { synthesized += it; CascadeVoiceSession.PcmAudioOut(ByteArray(16_000 * 2), 16_000) },
+            silenceMs = 500, bargeIn = true, dispatcher = dispatcher, clock = { testScheduler.currentTime },
+        )
+        val events = mutableListOf<VolcRealtimeEvent>()
+        launch(dispatcher) { session.events.collect { events += it } }
+        session.prepareSpeech("Hello. Is now a good time?")
+        advanceUntilIdle()
+        assertEquals(listOf("Hello.", "Is now a good time?"), synthesized)
+        assertTrue(session.sendGreeting("Hello. Is now a good time?"))
+        advanceUntilIdle()
+        assertEquals(2, synthesized.size)
+        assertEquals(listOf("Hello.", "Is now a good time?"), events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
+        assertEquals(2 * 24_000 * 2, events.filterIsInstance<VolcRealtimeEvent.Audio>().sumOf { it.pcm.size })
+        session.close()
+    }
+
+    @Test
+    fun `with streaming speech the first piece streams and the rest are synthesized ahead`() = runTest {
+        val streamed = mutableListOf<String>()
+        val synthesized = mutableListOf<String>()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val session = CascadeVoiceSession(
+            brain = ScriptBrain { _, ctx -> ctx.say("One. Two. Three.") }, listen = FakeListen("hi"),
+            speak = { synthesized += it; CascadeVoiceSession.PcmAudioOut(ByteArray(16_000 * 2), 16_000) },
+            silenceMs = 500, bargeIn = true, dispatcher = dispatcher, clock = { testScheduler.currentTime },
+            speakStream = { piece ->
+                kotlinx.coroutines.flow.flow {
+                    streamed += piece
+                    repeat(2) { emit(CascadeVoiceSession.PcmAudioOut(ByteArray(16_000), 16_000)) }
+                }
+            },
+        )
+        val events = mutableListOf<VolcRealtimeEvent>()
+        launch(dispatcher) { session.events.collect { events += it } }
+        session.talk(400)
+        advanceUntilIdle()
+        assertEquals(listOf("One."), streamed)
+        assertEquals(listOf("Two.", "Three."), synthesized)
+        // 流式的那句分两块到,文字只出一次
+        assertEquals(listOf("One.", "Two.", "Three."), events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
+        assertEquals(3 * 24_000 * 2, events.filterIsInstance<VolcRealtimeEvent.Audio>().sumOf { it.pcm.size })
+        session.close()
+    }
+
+    @Test
     fun `a notice spoken to the end reports it was spoken`() = runTest {
         val (session, _) = session(ScriptBrain { _, _ -> }, FakeListen())
         val ends = mutableListOf<Boolean>()

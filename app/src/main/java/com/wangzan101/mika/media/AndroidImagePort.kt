@@ -61,8 +61,6 @@ class AndroidImagePort(
         val name = baseName(nameHint, prompt, image.mime)
         return dirs.tree.shared {
             withContext(Dispatchers.IO) {
-                // 这个对话还没用过沙箱时工作区目录还不存在，闸门打不开根目录会报「The file does not exist.」
-                workspace.mkdirs()
                 val (actual, g) = dirs.gate.createNumbered(workspace, DIRECTORY, name)
                 try {
                     g.write(image.bytes)

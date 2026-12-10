@@ -129,22 +129,28 @@ class CascadeEngine(private val context: Context, private val environment: Voice
                 CascadeVoiceSession.PcmAudioOut(Pcm16.toBytes(wav.samples), wav.sampleRate)
             },
             silenceMs = s.silenceMs.coerceIn(VoiceSelections.MIN_SILENCE_MS, VoiceSelections.MAX_SILENCE_MS),
-            // 运营商电话会把 Mika 自己的声音回传过来，桥接播放也比计划晚：不让回声打断 Mika，说完后再忽略一段回声尾巴；
-            // 电话下行比手机麦克风小得多，开口门槛放低
-            bargeIn = s.bargeIn && use != CallUse.Phone,
+            bargeIn = s.bargeIn,
+            // 运营商电话会把 Mika 自己的声音晚一点传回来:真正播完(播放端回报进度)后这段时间内的声音仍按 Mika 在说判断;
+            // 电话下行录音比手机麦克风小得多,开口门槛放低(自适应底噪照旧起作用)
             echoTailMs = if (use == CallUse.Phone) PHONE_ECHO_TAIL_MS else 0L,
-            maxUtteranceMs = if (use == CallUse.Phone) PHONE_MAX_UTTERANCE_MS else 30_000,
-            minStartLevel = if (use == CallUse.Phone) PHONE_MIN_START_LEVEL else null,
+            startLevels = if (use == CallUse.Phone) PHONE_START_LEVEL to PHONE_KEEP_LEVEL else null,
             meter = meter,
         )
     }
 
     private companion object {
         const val TAG = "MikaCascade"
-        /** 电话线路回传 Mika 自己声音的尾巴：Mika 说完后这段时间内的声音不当成对方开口。 */
-        const val PHONE_ECHO_TAIL_MS = 3_000L
-        const val PHONE_MAX_UTTERANCE_MS = 15_000
-        /** 运营商下行比手机麦克风小得多：按实测，电话里对方说话的电平常在 0.004–0.02。 */
-        const val PHONE_MIN_START_LEVEL = 0.004f
+        /**
+         * 线路回声晚到的量。播放进度到的是本机播放轨,声音还要经基带编码、网络到对方(对方话机或网络里的二四线转换处反射)再回来:
+         * 移动网络单程口到耳延迟常在 150–250ms(ITU-T G.114 建议单程不超过 150ms),往返 300–500ms,
+         * 再加下行录音缓冲和进度回报的间隔(约 100ms),取 600ms。对方在 Mika 说完 600ms 后开口不受影响。
+         */
+        const val PHONE_ECHO_TAIL_MS = 600L
+        /**
+         * 电话下行录音(VOICE_DOWNLINK / 重定向)比手机麦克风小得多,实测对方说话常在 0.004–0.02,默认 0.012 会漏掉小声的对方。
+         * 下行是线路上的数字信号,没有房间里的环境噪声;线路底噪高时自适应底噪(floor × 倍数)照旧抬高门槛。保持门槛 / 维持比例与默认一致。
+         */
+        const val PHONE_START_LEVEL = 0.004f
+        const val PHONE_KEEP_LEVEL = PHONE_START_LEVEL * 2f / 3f
     }
 }

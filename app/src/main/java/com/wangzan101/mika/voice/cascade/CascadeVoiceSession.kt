@@ -63,11 +63,13 @@ class CascadeVoiceSession internal constructor(
     private val chunkMs: Int = 100,
     private val maxFailures: Int = 3,
     meter: ConversationMeter? = null,
-    /** Phone calls: the bridge plays behind [audibleUntil] and the line echoes it back; keep ignoring input this long after. */
+    /**
+     * 线路回声晚到的量:Mika 的声音真正播完后这么久之内,听到的声音仍按「Mika 还在说」判断(不开新话、打断门槛照旧抬高)。
+     * 只用于判断输入;打断、收尾等待、开场白仍按 [audibleUntil]。
+     */
     private val echoTailMs: Long = 0L,
-    maxUtteranceMs: Int = 30_000,
-    /** Absolute loudness needed to open a turn; null keeps the detector's default (tuned for a handset mic). */
-    minStartLevel: Float? = null,
+    /** Absolute loudness needed to open / keep a turn; null keeps the detector's defaults (tuned for a handset mic). */
+    startLevels: Pair<Float, Float>? = null,
 ) : CallRealtimeSession {
     /** Synthesized speech: 16-bit mono PCM at [sampleRate]. */
     class PcmAudioOut(val pcm: ByteArray, val sampleRate: Int)
@@ -80,9 +82,9 @@ class CascadeVoiceSession internal constructor(
     override val inputChunkBytes: Int get() = INPUT_RATE / 50 * 2
 
     private val lock = Any()
-    private val detector = if (minStartLevel != null)
-        UtteranceDetector(silenceMs, INPUT_RATE, maxUtteranceMs = maxUtteranceMs, minStart = minStartLevel, minKeep = minStartLevel * 0.7f)
-    else UtteranceDetector(silenceMs, INPUT_RATE, maxUtteranceMs = maxUtteranceMs)
+    private val detector = if (startLevels != null)
+        UtteranceDetector(silenceMs, INPUT_RATE, minStart = startLevels.first, minKeep = startLevels.second)
+    else UtteranceDetector(silenceMs, INPUT_RATE)
     @Volatile private var closed = false
     @Volatile private var muted = false
 
@@ -124,7 +126,7 @@ class CascadeVoiceSession internal constructor(
         val samples = Pcm16.toSamples(bytes, byteCount)
         synchronized(lock) {
             if (muted) return true
-            val audible = isAudible()
+            val audible = echoing()
             if (audible && !bargeIn) {
                 if (detector.inSpeech) endUtterance(cancel = true)
                 return true
@@ -330,7 +332,23 @@ class CascadeVoiceSession internal constructor(
 
     // ---- speak ----
 
-    private fun isAudible(): Boolean = audibleUntil > 0L && audibleUntil + echoTailMs > clock()
+    private fun isAudible(): Boolean = audibleUntil > clock()
+
+    /** 输入判断用:还在出声,或刚播完 [echoTailMs] 之内(线路把 Mika 自己的声音晚一点传回来)。 */
+    private fun echoing(): Boolean = audibleUntil > 0L && audibleUntil + echoTailMs > clock()
+
+    override val tracksPlayback: Boolean get() = true
+
+    /**
+     * 播放端回报还有 [ms] 毫秒的声音没真正播出去:[audibleUntil] 按送出的时长估,桥接排队、管道和电话播放轨都会让真实播放晚于它,
+     * 按回报往后推。被打断(或还没出过声)时 [audibleUntil] 为 0,这时的回报来自清空前,不采信。
+     */
+    override fun playbackPending(ms: Long) {
+        synchronized(lock) {
+            val until = audibleUntil
+            if (until > 0L && ms > 0L) audibleUntil = maxOf(until, clock() + ms)
+        }
+    }
 
     /**
      * Stops the current reply; the bridge is told so it drops audio already queued.

@@ -108,6 +108,7 @@ class CascadeVoiceSessionTest {
         bargeIn: Boolean = true,
         secondsPerPiece: Int = 1,
         synthMs: Long = 0,
+        echoTailMs: Long = 0,
     ): Pair<CascadeVoiceSession, MutableList<VolcRealtimeEvent>> {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val session = CascadeVoiceSession(
@@ -121,6 +122,7 @@ class CascadeVoiceSessionTest {
             bargeIn = bargeIn,
             dispatcher = dispatcher,
             clock = { testScheduler.currentTime },
+            echoTailMs = echoTailMs,
         )
         val events = mutableListOf<VolcRealtimeEvent>()
         // Collected in the test's own scope so the test clock runs it; close() ends the flow.
@@ -190,6 +192,42 @@ class CascadeVoiceSessionTest {
         advanceUntilIdle()
         assertFalse(events.any { it is VolcRealtimeEvent.UserSpeaking || it is VolcRealtimeEvent.AssistantInterrupted })
         assertEquals(1, listen.started)
+        session.close()
+    }
+
+    @Test
+    fun `input stays the assistant's echo until playback really ends plus the line echo tail`() = runTest {
+        val listen = FakeListen("first", "second")
+        val (session, _) = session(ScriptBrain { _, ctx -> ctx.say("One.") }, listen, bargeIn = false, echoTailMs = 600)
+        session.talk(400)
+        advanceUntilIdle()
+        // 按送出时长估的已经播完,播放端说还有 1 秒没播出去
+        advanceTimeBy(2_000)
+        session.playbackPending(1_000)
+        session.talk(600)
+        runCurrent()
+        assertEquals(1, listen.started)
+        // 真正播完、再过回声尾巴:对方开口照常听
+        advanceTimeBy(1_000 + 600 + 1)
+        session.talk(600)
+        runCurrent()
+        assertEquals(2, listen.started)
+        session.close()
+    }
+
+    @Test
+    fun `the echo tail only shapes input and never reports a finished reply as interrupted`() = runTest {
+        val listen = FakeListen("first", "second")
+        val (session, events) = session(ScriptBrain { _, ctx -> ctx.say("One.") }, listen, echoTailMs = 600)
+        session.talk(400)
+        advanceUntilIdle()
+        advanceTimeBy(1_200) // 1 秒的回复已播完,还在回声尾巴里
+        events.clear()
+        session.talk(600)
+        runCurrent()
+        assertEquals(2, listen.started)
+        assertTrue(events.any { it is VolcRealtimeEvent.UserSpeaking })
+        assertFalse(events.any { it is VolcRealtimeEvent.AssistantInterrupted })
         session.close()
     }
 

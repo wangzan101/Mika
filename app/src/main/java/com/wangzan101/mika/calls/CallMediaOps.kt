@@ -209,6 +209,16 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                                 } else 0L
                             }
                         },
+                        playedFramesInEpoch = { epoch ->
+                            withContext(Dispatchers.IO) {
+                                val stats = runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull()
+                                if (stats?.getBoolean("upPlaybackHeadFresh") == true && stats.getBoolean("upPlaybackRouteReady") &&
+                                    stats.getLong("upPlaybackEpoch", -1L) == epoch) {
+                                    (stats.getLong("upPlaybackHeadFrames") - stats.getLong("upPlaybackPrimeFrames"))
+                                        .coerceIn(0L, stats.getLong("upPlaybackEpochDataBytes") / 2L)
+                                } else null
+                            }
+                        },
                         awaitFarewellDrain = { fence ->
                             if (!sameActiveMuteTarget(w, target) || target.suppressed || work !== w) false
                             else awaitFarewellPlayback(helper, w, fence)

@@ -137,6 +137,8 @@ class AndroidVideoGenerationPort(
     /** 写进 out/video;写到一半失败或被取消时删掉这个半截文件。 */
     private suspend fun store(cache: File, name: String): String = dirs.tree.shared {
         withContext(Dispatchers.IO) {
+            // 同上：新对话第一件事就生成视频时工作区目录还没建
+            workspace.mkdirs()
             val (actual, g) = dirs.gate.createNumbered(workspace, "out/video", name)
             g.use {
                 try {

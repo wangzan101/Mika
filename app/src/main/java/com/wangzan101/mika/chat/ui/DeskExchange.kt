@@ -20,8 +20,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -46,7 +44,7 @@ import kotlinx.coroutines.launch
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
-    joinedAbove: Boolean = false, joinedBelow: Boolean = false, vm: ChatViewModel? = null,
+    joinedAbove: Boolean, joinedBelow: Boolean, vm: ChatViewModel,
 ) {
     if (ex.goal.isNotEmpty()) item("u$index") {
         JumpHighlight(highlightKey == "u$index", reduceMotion) {
@@ -58,9 +56,15 @@ internal fun LazyListScope.deskExchange(
     }
     // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
     // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
-    // 汇报那一行带着后台任务生成的视频（子会话最后一轮记着）：和任务卡片下面一样出视频卡片
-    val ref = ex.deskRef
-    if (vm != null && ref != null && ex.status != ExchangeStatus.Working) item("vi$index") { DeskVideos(ref, vm) }
+    // 汇报那一行带着后台任务这一轮生成的图和视频(记在汇报那一轮里):和普通一轮一样出照片格子、视频卡片;
+    // 文件在任务子会话的工作区里,按它去读;回话正文里已经引用了的(上面已画出)不再画一遍
+    val owner = ex.deskRef ?: conversationId
+    val photos = ex.deskPhotos
+    val videos = ex.deskVideos
+    if (photos.isNotEmpty()) item("p$index") {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { GeneratedPhotos(photos, owner, 292.dp) }
+    }
+    if (videos.isNotEmpty()) item("vi$index") { GeneratedVideoCards(videos, vm, owner) }
     if (ex.miniapps.isNotEmpty()) item("ma$index") { com.wangzan101.mika.miniapp.ui.MiniAppCards(ex.miniapps) }
     if (ex.files.isNotEmpty()) item("f$index") {
         JumpHighlight(highlightKey == "f$index", reduceMotion) { FileCards(ex.files) }
@@ -99,20 +103,6 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
                 val id = owner ?: return@OutputRefs
                 scope.launch { if (!AttachFiles.openSent(context, id, item.path)) Toast.makeText(context, AttachCopy.GONE, Toast.LENGTH_SHORT).show() }
             }
-        }
-        // 汇报那一行：后台任务生成的照片记在子会话最后一轮，前台转述时常把路径丢了，这里直接按子会话的记录画出来
-        val ref = ex.deskRef
-        if (!working && ref != null) {
-            val photos by produceState(emptyList<com.wangzan101.mika.core.agent.GeneratedPhoto>(), ref, text) {
-                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching {
-                        com.wangzan101.mika.chat.ConversationStore.shared(context).turns(ref)
-                            .lastOrNull { it.userText.isNotBlank() }?.photos.orEmpty()
-                            .filterNot { text.contains(it.path) }
-                    }.getOrDefault(emptyList())
-                }
-            }
-            if (photos.isNotEmpty()) Box(Modifier.padding(top = 6.dp)) { GeneratedPhotos(photos, ref, 292.dp) }
         }
         if (ex.status is ExchangeStatus.Failed) {
             Text(stringResource(R.string.desk_reply_failed), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3)
@@ -154,17 +144,14 @@ private fun ThinkingDots(reduceMotion: Boolean) {
     }
 }
 
-/** 前台汇报:后台任务子会话最后一轮生成的视频;没有就什么都不画。 */
-@Composable
-private fun DeskVideos(ref: String, vm: ChatViewModel) {
-    val context = LocalContext.current
-    val videos by produceState(emptyList<com.wangzan101.mika.core.agent.GeneratedVideo>(), ref) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                com.wangzan101.mika.chat.ConversationStore.shared(context).turns(ref)
-                    .lastOrNull { it.userText.isNotBlank() }?.videos.orEmpty()
-            }.getOrDefault(emptyList())
-        }
-    }
-    if (videos.isNotEmpty()) GeneratedVideoCards(videos, vm, ref)
+/** 前台那一行下面画的图、视频:这一轮记着的,去掉回话正文里已经以 `/workspace/...` 引用过的(那些已在回话下面画出)。 */
+internal val Exchange.deskPhotos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> get() = notInReply(photos, deskReply) { it.path }
+internal val Exchange.deskVideos: List<com.wangzan101.mika.core.agent.GeneratedVideo> get() = notInReply(videos, deskReply) { it.path }
+
+private fun <T> notInReply(items: List<T>, reply: String?, path: (T) -> String): List<T> {
+    if (items.isEmpty() || reply.isNullOrBlank()) return items
+    val refs = com.wangzan101.mika.ui.MarkdownModel.workspaceRefs(reply)
+        .mapNotNull { com.wangzan101.mika.core.workspace.SandboxPaths.normalize(it) }.toSet()
+    if (refs.isEmpty()) return items
+    return items.filterNot { (com.wangzan101.mika.core.workspace.SandboxPaths.normalize(path(it)) ?: path(it)) in refs }
 }

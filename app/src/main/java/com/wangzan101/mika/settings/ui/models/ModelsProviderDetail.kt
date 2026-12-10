@@ -70,6 +70,8 @@ class ProviderDetailActions(
     val changeKey: (String) -> Unit = {},
     val addKey: (String) -> Unit = {},
     val removeKey: (String) -> Unit = {},
+    /** 让这家被上游拒绝过的 Key 重新参与轮换。 */
+    val reactivateKeys: () -> Unit = {},
     val remove: () -> Unit = {},
     /**
      * 把这家的一个模型用作某个用途(「用作」面板里点的),存好后调最后一个参数。主模型先试调用,
@@ -103,11 +105,13 @@ class ProviderDetailActions(
 /**
  * 服务商详情里的密钥区:标题按池里 Key 的数量说话,每把 Key 一行(多把时可单独移除),末尾常驻「添加」。
  * [keys] 是这家服务商池里的 Key 原文,[showKeys] 为真时才明文显示。
+ * [rejected] 是其中被上游拒绝过(401/403)、这次运行里不再参与轮换的 Key:行尾标「被拒绝」,标题行给「重新启用」。
  */
 @Composable
 internal fun KeyPoolSection(
     keys: List<String>, showKeys: Boolean,
     onToggleShow: () -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit,
+    rejected: Set<String> = emptySet(), onReactivate: () -> Unit = {},
 ) {
     val c = MikaTheme.colors
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -122,6 +126,18 @@ internal fun KeyPoolSection(
                     .clickable(onClick = onToggleShow)
                     .padding(end = 4.dp, top = 8.dp, bottom = 4.dp)
                     .testTag("toggle-show-keys"),
+            )
+        }
+        if (rejected.isNotEmpty()) {
+            Text(
+                stringResource(R.string.model_key_reactivate),
+                color = c.accent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .clickable(onClick = onReactivate)
+                    .padding(end = 4.dp, top = 8.dp, bottom = 4.dp)
+                    .testTag("reactivate-keys"),
             )
         }
     }
@@ -139,7 +155,8 @@ internal fun KeyPoolSection(
                     else          -> "••••••••"
                 }
                 ListRow(null, stringResource(R.string.model_key_number, i + 1), subtitle = displayKey, first = i == 0) {
-                    RowValue(stringResource(R.string.model_key_active), ValueTone.Ok)
+                    if (k in rejected) RowValue(stringResource(R.string.model_key_rejected), ValueTone.Bad)
+                    else RowValue(stringResource(R.string.model_key_active), ValueTone.Ok)
                     if (keys.size > 1) {
                         Text(
                             stringResource(R.string.model_key_remove),
@@ -239,6 +256,8 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                 onToggleShow = { showKeys = !showKeys },
                 onRemove = actions.removeKey,
                 onAdd = { addingKey = true },
+                rejected = ui.rejectedProviderKeys[p.id].orEmpty(),
+                onReactivate = actions.reactivateKeys,
             )
         }
 

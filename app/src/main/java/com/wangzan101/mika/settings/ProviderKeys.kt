@@ -1,6 +1,7 @@
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.KeyPoolManager
+import kotlinx.coroutines.flow.StateFlow
 
 // 服务商存储:API Key 的增删、轮换与额度连接
 /** 服务商的所有配置密钥 (KeyPool)。 */
@@ -76,6 +77,15 @@ internal fun ProviderStore.matchesAllowanceConnection(provider: Provider, revisi
 
 /** 这个服务商存了 Key 没有(本地服务可以不填)。 */
 fun ProviderStore.hasKey(providerId: String): Boolean = synchronized(this) { providerId in keys }
+
+/**
+ * 各服务商池里被上游拒绝过(401/403)、这次运行里不再参与轮换的 Key(服务商 id → 被拒绝的 Key);
+ * 重新保存这家的 Key 或重新启用后不再有。见 [KeyPoolManager.rejected]。
+ */
+val ProviderStore.rejectedProviderKeys: StateFlow<Map<String, Set<String>>> get() = KeyPoolManager.shared.rejected
+
+/** 让这家服务商被拒绝过的 Key 重新参与轮换。 */
+fun ProviderStore.reactivateProviderKeys(providerId: String) = KeyPoolManager.shared.reactivate(providerId)
 
 internal fun ProviderStore.setKey(providerId: String, apiKey: String) {
     keys = if (apiKey.isEmpty()) keys - providerId else keys + (providerId to encode(cipher.encrypt(apiKey.toByteArray())))

@@ -1,6 +1,7 @@
 package com.wangzan101.mika.backup.ui
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -112,13 +113,19 @@ fun BackupScreen(onBack: () -> Unit) {
                 } else {
                     context.getString(R.string.backup_exported, manifest.entries.size)
                 }
-            } catch (e: BackupTooLargeException) {
-                // 超过上限时还没打开目标文件,用户选中的文件(可能原来就有一份)原样留着,只说明原因和能清理什么
-                status = context.getString(R.string.backup_export_too_large, e.limitBytes / (1024 * 1024))
-            } catch (_: Exception) {
-                // 打开过才可能有写了一半的 ZIP 留下;没打开过就别动用户选中的文件
-                if (destinationOpened) runCatching { context.contentResolver.delete(uri, null, null) }
-                status = context.getString(R.string.backup_export_failed)
+            } catch (e: Exception) {
+                // 打开过就可能留下写了一半的 ZIP，删掉；没打开过时，用户新建的文件是文件选择器建好的 0 字节空文件，
+                // 也删掉，免得文件夹里留个空 .zip；非空的是用户选来覆盖的旧备份，原样留着
+                withContext(Dispatchers.IO) {
+                    if (destinationOpened || isEmptyDocument(context, uri)) {
+                        runCatching { context.contentResolver.delete(uri, null, null) }
+                    }
+                }
+                status = if (e is BackupTooLargeException) {
+                    context.getString(R.string.backup_export_too_large, e.limitBytes / (1024 * 1024))
+                } else {
+                    context.getString(R.string.backup_export_failed)
+                }
             } finally {
                 busy = false
             }
@@ -246,8 +253,17 @@ fun BackupRestoredDialog(manifest: BackupManifest, onCloseApp: () -> Unit) {
     )
 }
 
-/** 导入出错时给用户看的一句话：备份来自更新的 Mika 时给本地化提示，其余沿用引擎的说明。 */
+/** 导入出错时给用户看的一句话：备份来自更新的 Mika、超过大小上限时给本地化提示，其余沿用引擎的说明。 */
 private fun backupErrorText(context: android.content.Context, e: BackupException): String = when (e) {
     is BackupFromNewerAppException -> context.getString(R.string.backup_from_newer_app)
+    is BackupTooLargeException -> context.getString(R.string.backup_import_too_large, e.limitBytes / (1024 * 1024))
     else -> e.message ?: context.getString(R.string.backup_import_failed)
 }
+
+/** [uri] 指向的文件是 0 字节（查不到大小时当作非空，不删）。 */
+private fun isEmptyDocument(context: android.content.Context, uri: Uri): Boolean =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+            c.moveToFirst() && !c.isNull(0) && c.getLong(0) == 0L
+        }
+    }.getOrNull() == true

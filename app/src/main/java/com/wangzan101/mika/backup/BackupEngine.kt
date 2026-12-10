@@ -42,11 +42,11 @@ class BackupFromNewerAppException(val backupVersionCode: Long, val currentVersio
     BackupException("This backup comes from a newer Mika (version $backupVersionCode, this install is $currentVersionCode); update Mika before importing")
 
 /**
- * 要导出的内容超过 [limitBytes]：界面据此说明是大小上限，并给出可以清理哪些数据的指引，
- * 而不是当成普通的保存失败。
+ * 备份超过 [limitBytes]（导出时要写的内容，或导入时读到的 ZIP）：界面据此说明是大小上限，
+ * 而不是当成普通的保存/导入失败。
  */
 class BackupTooLargeException(val limitBytes: Long, detail: String) :
-    BackupException("Backup would be too large (over ${limitBytes / (1024 * 1024)} MB): $detail")
+    BackupException("Backup is too large (over ${limitBytes / (1024 * 1024)} MB): $detail")
 
 @Serializable
 data class BackupEntryInfo(
@@ -475,7 +475,7 @@ class BackupEngine(
                     }
                     val bytes = ByteArrayOutputStream().also { out -> zip.copyTo(out) }.toByteArray()
                     total += bytes.size
-                    if (total > MAX_BACKUP_BYTES) throw BackupException("Backup is too large (over 128 MB)")
+                    if (total > MAX_BACKUP_BYTES) throw BackupTooLargeException(MAX_BACKUP_BYTES, name)
                     if (name == MANIFEST_PATH) manifestBytes = bytes else payloads += name to bytes
                     zip.closeEntry()
                 }

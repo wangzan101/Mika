@@ -52,6 +52,7 @@ enum class JevPreset(val endpoint: String?, val model: String?, val protocol: De
     Google(DecisionConfig.GOOGLE_ENDPOINT, DecisionConfig.GOOGLE_MODEL, DecisionProtocol.Google),
     TypeSafe(DecisionConfig.TYPE_SAFE_ENDPOINT, DecisionConfig.TYPE_SAFE_MODEL, DecisionProtocol.SystemOne),
     OpenRouter(DecisionConfig.OPEN_ROUTER_ENDPOINT, DecisionConfig.OPEN_ROUTER_MODEL, DecisionProtocol.SystemOne),
+    AliyunTokenPlan(DecisionConfig.ALIYUN_TOKEN_PLAN_ENDPOINT, DecisionConfig.ALIYUN_TOKEN_PLAN_MODEL, DecisionProtocol.SystemOne),
     Custom(null, null, null);
 
     companion object {
@@ -191,6 +192,7 @@ fun JevSettingsContent(
                     JevPreset.Google -> "Google"
                     JevPreset.TypeSafe -> "TypeSafe"
                     JevPreset.OpenRouter -> "OpenRouter"
+                    JevPreset.AliyunTokenPlan -> "阿里云百炼 Token Plan"
                     JevPreset.Custom -> stringResource(R.string.preset_custom)
                 }
                 SelectChip(label, preset == p, { if (!busy) onPreset(p) }, Modifier.testTag("jev-preset-${p.name}"))

@@ -172,6 +172,24 @@ class MemoryStoreTest {
         assertEquals(listOf(added.item.copy(status = MemoryStatus.active)), s.items.value)
     }
 
+    /** 撤销令牌还有效、但已在设置页批准过:新增的不删,修改的不退回,批准后的内容照旧生效。 */
+    @Test fun rejectPendingKeepsAnApprovedChangeEvenWithAValidToken() {
+        val s = store()
+        val fresh = s.add(MemoryKind.procedure, "订奶茶去冰", emptyList(), said).getOrThrow()
+        assertTrue(s.approve(fresh.item.id))
+        assertFalse(s.rejectPending(fresh.item.id, fresh.undoToken))
+
+        val edited = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
+        assertTrue(s.approve(edited.item.id))
+        val updated = s.update(edited.item.id, "点外卖先看优惠券", emptyList(), said).getOrThrow()
+        assertEquals(MemoryStatus.pending, updated.item.status)
+        assertTrue(s.approve(edited.item.id))
+        assertFalse(s.rejectPending(edited.item.id, updated.undoToken))
+
+        assertEquals(setOf("订奶茶去冰", "点外卖先看优惠券"), s.items.value.map { it.content }.toSet())
+        assertTrue(s.items.value.all { it.status == MemoryStatus.active })
+    }
+
     /** 新条目的待批准没有旧内容:不能“恢复”,调用方仍按删除处理。 */
     @Test fun revertPendingRefusesANewPendingProcedure() {
         val s = store()

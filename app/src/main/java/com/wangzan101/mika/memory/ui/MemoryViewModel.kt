@@ -137,12 +137,10 @@ class MemoryViewModel(
     }
     fun approve(id: String) { store.approve(id) }
     /**
-     * 待批准的做法点「不要」:改已有条目的,恢复原来那份并保持生效;新条目没有旧内容,才删除。
+     * 待批准的做法点「不要」:改已有条目的,恢复原来那份并保持生效;新条目没有旧内容,才删除(和结果卡片同一套,见 [MemoryStore.rejectPending])。
      */
     fun reject(id: String) {
-        val item = store.items.value.firstOrNull { it.id == id } ?: return
-        if (item.status != MemoryStatus.pending) return
-        if (item.replaces.isNullOrBlank()) delete(id) else store.revertPending(id)
+        if (store.rejectPending(id, token = null) && store.items.value.none { it.id == id }) onForgotten(id)
     }
 
     fun requestClear() = local.update { it.copy(clearStage = 1) }

@@ -79,6 +79,23 @@ class MemoryViewModelTest {
         assertTrue("点外卖先比价" in vm.ui.value.rows.map { it.content })
     }
 
+    /** 设置页的「不要」和结果卡片走同一套:改已有做法的退回原来那份,全新的才删掉并通知对话里的提示。 */
+    @Test fun rejectRevertsAnEditedProcedureAndDeletesANewOne() = runTest {
+        val forgotten = mutableListOf<String>()
+        settingsFile = File(tmp.newFolder(), "memory_settings.json")
+        val vm = MemoryViewModel(store, MemorySettings(settingsFile), null, backgroundScope, broken, onForgotten = { forgotten += it }).also { runCurrent() }
+        val edited = store.add(MemoryKind.procedure, "订奶茶去冰", emptyList(), said).getOrThrow().item
+        store.approve(edited.id)
+        store.update(edited.id, "订奶茶去冰少糖", emptyList(), said).getOrThrow()
+        val fresh = store.items.value.first { it.content == "点外卖先比价" }
+
+        vm.reject(edited.id); vm.reject(fresh.id); runCurrent()
+        assertEquals(listOf(fresh.id), forgotten)
+        assertTrue(vm.ui.value.pending.isEmpty())
+        assertTrue("订奶茶去冰" in vm.ui.value.rows.map { it.content })
+        assertFalse("点外卖先比价" in vm.ui.value.rows.map { it.content })
+    }
+
     @Test fun searchUsesIndex() = runTest {
         val vm = vm()
         vm.search("咖啡"); runCurrent()

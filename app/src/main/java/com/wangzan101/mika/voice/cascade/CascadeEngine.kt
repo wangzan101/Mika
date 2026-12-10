@@ -122,6 +122,10 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         prior: List<Turn> = emptyList(),
         background: DeskBackground? = null,
         meter: ConversationMeter? = null,
+        /** 外拨人设电话的选句(见 [TurnPlanner]);由调用方关。 */
+        planner: TurnPlanner? = null,
+        /** 模型回复以这些记号开头时整句不说(人设的专注规则)。 */
+        ignoreMarks: List<String> = emptyList(),
     ): CascadeVoiceSession {
         blocker(use)?.let { throw VoiceModelError.IncompleteConfig("Standard call is not ready: $it") }
         val listen = listenRef(use)!!
@@ -162,6 +166,8 @@ class CascadeEngine(private val context: Context, private val environment: Voice
             strictTailMs = if (use == CallUse.Phone) PHONE_STRICT_TAIL_MS else 0L,
             listenLevels = if (use == CallUse.Phone) PHONE_LEVELS else null,
             meter = meter,
+            planner = planner,
+            ignoreMarks = ignoreMarks,
         )
     }
 

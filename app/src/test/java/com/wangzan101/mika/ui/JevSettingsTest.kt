@@ -47,8 +47,26 @@ class JevSettingsTest {
             model = DecisionConfig.TYPE_SAFE_MODEL)))
         assertEquals(JevPreset.OpenRouter, JevPreset.of(DecisionConfig(endpoint = DecisionConfig.OPEN_ROUTER_ENDPOINT,
             model = DecisionConfig.OPEN_ROUTER_MODEL)))
+        // 双字段都匹配 → 命中新预设
+        assertEquals(JevPreset.AliyunTokenPlan, JevPreset.of(DecisionConfig(
+            endpoint = DecisionConfig.ALIYUN_TOKEN_PLAN_ENDPOINT,
+            model = DecisionConfig.ALIYUN_TOKEN_PLAN_MODEL)))
+        // 只换端点（模型仍为默认 Google 模型）→ 回落 Custom
+        assertEquals(JevPreset.Custom, JevPreset.of(DecisionConfig(
+            endpoint = DecisionConfig.ALIYUN_TOKEN_PLAN_ENDPOINT)))
+        // 只换模型（端点仍为默认 Google 端点）→ 回落 Custom
+        assertEquals(JevPreset.Custom, JevPreset.of(DecisionConfig(
+            model = DecisionConfig.ALIYUN_TOKEN_PLAN_MODEL)))
         assertEquals(JevPreset.Custom, JevPreset.of(DecisionConfig(endpoint = "https://example.com/v1/systemone")))
         assertEquals(JevPreset.Custom, JevPreset.of(DecisionConfig(model = "custom-model")))
+    }
+
+    @Test fun aliyunTokenPlanSitsBeforeCustomAndHasValidEndpoint() {
+        assertEquals(
+            listOf(JevPreset.Google, JevPreset.TypeSafe, JevPreset.OpenRouter, JevPreset.AliyunTokenPlan, JevPreset.Custom),
+            JevPreset.entries,
+        )
+        assertTrue(DecisionConfig.isValidEndpoint(DecisionConfig.ALIYUN_TOKEN_PLAN_ENDPOINT))
     }
 
     /**

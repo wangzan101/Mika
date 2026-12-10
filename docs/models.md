@@ -34,6 +34,7 @@ Mika 不带模型，用你自己选的模型服务商：填一把 API Key，或�
 |---|---|---|
 | TypeSafe | `https://api.typesafe.ai/v1/systemone` | `jev-1.14.0` |
 | OpenRouter | `https://openrouter.ai/api/v1/systemone` | `typesafe/jev-1.14` |
+| 阿里云百炼 Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
 | 自定义 | 填完整的 System One 兼容接口地址 | 按服务商填写 |
 
 填入这家服务商的 API Key，打开开关并点「保存」，从下一次任务生效。切换服务商预设时重新填写对应的 Key。「测试连接」只发送固定的问候语做分类，不发送聊天或屏幕，不保存或开启配置；这次测试也可能计入服务商用量。自定义地址须使用 HTTPS，本机和局域网服务允许 HTTP；聊天接口 `/chat/completions` 不能直接用在这里。
@@ -139,7 +140,7 @@ DeepSeek、Kimi 和硅基流动显示账户余额。OpenRouter 显示当前 Key 
 同一家服务商可以填多把 Key：在 API Key 输入框里用逗号、分号或换行隔开，或在服务商详情里点「添加 API Key」。
 
 - 有多把能用的 Key 时，请求在它们之间轮流发。
-- 某把 Key 被拒时，这次请求换下一把重发，每把最多试一次。`429`（限流）的那把先冷却一段时间（照服务商给的 `Retry-After`，没给就是 60 秒），冷却完自动回到轮换里；`401`、`403`（Key 无效或被封）的那把标为不可用，不会自动恢复。
+- 某把 Key 被拒时，这次请求换下一把重发，每把最多试一次。`429`（限流）的那把先冷却一段时间（照服务商给的 `Retry-After`，没给就是 60 秒），冷却完自动回到轮换里；`401`、`403`（Key 无效或被封）的那把标为不可用，不会自动恢复；服务商详情里它显示为「被拒绝」，问题解决后点「重新启用」让它回到轮换，或把它移除后再添加。
 - 所有 Key 都试过还是被拒时，按原来的错误处理（有备援模型时交给备援）。
 
 ## 备援模型

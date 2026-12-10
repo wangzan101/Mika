@@ -21,6 +21,7 @@ import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.run.RunDeliveryIds
 import com.wangzan101.mika.core.run.RunId
+import com.wangzan101.mika.core.run.PauseFlag
 import com.wangzan101.mika.core.run.RunProvenance
 import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.settings.FeatureFlags
@@ -301,10 +302,14 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         val workflowJudged = if (run.workflowAttemptId != null) runCatching { run.settleOutcome(end, store) }.getOrNull() else null
         run.workflowAttemptId?.let { attempt ->
             withContext(Dispatchers.IO) {
+                // 用户停下这一步时记下原因:暂停 Mika 引起的沿用暂停的说法,其余(界面、渠道、胶囊等)记为被用户停止
+                val problem = (end as? TaskState.Failed)?.reason
+                    ?: if (end != TaskState.Cancelled) workflowJudged?.reason.orEmpty()
+                    else if (pausedBlocks()) PauseFlag.REASON else "stopped"
                 (application as com.wangzan101.mika.MikaApp).workflows.complete(attempt,
                     end is TaskState.Succeeded && workflowJudged?.outcome == RunOutcome.Done,
                     (end as? TaskState.Succeeded)?.answer.orEmpty(),
-                    (end as? TaskState.Failed)?.reason ?: workflowJudged?.reason.orEmpty())
+                    problem)
             }
         }
         stopRunId?.let { summarizeStop(run, it, draft, store) }

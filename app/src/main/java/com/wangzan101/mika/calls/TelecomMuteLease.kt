@@ -1,12 +1,13 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.device.DeviceProfiles
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Main-thread policy only. Runtime binds the lease to a single Call and its InCallService. */
 internal class TelecomMuteLease private constructor(
     private val originalMuted: Boolean,
-    /** 见 [CallAudioCompat]:不去静音手机麦克风,也不要求 Telecom 确认静音。 */
+    /** 本机静音会连注入上行一起静掉(见 [com.wangzan101.mika.core.device.VendorFamily.callMuteSilencesInjectedUplink]):不去静音手机麦克风,也不要求 Telecom 确认静音。 */
     private val keepMicOpen: Boolean = false,
 ) {
     enum class Release {
@@ -59,7 +60,7 @@ internal class TelecomMuteLease private constructor(
         fun fromBaseline(
             telecomMuted: Boolean?,
             hardwareMuted: Boolean?,
-            keepMicOpen: Boolean = CallAudioCompat.keepHandsetMicOpen,
+            keepMicOpen: Boolean = DeviceProfiles.family.callMuteSilencesInjectedUplink,
         ): TelecomMuteLease? =
             if (keepMicOpen) TelecomMuteLease(originalMuted = false, keepMicOpen = true)
             else telecomMuted?.takeIf { it == hardwareMuted }?.let { TelecomMuteLease(it) }

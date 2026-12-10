@@ -63,6 +63,11 @@ class CascadeVoiceSession internal constructor(
     private val chunkMs: Int = 100,
     private val maxFailures: Int = 3,
     meter: ConversationMeter? = null,
+    /** Phone calls: the bridge plays behind [audibleUntil] and the line echoes it back; keep ignoring input this long after. */
+    private val echoTailMs: Long = 0L,
+    maxUtteranceMs: Int = 30_000,
+    /** Absolute loudness needed to open a turn; null keeps the detector's default (tuned for a handset mic). */
+    minStartLevel: Float? = null,
 ) : CallRealtimeSession {
     /** Synthesized speech: 16-bit mono PCM at [sampleRate]. */
     class PcmAudioOut(val pcm: ByteArray, val sampleRate: Int)
@@ -75,7 +80,9 @@ class CascadeVoiceSession internal constructor(
     override val inputChunkBytes: Int get() = INPUT_RATE / 50 * 2
 
     private val lock = Any()
-    private val detector = UtteranceDetector(silenceMs, INPUT_RATE)
+    private val detector = if (minStartLevel != null)
+        UtteranceDetector(silenceMs, INPUT_RATE, maxUtteranceMs = maxUtteranceMs, minStart = minStartLevel, minKeep = minStartLevel * 0.7f)
+    else UtteranceDetector(silenceMs, INPUT_RATE, maxUtteranceMs = maxUtteranceMs)
     @Volatile private var closed = false
     @Volatile private var muted = false
 
@@ -323,7 +330,7 @@ class CascadeVoiceSession internal constructor(
 
     // ---- speak ----
 
-    private fun isAudible(): Boolean = audibleUntil > clock()
+    private fun isAudible(): Boolean = audibleUntil > 0L && audibleUntil + echoTailMs > clock()
 
     /**
      * Stops the current reply; the bridge is told so it drops audio already queued.

@@ -129,12 +129,22 @@ class CascadeEngine(private val context: Context, private val environment: Voice
                 CascadeVoiceSession.PcmAudioOut(Pcm16.toBytes(wav.samples), wav.sampleRate)
             },
             silenceMs = s.silenceMs.coerceIn(VoiceSelections.MIN_SILENCE_MS, VoiceSelections.MAX_SILENCE_MS),
-            bargeIn = s.bargeIn,
+            // 运营商电话会把 Mika 自己的声音回传过来，桥接播放也比计划晚：不让回声打断 Mika，说完后再忽略一段回声尾巴；
+            // 电话下行比手机麦克风小得多，开口门槛放低
+            bargeIn = s.bargeIn && use != CallUse.Phone,
+            echoTailMs = if (use == CallUse.Phone) PHONE_ECHO_TAIL_MS else 0L,
+            maxUtteranceMs = if (use == CallUse.Phone) PHONE_MAX_UTTERANCE_MS else 30_000,
+            minStartLevel = if (use == CallUse.Phone) PHONE_MIN_START_LEVEL else null,
             meter = meter,
         )
     }
 
     private companion object {
         const val TAG = "MikaCascade"
+        /** 电话线路回传 Mika 自己声音的尾巴：Mika 说完后这段时间内的声音不当成对方开口。 */
+        const val PHONE_ECHO_TAIL_MS = 3_000L
+        const val PHONE_MAX_UTTERANCE_MS = 15_000
+        /** 运营商下行比手机麦克风小得多：按实测，电话里对方说话的电平常在 0.004–0.02。 */
+        const val PHONE_MIN_START_LEVEL = 0.004f
     }
 }

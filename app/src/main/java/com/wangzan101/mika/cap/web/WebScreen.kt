@@ -81,7 +81,7 @@ import kotlin.math.roundToInt
 /**
  * 网页端口:在当前标签上实现和手机同一套读屏与动作。
  * 点击、滑动、打字、按键都走真实输入,事后诚实核实。标签有 DevTools 会话时点击、按键、插入文字走它的鼠标键盘(桌面版网页要真实鼠标语义),
- * 没有或调用失败时走 [WebInput] 的原生触摸和按键;滚动始终走原生滑动(DevTools 滚轮在后台标签会卡死页面输入)。核实:
+ * 没有或调用失败时走 [WebInput] 的原生触摸和按键;滚动([scroll])在桌面版且标签正在显示时用滚轮,否则用原生滑动。核实:
  * 「变了没有」比较地址、页面变动计数和元素树指纹,等页面安静(连续 500 毫秒无变动且主文档不在加载)、至多 3 秒;
  * 标签有 DevTools 会话时,本次动作发出的请求还在途就再等它们、合计至多 5 秒([settle]),等不到在结果里记 settled=false;
  * 换了主机名记在 appSwitched;打字后回读,折叠空白后整段比较,密码框不读值(UNKNOWN)。
@@ -181,6 +181,7 @@ class WebScreen(
 
     override suspend fun snapshot(): ScreenSnapshot {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return emptySnapshot(currentTab())
+        attachFirst(tab)
         if (borrowed(tab)) unzoom(tab)
         val id = "w${tab.id}-${nextId()}"
         val snap = read(tab, id, id, fuse = true)
@@ -680,6 +681,23 @@ class WebScreen(
         )
     }
 
+    /**
+     * 这个标签还没连过 DevTools(页面弹出的窗口、内存回收后重新加载的、从浏览器页借来或收下的):先连上、等页面安静,再读、再操作。
+     * 页面在连上之前已按退路加载过时,第一次连上会为换成桌面版(或选定的语言)重新加载一次;不先等完,
+     * 读到的编号、发出的点击就落在正在重新加载的页面上(点击落空)。连不上(这台手机没有 DevTools)立刻返回。
+     */
+    internal suspend fun attachFirst(tab: WebTab) {
+        if (tab.devtools.targetId(tab) != null) return
+        if (tab.devtools.awaitSession(tab) != null && !tab.crashed && !tab.destroyed) settle(tab)
+    }
+
+    /** 本任务此刻的标签;不是任务的网页端口(没有标签池)为 null。 */
+    internal suspend fun tabsNow(): List<TabInfo>? {
+        val p = pool ?: return null
+        val t = taskId ?: return null
+        return withContext(Dispatchers.Main) { p.list(t) }
+    }
+
     override suspend fun tabs(): List<TabInfo> {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         return withContext(Dispatchers.Main) { pool.list(taskId!!) }
@@ -690,10 +708,9 @@ class WebScreen(
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         // 当前页面在用户手上:不切走(切走会把它从接管界面里换下来)
         pool.current(taskId!!)?.takeIf { pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
-        return withContext(Dispatchers.Main) {
-            pool.switchTo(taskId!!, tabId) ?: return@withContext null
-            pool.list(taskId).firstOrNull { it.tabId == tabId }
-        }
+        val tab = withContext(Dispatchers.Main) { pool.switchTo(taskId!!, tabId) } ?: return null
+        attachFirst(tab)
+        return withContext(Dispatchers.Main) { pool.list(taskId!!).firstOrNull { it.tabId == tabId } }
     }
 
     /** 只能关本任务的标签。 */
@@ -773,7 +790,8 @@ class WebScreen(
                 WaitKind.URL_CONTAINS -> url(tab).orEmpty().contains(value.orEmpty(), ignoreCase = true)
                 else -> {
                     dialogGuard(tab)
-                    val raw = script(tab).readPage(WAIT_TEXT_CHARS, 0, scroll = false)
+                    // 读整页:「请稍候」遮罩、提示条常不在主内容区里,只读主内容区会白等或误判已消失
+                    val raw = script(tab).readPage(WAIT_TEXT_CHARS, 0, scroll = false, whole = true)
                     val text = (runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()?.get("text") as? JsonPrimitive)?.content.orEmpty()
                     collapse(text).contains(want, ignoreCase = true) == (kind == WaitKind.TEXT_PRESENT)
                 }

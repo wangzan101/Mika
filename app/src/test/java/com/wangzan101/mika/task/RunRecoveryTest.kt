@@ -63,6 +63,17 @@ class RunRecoveryTest {
 
     private fun run(id: String, phase: RunPhase = RunPhase.Running) = StoredRun(RunId(id), "thread-$id", "目标 $id", phase)
 
+    // 进程里第一次做运行善后时撤掉上个进程留下的「需要你」通知:没有没结束的运行也撤(不管走哪个入口),之后的调用不再撤
+    @Test fun firstRecoveryClearsStaleNoticesOnce() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        var cleared = 0
+        val recovery = RunRecovery(rig.store, rig.outbox, { rig.channel }, NoTriggers, rig.conversations, this,
+            clearStaleNotices = { cleared++ })
+        recovery.recover()
+        recovery.recover(setOf(RunId("live")))
+        assertEquals(1, cleared)
+    }
+
     @Test fun pendingImageSurvivesAnAlreadyDeliveredTextResult() = runTest(UnconfinedTestDispatcher()) {
         val rig = Rig(this, "wechat")
         val peer = ChannelPeer("wechat", "owner", "thread-a")

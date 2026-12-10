@@ -155,6 +155,46 @@ class KeyPoolManagerTest {
         assertEquals("key1", manager.getActiveKey("provider1"))
     }
 
+    /** 报给界面的拒绝名单:401/403 标耗尽的在列,限流冷却中的不在,别家池的不混进来;429 的冷却照旧不受影响。 */
+    @Test fun rejectedKeysAreReportedUntilEnabledAgain() {
+        var fakeTime = 1_000L
+        val manager = KeyPoolManager(clock = { fakeTime }, defaultCooldownMs = 10_000L)
+        manager.register("provider1", "key1, key2, key3")
+        manager.register("provider2", "other")
+
+        manager.markRejected("provider1", "key1", status = 401)
+        manager.markRejected("provider1", "key2", retryAfterMs = 5_000L, status = 429)
+        assertEquals(mapOf("provider1" to setOf("key1")), manager.rejected.value)
+
+        manager.reactivate("provider1")
+        assertEquals(emptyMap<String, Set<String>>(), manager.rejected.value)
+        // 只放回被拒绝的 key1;key2 还在冷却,池里能用的是另外两把
+        assertEquals(2, manager.activeKeyCount("provider1"))
+        assertEquals(setOf("key1", "key3"), (1..4).map { manager.getActiveKey("provider1") }.toSet())
+        // 放回的密钥又被拒,再报出来
+        manager.markRejected("provider1", "key1", status = 403)
+        assertEquals(mapOf("provider1" to setOf("key1")), manager.rejected.value)
+    }
+
+    /** 移除后重新保存同一把密钥:它重新入池,不再算被拒绝。 */
+    @Test fun savingTheKeysAgainClearsARejectedKey() {
+        val manager = KeyPoolManager()
+        manager.register("provider1", listOf("key1", "key2"))
+        // 另一家池里有同名密钥:各家的拒绝名单互不影响
+        manager.register("provider2", listOf("key1"))
+        manager.markRejected("provider1", "key1", status = 401)
+        manager.markRejected("provider2", "key1", status = 401)
+
+        // 请求时反复注册同一份配置:被拒的密钥不因这个被放回
+        manager.register("provider1", "key1, key2")
+        assertEquals(mapOf("provider1" to setOf("key1"), "provider2" to setOf("key1")), manager.rejected.value)
+
+        manager.register("provider1", listOf("key2"))
+        manager.register("provider1", listOf("key1", "key2"))
+        assertEquals(mapOf("provider2" to setOf("key1")), manager.rejected.value)
+        assertEquals(2, manager.activeKeyCount("provider1"))
+    }
+
     @Test
     fun circuitBreakerTripsAndProbes() {
         var fakeTime = 1000L

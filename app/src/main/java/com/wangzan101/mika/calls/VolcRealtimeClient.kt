@@ -76,6 +76,8 @@ sealed interface VolcRealtimeEvent {
         val hasUnresolvedPriorTurn: Boolean = false,
     ) : VolcRealtimeEvent
     data object UserSpeechEnded : VolcRealtimeEvent
+    /** 对方长时间不出声,会话接下来要说道别并挂断(只有级联 AI 电话会发)。 */
+    data object CallerSilent : VolcRealtimeEvent
     /** Provider observations only; these do not start, stop, or retry a turn. */
     data object InputAudioCommitted : VolcRealtimeEvent
     data object UserTranscriptionEmpty : VolcRealtimeEvent

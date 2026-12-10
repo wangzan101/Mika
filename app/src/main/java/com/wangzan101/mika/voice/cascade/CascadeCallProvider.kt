@@ -22,6 +22,8 @@ class CascadeCallProvider(
     /** 电话前台的尾随附注(这通电话所属任务的状态),每次调模型前取一次;没有所属任务时为 null。 */
     private val background: DeskBackground? = null,
     private val meter: ConversationMeter? = null,
+    /** 电话的思考模型(如 gpt-6.1-terra,平时 low、紧急 medium);返回 null 用前台模型。 */
+    private val think: (() -> com.wangzan101.mika.core.model.ChatModel?)? = null,
 ) : CallRealtimeProvider {
     override fun validate(profile: CallVoiceProfile, systemPrompt: String, enablePhoneDtmf: Boolean) {
         engine.blocker(use)?.let { throw VoiceModelError.IncompleteConfig("Standard call is not ready: $it") }
@@ -36,6 +38,7 @@ class CascadeCallProvider(
     ): CallRealtimeSession {
         // 运营商电话:拨号键 + 电话前台(只有请示主人)
         val tools = if (enablePhoneDtmf) VolcRealtimeProtocol.phoneCallTools(languageTag).map { LlmBrain.toolSpec(it as JsonObject) } else emptyList()
-        return engine.open(use, systemPrompt, tools, language, background = background, meter = meter)
+        return engine.open(use, systemPrompt, tools, language, background = background, meter = meter,
+            thinkOverride = think?.let { runCatching { it() }.getOrNull() })
     }
 }

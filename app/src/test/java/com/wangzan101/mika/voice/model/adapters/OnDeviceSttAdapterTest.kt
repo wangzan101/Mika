@@ -215,6 +215,26 @@ class OnDeviceSttAdapterTest {
         )
     }
 
+    @Test fun externalRecorderAcceptedForCallPack() {
+        // 一次出整句的语音包(OnDeviceCatalog.CALL_PACKS)通话里能用,声音从外面送进来
+        val entry = testPackEntry(OnDeviceCatalog.CALL_PACKS.first())
+        installTestPack(root, entry)
+        val adapter = testOnDeviceAdapter(root, FakeOnDeviceBackend(), entry)
+        val model = resolved(adapter, entry)
+        val feed = object : StreamingRecorder {
+            override val chunks: ReceiveChannel<ShortArray> = Channel()
+            override val level: StateFlow<Float> = MutableStateFlow(0f)
+            override fun start() = true
+            override fun stop() = ShortArray(0)
+            override fun cancel() {}
+        }
+
+        val session = adapter.start(context, model, "zh-CN", SttHooks(recorder = feed))
+
+        assertFalse(session is com.wangzan101.mika.voice.FailedSession)
+        session.cancel()
+    }
+
     @Test fun unsupportedAbiThrowsUnsupported() {
         val entry = testPackEntry()
         installTestPack(root, entry)

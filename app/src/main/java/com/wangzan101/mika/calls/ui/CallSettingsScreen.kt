@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.calls.*
+import com.wangzan101.mika.calls.persona.SceneTemplate
 import com.wangzan101.mika.ui.NavSlide
 import com.wangzan101.mika.ui.components.PlainListTheme
 import com.wangzan101.mika.ui.components.*
@@ -143,6 +144,10 @@ private fun CallSettingsWorkspace(
     var pendingReuse by remember { mutableStateOf<Pair<String, CallTaskBrief>?>(null) }
     var dialog by rememberSaveable { mutableStateOf<CallDialog?>(null) }
     var audioOpen by rememberSaveable { mutableStateOf(false) }
+    // 通话人设子页,0 = 没开,1 = 人设,2 = 机主资料,3 = 场景模板
+    // 选了场景模板、而草稿里已经写了任务:先问一句再换
+    var personaPage by rememberSaveable { mutableIntStateOf(0) }
+    var pendingTemplate by remember { mutableStateOf<SceneTemplate?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var checklistOpen by rememberSaveable { mutableStateOf(false) }
     val idle = state.phase == CallPhase.IDLE
@@ -227,6 +232,18 @@ private fun CallSettingsWorkspace(
         taskNavigation++
     }
 
+    // 场景模板页「用这个打电话」:回到工作台的外拨页,把模板的任务和场景类型填进草稿;
+    // 号码、SIM 照旧在外拨页填和选,拨号照旧经过确认框。草稿里已有任务时先问一句。
+    // 模板存了号码时,外拨页号码空着就填上;已有别的号码时同一个确认框里问换不换号码。
+    val canEditTask = pendingLockedDial == null && !busy && !controlBusy
+    fun useTemplate(t: SceneTemplate) {
+        personaPage = 0
+        settingsOpen = false
+        tab = CallWorkspaceTab.Task
+        taskNavigation++
+        if (taskDraft.hasTask || taskDraft.templateNumberConflict(t)) pendingTemplate = t else taskDraft.useTemplate(t)
+    }
+
     fun openDeviceSettings() {
         checklistOpen = true
     }
@@ -242,6 +259,15 @@ private fun CallSettingsWorkspace(
             onVerify = { verified -> perform { runtime.setAudioVerified(verified) } },
             onBack = { audioOpen = false },
         )
+        return
+    }
+    if (personaPage != 0) {
+        // 通话人设 / 机主资料(页面自己处理返回键)
+        when (personaPage) {
+            2 -> CallOwnerScreen(onBack = { personaPage = 0 })
+            3 -> CallSceneTemplateScreen(onBack = { personaPage = 0 }, onUse = if (canEditTask) ::useTemplate else null)
+            else -> CallPersonaScreen(onBack = { personaPage = 0 })
+        }
         return
     }
     if (checklistOpen) {
@@ -263,6 +289,7 @@ private fun CallSettingsWorkspace(
                 stopBusy = controlBusy || settingsBusy,
                 onStop = { perform(priority = true) { runtime.stop() } },
                 onVoiceProfiles = onVoiceProfiles, onChecklist = { checklistOpen = true }, onAudio = { audioOpen = true },
+                onPersona = { personaPage = 1 }, onOwner = { personaPage = 2 }, onTemplates = { personaPage = 3 },
                 onDefaultSim = { id -> scope.launch { save { it.copy(defaultOutgoingSimId = id) } } },
                 onSummaryEnabled = { enabled -> scope.launch { save { it.copy(summaryEnabled = enabled) } } },
                 onRecordAudio = { enabled -> scope.launch { save { it.copy(recordAudio = enabled) } } },
@@ -367,6 +394,7 @@ private fun CallSettingsWorkspace(
                             canDial = idle && pendingLockedDial == null && !busy && !controlBusy,
                             feedback = visibleFeedback, onSetup = ::openDeviceSettings,
                             voiceSummary = voiceSummary, onVoiceProfiles = onVoiceProfiles,
+                            onTemplates = { personaPage = 3 },
                             voiceBriefing = rememberCallVoiceBriefing(
                                 runtime, taskDraft,
                                 allowed = ready && idle && pendingLockedDial == null && !busy && !controlBusy,
@@ -405,6 +433,11 @@ private fun CallSettingsWorkspace(
                 }
             }
         }
+    }
+
+    pendingTemplate?.let { t ->
+        TemplateReplaceDialog(t, taskDraft, onConfirm = { withNumber -> if (canEditTask) taskDraft.useTemplate(t, withNumber); pendingTemplate = null },
+            onDismiss = { pendingTemplate = null })
     }
 
     pendingReuse?.let { (number, brief) ->
@@ -704,6 +737,9 @@ private fun CallPreferencesPage(
     config: CallConfig, state: CallRuntimeState, missing: List<CallSetupStep>, voiceNeedsChange: Boolean,
     canConfigure: Boolean, voiceSummary: String, stopBusy: Boolean,
     onStop: () -> Unit, onVoiceProfiles: () -> Unit, onChecklist: () -> Unit, onAudio: () -> Unit,
+    onPersona: () -> Unit,
+    onOwner: () -> Unit,
+    onTemplates: () -> Unit,
     onDefaultSim: (String?) -> Unit,
     onSummaryEnabled: (Boolean) -> Unit,
     onRecordAudio: (Boolean) -> Unit,
@@ -718,6 +754,8 @@ private fun CallPreferencesPage(
             RowChevron()
         }
     }
+    // 通话人设(人设卡、机主资料)两个入口
+    CallPersonaEntries(onPersona = onPersona, onOwner = onOwner, onTemplates = onTemplates)
 
     GroupLabel(stringResource(R.string.calls_settings_this_phone))
     GroupCard {

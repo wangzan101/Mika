@@ -14,6 +14,7 @@ import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceModelError
 import com.wangzan101.mika.voice.ondevice.InstalledVoicePack
 import com.wangzan101.mika.voice.ondevice.OnDeviceBackends
+import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
 import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
 import com.wangzan101.mika.voice.ondevice.OnDeviceLanguage
 import com.wangzan101.mika.voice.ondevice.OnDeviceSttException
@@ -55,12 +56,15 @@ class OnDeviceSttAdapter(
 
     override fun start(context: Context, model: ResolvedVoiceModel, language: String?, hooks: SttHooks): SpeechSession {
         spec(model)
-        // 通话的声音从外面送进来;第一版通话不用本机语音包(出字太慢)
-        if (hooks.recorder != null) return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.OnDeviceUnsupported))
+        // 通话的声音从外面送进来;只有一次出整句的语音包够快(见 OnDeviceCatalog.callCapable),Whisper 这类仍不用
+        val recorder = hooks.recorder
+        if (recorder != null && packId(model) !in OnDeviceCatalog.CALL_PACKS) {
+            return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.OnDeviceUnsupported))
+        }
         prewarm(model)
         val transcribe = utterance(context, model, languageTag(context, language))
         // 转写的上限由 utterance 自己按录音长短算,不套整段上传那 30 秒(到点会被当成「连不上」)
-        return categorizedSession { ProviderSpeech(PcmRecorder(), transcribe, timeoutMs = Long.MAX_VALUE) }
+        return categorizedSession { ProviderSpeech(recorder ?: PcmRecorder(), transcribe, timeoutMs = Long.MAX_VALUE) }
     }
 
     /** 按下说话时就在后台开始加载模型,和录音同时进行;出错留到转写时再报。 */
@@ -79,12 +83,18 @@ class OnDeviceSttAdapter(
                 val pcm = Wav.decode(wav)
                 val code = OnDeviceLanguage.pick(language, entry.languages)
                 // 等模型加载(有自己的上限)不算在识别预算里
+                val t0 = System.currentTimeMillis()
                 val engine = engines.engine(pack)
+                val t1 = System.currentTimeMillis()
                 val budget = budgetMs(pcm.size)
                 // 原生解码在 OnDeviceEngines 里单独跑,这里到点就能返回,不等它
-                withTimeoutOrNull(budget) { engine.transcribe(pcm, code) }
+                (withTimeoutOrNull(budget) { engine.transcribe(pcm, code) }
                     // 记成本机失败,不是网络超时:慢机器上不该显示「连不上」
-                    ?: throw VoiceModelError.OnDeviceFailed("On-device recognition took longer than $budget ms")
+                    ?: throw VoiceModelError.OnDeviceFailed("On-device recognition took longer than $budget ms"))
+                    .also {
+                        // 等模型加载和真正解码分开记,看清慢在哪
+                        runCatching { android.util.Log.i("MikaStt", "ondevice $packId audio=${pcm.size * 1000 / Wav.RATE}ms load=${t1 - t0}ms decode=${System.currentTimeMillis() - t1}ms lang=$code") }
+                    }
             } catch (e: OnDeviceSttException) {
                 throw mapped(e, entry)
             } catch (e: VoiceModelError) {

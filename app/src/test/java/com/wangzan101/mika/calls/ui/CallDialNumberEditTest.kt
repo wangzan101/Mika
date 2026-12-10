@@ -44,7 +44,8 @@ class CallDialNumberEditTest {
         draft.simOverride = "sim-2"
         val before = draft.snapshotFields()
         val cleared = draft.clearText()!!
-        assertEquals(listOf("", "", "", "", "", "sim-2"), draft.snapshotFields())
+        // persona-calls:草稿多了场景类型和联系人名两项(第 7、8 项),清空时一并清掉,SIM 仍不动
+        assertEquals(listOf("", "", "", "", "", "sim-2", "", ""), draft.snapshotFields())
         assertFalse(draft.hasContent)
         assertEquals("ClearedCallTaskText(redacted)", cleared.toString())
         assertTrue(draft.undoClear(cleared))
@@ -62,12 +63,13 @@ class CallDialNumberEditTest {
         assertEquals("", draft.goal)
     }
 
-    @Test fun savedStateKeepsOnlyTheSixDraftFields() {
+    @Test fun savedStateKeepsOnlyTheDraftFields() {
         val draft = CallTaskDraft()
         draft.goal = "goal"
         draft.clearText()
         // Nothing about the cleared text is part of what the saver writes.
-        assertEquals(List(6) { "" }, draft.snapshotFields())
+        // persona-calls:6 项原有字段 + 场景类型 + 联系人名
+        assertEquals(List(8) { "" }, draft.snapshotFields())
     }
 
     @Test fun whitespaceCountsAsContentSoItCanBeClearedAndUndoNeverOverwritesIt() {

@@ -154,6 +154,10 @@ internal class CallPcmBridge(
                                     onFinalTranscript("caller", event.text)
                                 } else if (event.isCurrentTurn) farewell.cancelCandidate()
                             }
+                            VolcRealtimeEvent.CallerSilent -> {
+                                cancelFarewellWaiter()
+                                farewell.callerSilent()
+                            }
                             VolcRealtimeEvent.AssistantAudioStarted -> {
                                 cancelFarewellWaiter()
                                 farewell.audioStarted()

@@ -26,4 +26,18 @@ class CascadeEngineListenTest {
         assertEquals(StandardBlocker.NoListenModel, engine.blocker(CallUse.InApp))
         assertEquals(StandardBlocker.NoListenModel, engine.blocker(CallUse.Phone))
     }
+
+    @Test fun callsListenWithFastVoicePack() {
+        // 一次出整句的语音包(SenseVoice)通话能用,语音输入选它或电话自己选它都行
+        val id = OnDeviceCatalog.CALL_PACKS.first()
+        val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
+        catalog.installVoicePack(testPackEntry(id))
+        val pack = OnDeviceCatalog.ref(id)
+        catalog.setSttSelection(SttSelection.Model(pack))
+        val engine = CascadeEngine(ContextWrapper(null), voiceTestEnvironment(catalog))
+        assertEquals(pack, engine.listenRef(CallUse.InApp))
+        assertEquals(pack, engine.listenRef(CallUse.Phone))
+        catalog.setPhoneVoice(engine = null, stt = pack, tts = null, ttsVoice = "")
+        assertEquals(pack, engine.listenRef(CallUse.Phone))
+    }
 }

@@ -73,7 +73,8 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
         }
         // Keep every owner instruction verbatim, including corrections and boundaries. Model
         // clarifications never enter the task as if they were owner-confirmed facts.
-        return CallTaskBrief(goal = "依照主人完整口述交代办理本次电话任务", context = full).validatedSnapshot()
+        // 套过场景模板的草稿,口述补充后仍按模板的场景类型准备
+        return CallTaskBrief(goal = "依照主人完整口述交代办理本次电话任务", context = full, scene = initial?.scene.orEmpty()).validatedSnapshot()
     }
 
     companion object {

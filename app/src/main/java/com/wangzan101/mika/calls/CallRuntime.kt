@@ -507,6 +507,14 @@ class CallRuntime(internal val app: MikaApp) {
         var wakeLock: PowerManager.WakeLock? = null
         var capture: ParcelFileDescriptor.AutoCloseInputStream? = null
         var playback: ParcelFileDescriptor.AutoCloseOutputStream? = null
+        /** 外拨有任务时的预合成计划器(人设、任务、Jev 选播),拨号前建好。 */
+        var planner: com.wangzan101.mika.calls.persona.CallPlanner? = null
+        /** 拨号前开始准备的整通台词(开场、来意、分支、常驻问答)。 */
+        var plan: kotlinx.coroutines.Deferred<com.wangzan101.mika.calls.persona.CallPlan?>? = null
+        /** 本通电话按人设说话(朗读口语化、显示去语气标签、自称秘书)。 */
+        var persona = false
+        /** 拨号时就开始合成的开场、来意、垫话,接通后交给通话。 */
+        var speech: com.wangzan101.mika.voice.cascade.SpeechPrefetch? = null
     }
 
     internal class CallProblem(override val text: CallText) : Exception(text.model), CallTextError

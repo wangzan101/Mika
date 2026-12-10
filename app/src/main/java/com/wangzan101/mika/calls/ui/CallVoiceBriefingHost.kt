@@ -119,7 +119,7 @@ internal fun rememberCallVoiceBriefing(
             }
             val initial = runCatching {
                 if (listOf(draft.goal, draft.questions, draft.context, draft.constraints).all { it.isBlank() }) null
-                else CallTaskBrief(draft.goal, draft.questions.lines().filter { it.isNotBlank() }, draft.context, draft.constraints).validatedSnapshot()
+                else CallTaskBrief(draft.goal, draft.questions.lines().filter { it.isNotBlank() }, draft.context, draft.constraints, draft.scene).validatedSnapshot()
             }
             if (initial.isFailure) {
                 detail = context.getString(R.string.calls_voice_briefing_incomplete)

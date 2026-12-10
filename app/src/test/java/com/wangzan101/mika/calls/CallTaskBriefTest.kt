@@ -34,7 +34,9 @@ class CallTaskBriefTest {
         assertTrue(prompt.contains("1. 最晚几点营业？\n2. 需要带什么材料？"))
         assertTrue(prompt.contains("背景（供理解，不要念出私人背景）：店员换班"))
         assertTrue(prompt.contains("授权边界（不得扩大）：不替机主预约"))
-        assertTrue(prompt.contains("核对通话对象"))
+        // persona-calls:打出去的电话一开口就说来意,不再先核对通话对象(实测对方会被「您是不是…」问懵);只有目标写了具体称呼且对方明显不是时才问
+        assertTrue(prompt.contains("对方一开口就像正常人打电话那样直接说明来意"))
+        assertTrue(prompt.contains("如对方不方便，不透露细节"))
         assertTrue(prompt.contains("不得索取或透露密码、验证码或支付凭据"))
         assertTrue(prompt.contains("均不代表目标完成"))
         assertFalse(prompt.contains("不应渗入"))

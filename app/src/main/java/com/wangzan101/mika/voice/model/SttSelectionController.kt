@@ -75,7 +75,10 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
         // 链头是本机语音包时,按下就开始加载模型(备援链不经它自己的 start)
         adapter.prewarm(model)
         val candidates = listOf(ref) + backups.filter { it != ref }.take(VoiceFallbacks.MAX)
-        val transcribe = transcribeChain(context, candidates, language, first = model)
+        // 通话(声音从外面送进来)里本机语音包后面接着别的模型时,本机限时 CALL_ON_DEVICE_BUDGET_MS,到点换下一个,
+        // 不让电话那头干等;语音输入照旧按录音长短限时
+        val onDeviceBudgetMs = if (hooks.recorder != null && candidates.size > 1) CALL_ON_DEVICE_BUDGET_MS else null
+        val transcribe = transcribeChain(context, candidates, language, first = model, onDeviceBudgetMs = onDeviceBudgetMs)
         // 链上有本机语音包时不设总上限:它按录音长短自己限时,慢机器上可能超过 30 秒;云端的每个仍各自限时
         val timeoutMs = if (candidates.any { isOnDevice(it) }) Long.MAX_VALUE
         else ProviderSpeech.TRANSCRIBE_TIMEOUT_MS * candidates.size
@@ -96,6 +99,7 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
         language: String?,
         first: ResolvedVoiceModel? = null,
         attemptTimeoutMs: Long = ProviderSpeech.TRANSCRIBE_TIMEOUT_MS,
+        onDeviceBudgetMs: Long? = null,
     ): UtteranceTranscribe = { wav ->
         VoiceFailover.run(
             candidates,
@@ -107,18 +111,32 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
                 resolved
             },
         ) { resolved, _ ->
-            environment.accountResolver.withPooledKey(resolved) { keyed ->
+            val t0 = System.currentTimeMillis()
+            // 每句记下是哪个模型转写的、用了多久、成没成,电话日志里一眼看出走没走本机
+            val outcome = runCatching { environment.accountResolver.withPooledKey(resolved) { keyed ->
                 val transcribe = environment.registry.stt(keyed).utterance(context, keyed, spokenLanguage(keyed, language))
                     ?: throw VoiceModelError.Unsupported(VoiceCapability.STT, keyed.model.stt?.protocol?.name)
                 if (keyed.model.stt?.protocol == SttProtocol.OnDevice) {
-                    transcribe(wav)
+                    if (onDeviceBudgetMs == null) transcribe(wav)
+                    else withTimeoutOrNull(onDeviceBudgetMs) { transcribe(wav) }
+                        // 本机失败(不是网络错误),换链上的下一个
+                        ?: throw VoiceModelError.OnDeviceFailed("On-device recognition took longer than $onDeviceBudgetMs ms in a call")
                 } else {
                     withTimeoutOrNull(attemptTimeoutMs) { transcribe(wav) }
                         // 和网络超时同一种错误:界面照「连不上」处理,换不换下一个也按网络错误判断
                         ?: throw ModelError.Network(SocketTimeoutException("transcription timed out"))
                 }
-            }
+            } }
+            val ms = System.currentTimeMillis() - t0
+            outcome.onSuccess { runCatching { android.util.Log.i(STT_TAG, "stt ${resolved.model.id} ok ${ms}ms text=${it.take(30)}") } }
+                .onFailure { if (it !is kotlinx.coroutines.CancellationException) runCatching { android.util.Log.w(STT_TAG, "stt ${resolved.model.id} failed ${ms}ms: ${it.message}") } }
+            outcome.getOrThrow()
         }
+    }
+
+    /** 提前准备 [ref](本机语音包在后台加载模型);没有这个模型或不用准备时什么也不做。 */
+    fun prewarm(ref: VoiceModelRef) {
+        runCatching { requireModel(ref) }.getOrNull()?.let { model -> runCatching { environment.registry.stt(model).prewarm(model) } }
     }
 
     private fun isOnDevice(ref: VoiceModelRef): Boolean =
@@ -159,6 +177,9 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
     }
 
     companion object {
+        /** 通话里本机语音包一句话最多等多久(电话频宽一句话实测 0.06–0.25 秒),超了改走备援。 */
+        const val CALL_ON_DEVICE_BUDGET_MS = 2_500L
+        private const val STT_TAG = "MikaStt"
         val SYSTEM_STT_REF = VoiceModelRef("android-system", "system-stt", VoiceCapability.STT)
         val SYSTEM_STT_SERVICE = VoiceService("android-system", "Android", VoiceAccount.None)
         val SYSTEM_STT_MODEL = VoiceModel(

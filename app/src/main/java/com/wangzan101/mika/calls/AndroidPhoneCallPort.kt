@@ -2,6 +2,7 @@ package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.core.calls.PhoneCallPort
 import com.wangzan101.mika.core.calls.PhoneCallTask
+import com.wangzan101.mika.core.calls.PhoneCallTemplate
 import kotlinx.serialization.json.*
 
 /** One native runtime for the local agent, UI and authenticated MCP endpoint. */
@@ -50,9 +51,15 @@ class AndroidPhoneCallPort(private val runtime: CallRuntime) : PhoneCallPort {
         put("ok", result.ok); put("message", result.message); put("call", snapshot())
     }
     override suspend fun dial(number: String, simId: String?, task: PhoneCallTask?, ownerConversationId: String?) = result(runtime.dial(
-        number, simId, task?.let { CallTaskBrief(it.goal, it.questions, it.context, it.constraints) }, ownerConversationId,
+        number, simId, task?.let { CallTaskBrief(it.goal, it.questions, it.context, it.constraints, it.scene) }, ownerConversationId,
     ))
     override suspend fun answer(callId: String) = result(runtime.answer(expectedCallId = callId))
     override suspend fun hangup(callId: String) = result(runtime.hangup(expectedCallId = callId))
     override suspend fun takeover() = result(runtime.takeover())
+
+    /** 电话设置 › 通话人设 › 场景模板,列给拨号工具,用户说「用某某模板」时模型照着填任务和场景类型。 */
+    override fun callTemplates(): List<PhoneCallTemplate> = runCatching {
+        com.wangzan101.mika.calls.persona.CallPersonaSettings.get(runtime.app).state.value.templates
+            .map { PhoneCallTemplate(it.name, it.scene, it.task, it.number, it.contact) }
+    }.getOrDefault(emptyList())
 }

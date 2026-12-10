@@ -135,23 +135,34 @@ internal class ShellCallAudio(private val context: Context) {
                 check(built.playState == AudioTrack.PLAYSTATE_PLAYING) { "Uplink did not start." }
                 built
             }
-            if (backend == DIRECT) {
-                record = recordBuilder().setAudioSource(MediaRecorder.AudioSource.VOICE_DOWNLINK).build()
-            } else {
-                // Explicitly attribute the builders to shell. The framework convenience
-                // helpers create context-free builders, whose attribution depends on bootstrap.
-                record = RedirectApi().record(recordBuilder())
+            // Same recipe for the first recorder and for a capture rebuild (Huawei sometimes
+            // hands a VOICE_DOWNLINK recorder that only ever yields line noise).
+            val recordFactory: () -> AudioRecord = {
+                val built = if (backend == DIRECT) {
+                    recordBuilder().setAudioSource(MediaRecorder.AudioSource.VOICE_DOWNLINK).build()
+                } else {
+                    // Explicitly attribute the builders to shell. The framework convenience
+                    // helpers create context-free builders, whose attribution depends on bootstrap.
+                    RedirectApi().record(recordBuilder())
+                }
+                try {
+                    check(built.state == AudioRecord.STATE_INITIALIZED) { "Downlink audio could not be initialized." }
+                    check(built.audioSource == MediaRecorder.AudioSource.VOICE_DOWNLINK) {
+                        "The recorder is not using the cellular downlink source."
+                    }
+                } catch (e: Exception) {
+                    runCatching { built.release() }
+                    throw e
+                }
+                built
             }
+            record = recordFactory()
             track = trackFactory()
-            check(record.state == AudioRecord.STATE_INITIALIZED) { "Downlink audio could not be initialized." }
-            check(record.audioSource == MediaRecorder.AudioSource.VOICE_DOWNLINK) {
-                "The recorder is not using the cellular downlink source."
-            }
             fromCall = ParcelFileDescriptor.createPipe()
             toCall = ParcelFileDescriptor.createPipe()
             nonBlocking(fromCall[1].fileDescriptor)
             nonBlocking(toCall[0].fileDescriptor)
-            val created = Session(owner, backend, record, track, trackFactory, fromCall[1], toCall[0])
+            val created = Session(owner, backend, record, recordFactory, track, trackFactory, fromCall[1], toCall[0])
             session = created
             owner.linkToDeath(created.death, 0)
             check(inPstnCall() && owner.isBinderAlive) { "Cellular call or its owner ended." }
@@ -235,6 +246,7 @@ internal class ShellCallAudio(private val context: Context) {
 
     @Synchronized
     private fun finish(session: Session, reason: String) {
+        android.util.Log.w("MikaShellCall", "finish: $reason")
         if (active !== session) return
         session.release()
         lastOwner = session.owner
@@ -274,6 +286,51 @@ internal class ShellCallAudio(private val context: Context) {
             val spanMs = atMs - firstSilencedAtMs
             maxMs = maxOf(maxMs, spanMs)
             return spanMs >= MAX_CAPTURE_SILENCED_MS
+        }
+    }
+
+    /**
+     * Tracks whether the downlink carries anything louder than line noise. Session calls it
+     * under its I/O lock. [observe] returns true once, on the first loud frame after a rebuild.
+     */
+    internal class CaptureLivenessPolicy(
+        private val loudPeak: Int = CAPTURE_LOUD_PEAK,
+        private val deadMs: Long = CAPTURE_DEAD_MS,
+        private val maxRebuilds: Int = MAX_CAPTURE_REBUILDS,
+        /** The first rebuild comes sooner: a dead start is the common Huawei case. */
+        private val firstDeadMs: Long = CAPTURE_FIRST_DEAD_MS,
+    ) {
+        var rebuilds = 0
+            private set
+        /** Loudest sample seen since the last loud frame or rebuild (the line's noise peak). */
+        var quietPeak = 0
+            private set
+        private var quietSinceMs = -1L
+        private var awaitingAlive = false
+
+        fun observe(peak: Int, atMs: Long): Boolean {
+            if (quietSinceMs < 0L) quietSinceMs = atMs
+            if (peak < loudPeak) {
+                quietPeak = maxOf(quietPeak, peak)
+                return false
+            }
+            quietSinceMs = atMs
+            quietPeak = 0
+            val first = awaitingAlive
+            awaitingAlive = false
+            return first
+        }
+
+        fun quietMs(nowMs: Long): Long = if (quietSinceMs < 0L) 0L else (nowMs - quietSinceMs).coerceAtLeast(0L)
+
+        fun shouldRebuild(nowMs: Long): Boolean {
+            val window = if (rebuilds == 0) firstDeadMs else deadMs
+            if (rebuilds >= maxRebuilds || quietSinceMs < 0L || nowMs - quietSinceMs < window) return false
+            rebuilds++
+            quietSinceMs = nowMs
+            quietPeak = 0
+            awaitingAlive = true
+            return true
         }
     }
 
@@ -411,7 +468,9 @@ internal class ShellCallAudio(private val context: Context) {
     private inner class Session(
         val owner: IBinder,
         private val backend: Int,
-        private val record: AudioRecord,
+        private var record: AudioRecord,
+        /** Rebuilds the downlink recorder with the same recipe; not started. */
+        private val recordFactory: () -> AudioRecord,
         private var track: AudioTrack,
         /** 重建假死 track 用:按开场同一份规格建一块已开始播放的新 track。 */
         private val trackFactory: () -> AudioTrack,
@@ -422,6 +481,7 @@ internal class ShellCallAudio(private val context: Context) {
         private val playbackDiagnostics = PlaybackDiagnostics()
         private val rebuildPolicy = PlaybackRebuildPolicy()
         private val captureSilence = CaptureSilenceDiagnostics()
+        private val captureLiveness = CaptureLivenessPolicy()
         private var closed = false
         private var downBytes = 0L
         private var upBytes = 0L
@@ -543,6 +603,7 @@ internal class ShellCallAudio(private val context: Context) {
                                 check(KEEP_MIC_OPEN || manager.isMicrophoneMute) { "Handset microphone was unmuted." }
                                 updateRoutes()
                                 checkPlaybackHealth(now)
+                                checkCaptureHealth(now)
                                 checkedAt = now
                             }
                             pump(now)
@@ -566,7 +627,11 @@ internal class ShellCallAudio(private val context: Context) {
                 val count = record.read(downBuffer, 0, downBuffer.size, AudioRecord.READ_NON_BLOCKING)
                 check(count >= 0) { "Downlink read failed ($count)." }
                 if (count > 0) {
-                    downPeak = maxOf(downPeak, pcmPeak(downBuffer, count))
+                    val peak = pcmPeak(downBuffer, count)
+                    downPeak = maxOf(downPeak, peak)
+                    if (captureLiveness.observe(peak, now)) {
+                        android.util.Log.i("MikaShellCall", "capture alive after rebuild #${captureLiveness.rebuilds} peak=$peak")
+                    }
                     downOffset = 0
                     downSize = count
                 }
@@ -663,7 +728,10 @@ internal class ShellCallAudio(private val context: Context) {
                     flushStage = UplinkFlushStage.PLAY
                     track.play()
                     flushStage = UplinkFlushStage.PRIME
-                    primePlayback()
+                    runCatching { primePlayback() }.onFailure {
+                        android.util.Log.w("MikaShellCall", "flush prime failed, rebuilding: ${describe(it)}")
+                        rebuildPlayback(SystemClock.elapsedRealtime())
+                    }
                     flushStage = UplinkFlushStage.DONE
                 } finally {
                     playbackDiagnostics.recordFlush(SystemClock.elapsedRealtime() - started)
@@ -692,8 +760,31 @@ internal class ShellCallAudio(private val context: Context) {
                 playbackDiagnostics.trackQueuedFrames() > MAX_TRACK_QUEUE_FRAMES ||
                 playbackDiagnostics.zeroStreakMs(now) >= ZERO_REBUILD_MS && upSize > upOffset
             if (!dead || rebuildPolicy.throttled(now)) return
-            check(rebuildPolicy.allow(now)) { "Uplink playback stopped accepting audio." }
+            if (!rebuildPolicy.allow(now)) android.util.Log.w("MikaShellCall", "rebuild budget exhausted; rebuilding anyway")
+            android.util.Log.w("MikaShellCall", "rebuild uplink track (tx=$txDevice)")
             rebuildPlayback(now)
+        }
+
+        /**
+         * Downlink that only carries line noise for [CAPTURE_DEAD_MS] (no callee voice, not even
+         * a breath) gets its recorder rebuilt, at most [MAX_CAPTURE_REBUILDS] times per call.
+         * A genuinely silent line loses nothing: the rebuild costs a few tens of milliseconds.
+         */
+        private fun checkCaptureHealth(now: Long) {
+            val quietMs = captureLiveness.quietMs(now)
+            val noise = captureLiveness.quietPeak
+            if (!captureLiveness.shouldRebuild(now)) return
+            val diag = recordingDiagnostics
+            android.util.Log.w("MikaShellCall", "capture quiet ${quietMs}ms noisePeak=$noise silenced=${diag?.silenced} " +
+                "src=${diag?.source} dev=${diag?.deviceRate}/${diag?.deviceChannels} rx=$rxDevice; rebuild #${captureLiveness.rebuilds}")
+            runCatching { record.stop() }
+            runCatching { record.release() }
+            downOffset = 0
+            downSize = 0
+            record = recordFactory()
+            record.startRecording()
+            check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Downlink did not restart." }
+            rxDevice = record.routedDevice?.type ?: -1
         }
 
         private fun rebuildPlayback(now: Long) {
@@ -744,6 +835,9 @@ internal class ShellCallAudio(private val context: Context) {
                 putLong("upPlaybackRebuilds", playbackDiagnostics.rebuildCount)
                 putLong("upRebuildDroppedBytes", playbackDiagnostics.rebuildDroppedBytes)
                 putInt("downPeak", downPeak)
+                putInt("captureRebuilds", captureLiveness.rebuilds)
+                putLong("captureQuietMs", captureLiveness.quietMs(now))
+                putInt("captureNoisePeak", captureLiveness.quietPeak)
                 putInt("rxDevice", rxDevice)
                 putInt("txDevice", txDevice)
                 val config = recordingDiagnostics
@@ -854,6 +948,14 @@ internal class ShellCallAudio(private val context: Context) {
             tx == AudioDeviceInfo.TYPE_TELEPHONY || keepMicOpen && tx == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
         private const val MAX_CAPTURE_STALL_MS = 500L
         private const val MAX_CAPTURE_SILENCED_MS = 2_000L
+        /** Line noise on the Huawei downlink peaks at a few LSB; a quiet callee peaks in the hundreds. */
+        internal const val CAPTURE_LOUD_PEAK = 24
+        /** First rebuild after this long with nothing above line noise (the opening's own echo
+         *  shows up on a live downlink, so 2 s of pure noise right after start means dead). */
+        internal const val CAPTURE_FIRST_DEAD_MS = 2_000L
+        /** Later rebuilds after this long with nothing above line noise. */
+        internal const val CAPTURE_DEAD_MS = 5_000L
+        internal const val MAX_CAPTURE_REBUILDS = 4
         private const val MAX_CAPTURE_SILENCE_POLL_GAP_MS = DEVICE_CHECK_MS * 3
         private const val MAX_UPLINK_WRITE_STALL_MS = 1_500L
         private const val MAX_FLUSH_BYTES = 256 * 1024

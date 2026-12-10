@@ -18,7 +18,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 通话的听写只用云端:手机自带识别和本机语音包都不出现在通话的选择列表里,也不算通话能用的听写。 */
+/** 通话的听写:手机自带识别和慢的本机语音包不出现在通话的选择列表里;一次出整句的语音包(CALL_PACKS)可以用。 */
 class CallListenOptionsTest {
     private val pack = VoiceModel(OnDeviceCatalog.SERVICE_ID, "sense", "SenseVoice Small", stt = SttBinding(SttProtocol.OnDevice, endpoint = "sense"))
     private val cloud = VoiceModel("stt-doubao", "doubao", "Doubao", stt = SttBinding(SttProtocol.DoubaoStreaming))
@@ -37,6 +37,14 @@ class CallListenOptionsTest {
     @Test fun voicePackSelectionIsNotACallListenModel() {
         assertTrue(VoiceSelections(stt = SttSelection.Model(OnDeviceCatalog.ref("sense"))).listenUnusableForCalls())
         assertFalse(VoiceSelections(stt = SttSelection.Model(cloud.let { com.wangzan101.mika.voice.model.VoiceModelRef(it.serviceId, it.id, VoiceCapability.STT) })).listenUnusableForCalls())
+    }
+
+    @Test fun fastVoicePackIsACallListenModel() {
+        val id = OnDeviceCatalog.CALL_PACKS.first()
+        val fast = VoiceModel(OnDeviceCatalog.SERVICE_ID, id, "SenseVoice Small", stt = SttBinding(SttProtocol.OnDevice, endpoint = id))
+        val withFast = snapshot.copy(models = snapshot.models + fast)
+        assertEquals(setOf("doubao", id), callListenOptions(withFast, emptyList()).map { it.ref.modelId }.toSet())
+        assertFalse(VoiceSelections(stt = SttSelection.Model(OnDeviceCatalog.ref(id))).listenUnusableForCalls())
     }
 
     @Test fun voicePacksAreLabelledOnDeviceOffline() {

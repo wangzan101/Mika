@@ -82,7 +82,7 @@ class McpCallToolsTest {
         assertEquals(JsonPrimitive(false), task["additionalProperties"])
         assertEquals(listOf(JsonPrimitive("goal")), task.getValue("required").jsonArray)
         val properties = task.getValue("properties").jsonObject
-        assertEquals(setOf("goal", "questions", "context", "constraints"), properties.keys)
+        assertEquals(setOf("goal", "questions", "context", "constraints", "scene"), properties.keys)
         assertEquals(JsonPrimitive(8), properties.getValue("questions").jsonObject["maxItems"])
     }
 

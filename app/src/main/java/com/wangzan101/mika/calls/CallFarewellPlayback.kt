@@ -35,6 +35,16 @@ internal class CallFarewellPlayback {
         explicit = haveCallerTurn && CallFarewellPolicy.isExplicitCallerFarewell(text)
     }
 
+    /**
+     * 对方问了一句「还听得到吗」之后还是一直不出声,接下来的道别算对方这轮已经结束
+     * (当作明确收尾),道别播完就挂。
+     */
+    fun callerSilent() {
+        cancelCandidate()
+        haveCallerTurn = true
+        explicit = true
+    }
+
     fun audioStarted() {
         if (responseStartBytes != null) cancelCandidate()
         if (haveCallerTurn) responseStartBytes = totalBytes

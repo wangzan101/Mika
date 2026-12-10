@@ -46,7 +46,19 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
 internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: CallRealtimeSession, pushOwnerTask: Boolean = false,
                                          canCue: Boolean = true) {
     val languageTag = callLanguageTag()
-    val greeting = CallPolicy.spokenGreeting(w.config.greeting, hasTask = w.task != null, languageTag = languageTag)
+    // 外拨有任务时开场白用拨号时按代码拼好的那句(v31 起不再等模型的计划,也不退回「喂，您好」),
+    // 再把拨号时开始合成的声音和计划器接到标准通话上
+    val outgoingTask = w.direction == CallDirection.OUTGOING && w.task != null
+    val opening = if (outgoingTask) w.planner?.quick?.opening?.takeIf { it.isNotBlank() } else null
+    if (BuildConfig.DEBUG || w.planner != null) Log.i("MikaPersona", "opening (code) ready=${opening != null} llmPlan=${w.plan?.isCompleted}: ${opening?.take(30)}")
+    val greeting = when {
+        opening != null -> opening
+        outgoingTask -> CallPolicy.outgoingTaskGreeting(languageTag)
+        else -> CallPolicy.spokenGreeting(w.config.greeting, hasTask = w.task != null, languageTag = languageTag)
+    }
+    val cascadeSession = session as? com.wangzan101.mika.voice.cascade.CascadeVoiceSession
+    w.speech?.let { cascadeSession?.adoptPrefetched(it) }
+    if (w.persona) cascadeSession?.attachPersona(w.planner, w.plan, persona = true)
     val notification = app.getString(
         if (greeting.isBlank()) R.string.calls_notification_connected_waiting else R.string.calls_notification_connected,
     )
@@ -58,6 +70,8 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper) {
         throw CallProblem(CallMsg.STATE_CHANGED_NO_AUDIO())
     }
+    if (greeting.isNotBlank()) (session as? com.wangzan101.mika.voice.cascade.CascadeVoiceSession)?.prefetchSpeech(greeting)
+    if (BuildConfig.DEBUG) Log.i("MikaStage", "runAudio +${SystemClock.elapsedRealtime() - w.activeElapsed}ms since ACTIVE")
     w.mediaStage = MediaStage.MUTE_ACQUIRE
     val mute = acquireTelecomMute(w, target, helper)
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper ||
@@ -65,6 +79,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         throw CallProblem(CallMsg.STATE_OR_MUTE_CHANGED_NO_AUDIO())
     }
     w.mediaStage = MediaStage.SHELL_OPEN
+    if (BuildConfig.DEBUG) Log.i("MikaStage", "shell open +${SystemClock.elapsedRealtime() - w.activeElapsed}ms since ACTIVE")
     w.audioHelper = helper
     val audioAccount = target.call.details?.accountHandle
     val channel = awaitCallAudioOpen(
@@ -82,6 +97,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         withContext(NonCancellable + Dispatchers.IO) {
             val result = helper.openCallAudio(w.config.audioMode.wire, w.audioOwner)
             if (result?.getBoolean("ready") != true) {
+                if (BuildConfig.DEBUG) Log.i("MikaStage", "open rejected: ${result?.getString("errorCode")} ${result?.getString("reason")}")
                 if (result?.getString("errorCode") == "cellular_audio_not_ready") return@withContext null
                 // 原因里带着每条后端失败时的收发设备与采样率,留够长度别把路由截掉
                 throw CallProblem(result?.getString("reason")?.take(OPEN_FAILURE_MAX_CHARS)?.takeIf { it.isNotBlank() }?.let(CallText::raw) ?: CallMsg.NO_TWO_WAY_AUDIO())
@@ -112,6 +128,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
     val remaining = w.config.maxCallSeconds.takeIf { it > 0 }
         ?.let { (it * 1_000L - (SystemClock.elapsedRealtime() - w.activeElapsed)).coerceAtLeast(1) }
     w.mediaStage = MediaStage.PCM_BRIDGE
+    if (BuildConfig.DEBUG) Log.i("MikaStage", "bridge +${SystemClock.elapsedRealtime() - w.activeElapsed}ms since ACTIVE")
     // 电话前台:只能请示主人;主人的回复和任务状态只当提示交给模型转述,不原样念给对方;
     // 到挂断还没交给模型的回复记进通话记录(回调可能来自别的线程,回主线程写)
     val desk = PhoneDesk(
@@ -149,6 +166,9 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                 val watchdog = launch {
                     var lastBytes = -1L
                     var stalled = 0
+                    var captureLoggedAt = 0L
+                    // v39:录音重建过、峰值头一次像人声(>=200)时算醒了,告诉会话聋了多久
+                    var captureWoke = false
                     while (true) {
                         delay(if (w.aiActive) 1_500 else 350)
                         // 锁有自然到期(尤其不限时长按时长档拿的预算),到期就重新拿,通话没完不能放
@@ -179,6 +199,18 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                                 throw CallMediaFailure(CallMsg.BRIDGE_TIMEOUT())
                             }
                         } else {
+                            val nowMs = SystemClock.elapsedRealtime()
+                            if (BuildConfig.DEBUG && nowMs - captureLoggedAt >= 5_000) {
+                                captureLoggedAt = nowMs
+                                Log.i("MikaCallMedia", "capture peak=${stats.getInt("downPeak")} quiet=${stats.getLong("captureQuietMs")}ms " +
+                                    "noise=${stats.getInt("captureNoisePeak")} rebuilds=${stats.getInt("captureRebuilds")} " +
+                                    "silenced=${stats.getBoolean("clientSilenced")} src=${stats.getInt("clientSource")} " +
+                                    "dev=${stats.getInt("deviceRate")} rx=${stats.getInt("rxDevice")} mode=${stats.getInt("mode")}")
+                            }
+                            if (!captureWoke && stats.getInt("captureRebuilds") > 0 && stats.getInt("downPeak") >= 200) {
+                                captureWoke = true
+                                cascadeSession?.captureWoke(nowMs - bridgeStartedAt)
+                            }
                             stalled = if (lastBytes == bytes) stalled + 1 else 0
                             if (stalled >= (if (compat) 6 else 2)) throw CallMediaFailure(CallMsg.CARRIER_INPUT_STALLED())
                         }
@@ -283,8 +315,9 @@ internal suspend fun CallRuntime.awaitFarewellPlayback(helper: IMikaShell, w: Wo
 }
 
 internal fun CallRuntime.appendTranscript(lines: MutableList<CallTranscriptLine>, role: String, text: String): Boolean {
-    val line = CallTranscriptLine(role, text.trim().take(CallHistory.MAX_LINE_LENGTH))
-    if (line.text.isEmpty() || lines.lastOrNull() == line) return false
+    val line = CallTranscriptLine(role, text.trim().take(CallHistory.MAX_LINE_LENGTH), System.currentTimeMillis())
+    val last = lines.lastOrNull()
+    if (line.text.isEmpty() || (last != null && last.role == line.role && last.text == line.text)) return false
     if (lines.size >= CallHistory.MAX_LINES) lines.removeAt(0)
     lines.add(line)
     return true
@@ -408,7 +441,7 @@ internal fun CallRuntime.debugMediaException(w: Work, error: Throwable) {
     if (!BuildConfig.DEBUG || w.mediaDiagnosticCount >= MAX_MEDIA_DIAGNOSTICS) return
     w.mediaDiagnosticCount++
     val type = error.javaClass.simpleName.take(64).ifBlank { "Exception" }
-    if (BuildConfig.DEBUG) Log.d("MikaCallMedia", "stage=${w.mediaStage.name} exception=$type")
+    if (BuildConfig.DEBUG) Log.d("MikaCallMedia", "stage=${w.mediaStage.name} exception=$type msg=${error.message} cause=${error.cause}", error)
 }
 
 /** Never spend the outgoing ringing interval with an unattended cloud session. */

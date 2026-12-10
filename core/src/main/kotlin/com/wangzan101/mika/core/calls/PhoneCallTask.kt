@@ -10,9 +10,17 @@ data class PhoneCallTask(
     val questions: List<String> = emptyList(),
     val context: String = "",
     val constraints: String = "",
+    /** 套用场景模板时那个模板的场景类型(如「餐厅」);空 = 没套模板。 */
+    val scene: String = "",
 ) {
     override fun toString() = "PhoneCallTask(questions=${questions.size})"
 }
+
+/**
+ * 用户在电话设置里存的一个场景模板,列给模型套用(名称、场景类型、任务文字)。
+ * [number] 是用户给这个模板预存的号码(空 = 没存),[contact] 是从通讯录选号码时的联系人名。
+ */
+data class PhoneCallTemplate(val name: String, val scene: String, val task: String, val number: String = "", val contact: String = "")
 
 // These limits match the Android CallTaskBrief used by the native call runtime.
 private const val GOAL_LIMIT = 400
@@ -20,9 +28,10 @@ private const val QUESTION_COUNT_LIMIT = 8
 private const val QUESTION_LIMIT = 200
 private const val CONTEXT_LIMIT = 1_000
 private const val CONSTRAINT_LIMIT = 600
+private const val SCENE_LIMIT = 16
 
 internal const val CALL_TASK_FIELD = "task"
-private val fields = setOf("goal", "questions", "context", "constraints")
+private val fields = setOf("goal", "questions", "context", "constraints", "scene")
 
 internal val phoneCallTaskSchema = buildJsonObject {
     put("type", "object")
@@ -37,6 +46,7 @@ internal val phoneCallTaskSchema = buildJsonObject {
         }
         put("context", textSchema("Relevant background the user supplied for this call.", CONTEXT_LIMIT))
         put("constraints", textSchema("Limits the user gave, including what must not be promised or shared.", CONSTRAINT_LIMIT))
+        put("scene", textSchema("Only when this call uses one of the user's saved call templates: that template's scene type, exactly as listed. Omit otherwise.", SCENE_LIMIT))
     }
     putJsonArray("required") { add("goal") }
     put("additionalProperties", false)
@@ -53,7 +63,7 @@ private fun textSchema(description: String, max: Int, min: Int = 0) = buildJsonO
 internal fun parsePhoneCallTask(value: JsonElement?): PhoneCallTask? {
     if (value == null) return null
     val task = value as? JsonObject ?: throw ArgError(CALL_TASK_FIELD, "must be an object")
-    if (task.keys.any { it !in fields }) throw ArgError(CALL_TASK_FIELD, "only goal, questions, context and constraints are allowed")
+    if (task.keys.any { it !in fields }) throw ArgError(CALL_TASK_FIELD, "only goal, questions, context, constraints and scene are allowed")
     val goal = parseText(task["goal"], "task.goal", GOAL_LIMIT, min = 1)
     val questions = task["questions"]?.let { supplied ->
         val items = supplied as? JsonArray ?: throw ArgError("task.questions", "must be an array of strings")
@@ -64,6 +74,7 @@ internal fun parsePhoneCallTask(value: JsonElement?): PhoneCallTask? {
         goal, questions,
         parseText(task["context"], "task.context", CONTEXT_LIMIT),
         parseText(task["constraints"], "task.constraints", CONSTRAINT_LIMIT),
+        parseText(task["scene"], "task.scene", SCENE_LIMIT),
     )
 }
 

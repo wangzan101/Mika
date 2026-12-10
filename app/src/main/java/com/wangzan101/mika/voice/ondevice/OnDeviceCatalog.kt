@@ -29,4 +29,12 @@ object OnDeviceCatalog {
     fun ref(packId: String): VoiceModelRef = VoiceModelRef(SERVICE_ID, packId, VoiceCapability.STT)
 
     fun isOnDevice(ref: VoiceModelRef): Boolean = ref.serviceId == SERVICE_ID
+
+    /**
+     * AI 电话能用的本机语音包。只收一次出整句的模型(SenseVoice):电话频宽的一句话在手机上
+     * 解码 0.06–0.25 秒,比整段上传还快;Whisper 这类逐字生成的仍然太慢,通话不用。
+     */
+    val CALL_PACKS = setOf("sensevoice-small-int8")
+
+    fun callCapable(ref: VoiceModelRef): Boolean = isOnDevice(ref) && ref.modelId in CALL_PACKS
 }

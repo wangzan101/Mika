@@ -20,6 +20,9 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
+import com.wangzan101.mika.calls.persona.CallPersonaSettings
+import com.wangzan101.mika.calls.persona.PersonaCalls
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -96,8 +99,15 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         // 标准通话:所属任务的状态每轮作为尾随附注给电话前台,系统提示保持字节不变
         val languageTag = callLanguageTag()
         val ownerBackground = w.ownerTask?.let { PhoneDesk.background(it, languageTag = languageTag) }
+        // 人设与机主资料(电话设置 › 通话人设);外拨有任务时拼出完整任务;思考沿用「通话方式 › 想」,紧急电话用 medium 档
+        val personaCfg = CallPersonaSettings.get(app).state.value
+        val personaTask = if (personaCfg.enabled && w.direction == CallDirection.OUTGOING) w.task?.let { PersonaCalls.fullTask(it, personaCfg) } else null
+        // 场景:套了场景模板就用模板的场景类型,否则按任务文字猜;紧急类(110/119/120)用 medium 档
+        val personaScene = personaTask?.let { PersonaCalls.scene(w.task, it) }
+        val phoneEffort = if (personaTask != null && PersonaCalls.isEmergency(personaScene)) "medium" else "low"
         val provider = if (standard) CascadeCallProvider(cascade, CallUse.Phone, background = ownerBackground,
-            meter = w.ownerConversationId?.let(app.conversations::meter)) else if (migrated) {
+            meter = w.ownerConversationId?.let(app.conversations::meter),
+            think = if (personaCfg.enabled) ({ PersonaCalls.thinkModel(app, phoneEffort) }) else null) else if (migrated) {
             try {
                 realtimeController.callProvider()
             } catch (e: VoiceModelError) {
@@ -131,19 +141,52 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         }
         validateTarget(w)
         // 现有电话提示在前,电话前台说明在后;实时通话把开场时所属任务的状态写进提示,之后变了再推
-        val systemPrompt = PhoneDesk.systemPrompt(
+        val basePrompt = PhoneDesk.systemPrompt(
             CallPolicy.prompt(w.config.systemPrompt, w.direction, ownerRules, task = w.task, languageTag = languageTag) + CallRuntime.phoneDtmfPrompt(languageTag),
             task = w.task.takeIf { w.direction == CallDirection.OUTGOING },
             openingOwnerTask = if (standard) null else PhoneDesk.renderOwnerTask(w.ownerTask?.value, languageTag = languageTag),
             canCue = PhoneDesk.canCue(standard, profile.protocol),
             languageTag = languageTag,
         )
+        // 人设与说话规则块接在电话提示后面;Fish 语气标签只给标准通话(实时语音会把方括号念出来)
+        val personaBlock = runCatching { PersonaCalls.systemBlock(personaCfg, personaTask, personaScene, tags = standard) }.getOrDefault("")
+        val systemPrompt = if (personaBlock.isEmpty()) basePrompt else if (standard) basePrompt + personaBlock else try {
+            provider.validate(profile, basePrompt + personaBlock, enablePhoneDtmf = true)
+            basePrompt + personaBlock
+        } catch (_: IllegalArgumentException) {
+            Log.w("MikaPersona", "persona block rejected by realtime provider, call uses the plain prompt")
+            basePrompt
+        } catch (_: VoiceModelError) {
+            basePrompt
+        }
         try {
             provider.validate(profile, systemPrompt, enablePhoneDtmf = true)
         } catch (_: IllegalArgumentException) {
             throw CallProblem(CallMsg.CONFIG_OR_TASK_INVALID())
         } catch (_: VoiceModelError) {
             throw CallProblem(CallMsg.VOICE_CONFIG_UNAVAILABLE_NO_AI())
+        }
+        // 拨号前就开始写整通台词(开场、来意、分支、常驻问答),接通时多半已经好了
+        w.persona = standard && personaCfg.enabled
+        if (w.persona && personaCfg.scripted && personaTask != null && w.planner == null) {
+            val planner = PersonaCalls.planner(app, personaCfg, personaTask, personaScene)
+            w.planner = planner
+            // 开场、来意按代码拼好(不等模型),连同确认音、垫话、通用句现在就开始合成,接通时已经有声音可放
+            w.speech = cascade.prefetcher(CallUse.Phone, scope, com.wangzan101.mika.calls.persona.PhoneScript::speakable)?.also { sp ->
+                val first = listOf(planner.quick.opening, planner.quick.purpose)
+                sp.prefetchInOrder(first, planner.quick.texts() - first.toSet())
+            }
+            Log.i("MikaPersona", "quick plan opening=${planner.quick.opening.take(30)} purpose=${planner.quick.purpose.take(40)}")
+            w.plan = scope.async(Dispatchers.IO) {
+                try {
+                    planner.prep()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("MikaPersona", "call plan failed: ${e.message}")
+                    null
+                }
+            }
         }
         val session = startCallSession(
             direction = w.direction,
@@ -234,6 +277,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
                 }
                 w.activeAt = System.currentTimeMillis()
                 w.activeElapsed = SystemClock.elapsedRealtime()
+                if (BuildConfig.DEBUG) Log.i("MikaStage", "ACTIVE observed")
                 acquireCallWakeLock(w)
                 w.bridging = true
                 detail = CallMsg.CONNECTED_BRIDGING()

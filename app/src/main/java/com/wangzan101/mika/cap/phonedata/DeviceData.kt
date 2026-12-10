@@ -2,6 +2,7 @@ package com.wangzan101.mika.cap.phonedata
 
 import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.app.usage.StorageStatsManager
 import android.app.usage.UsageStatsManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -22,12 +23,14 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.os.UserHandle
 import android.provider.MediaStore
 import android.provider.Settings
 import android.telephony.SubscriptionManager
 import com.wangzan101.mika.core.device.shell.PermissionCommands
 import com.wangzan101.mika.device.MainScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -41,7 +44,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.resume
 
-/** 媒体与文件索引、设备状态、位置、使用时长、App、系统设置与开关、屏幕、剪贴板。 */
+/** 媒体与文件索引、设备状态、位置、使用时长、App 存储占用、系统设置与开关、屏幕、剪贴板。 */
 internal class DeviceData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
     private val pm = context.packageManager
@@ -172,6 +175,61 @@ internal class DeviceData(private val context: Context, private val shell: Shell
                 put("minutes", s.totalTimeInForeground / 60_000); put("last_used", iso(s.lastTimeUsed))
             } }
         return okResult { put("from", iso(from)); put("to", iso(to)); put("apps", JsonArray(items)) }
+    }
+
+    /** 按安装包和用户数据总量倒序列出应用;dataBytes 已包含 cacheBytes。 */
+    fun storage(args: JsonObject): JsonObject {
+        val manager = context.getSystemService(StorageStatsManager::class.java)
+            ?: return failResult("storage_stats_unavailable", "Android StorageStatsManager is unavailable.")
+        val installed = pm.getInstalledApplications(0)
+        val rows = ArrayList<Pair<Long, JsonObject>>(installed.size)
+        val failures = mutableListOf<JsonObject>()
+        var securityFailures = 0
+
+        for (info in installed) {
+            try {
+                val stats = retryStorageQuery {
+                    manager.queryStatsForPackage(
+                        info.storageUuid,
+                        info.packageName,
+                        UserHandle.getUserHandleForUid(info.uid),
+                    )
+                }
+                val totalBytes = stats.appBytes + stats.dataBytes
+                val appName = runCatching { pm.getApplicationLabel(info).toString() }
+                    .getOrNull()?.takeIf(String::isNotBlank) ?: info.packageName
+                rows += totalBytes to buildJsonObject {
+                    put("package", info.packageName)
+                    put("app", appName)
+                    put("app_bytes", stats.appBytes)
+                    put("data_bytes", stats.dataBytes)
+                    put("cache_bytes", stats.cacheBytes)
+                    put("total_bytes", totalBytes)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is SecurityException) securityFailures++
+                failures += buildJsonObject {
+                    put("package", info.packageName)
+                    put("error", e.javaClass.simpleName)
+                }
+            }
+        }
+
+        if (installed.isNotEmpty() && rows.isEmpty() && securityFailures == installed.size) {
+            throw SecurityException("Usage access is not granted to Mika.")
+        }
+
+        val ranked = rows.sortedByDescending { it.first }.take(args.limit())
+        return okResult {
+            put("scanned_packages", installed.size)
+            put("readable_packages", rows.size)
+            put("failed_packages", failures.size)
+            put("returned", ranked.size)
+            put("apps", JsonArray(ranked.map { it.second }))
+            if (failures.isNotEmpty()) put("failures", JsonArray(failures.take(3)))
+        }
     }
 
     private fun label(pkg: String) = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
@@ -376,4 +434,13 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         val TOGGLES = listOf("wifi", "bluetooth", "mobile_data", "airplane", "location", "nfc", "dnd", "auto_rotate")
         const val LOCATION_WAIT_MS = 15_000L
     }
+}
+
+/** 系统存储统计初始化期间,第一次查询包可能暂时失败,最多重试一次。 */
+internal fun <T> retryStorageQuery(query: () -> T): T = try {
+    query()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    query()
 }

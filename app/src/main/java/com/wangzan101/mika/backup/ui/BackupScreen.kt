@@ -26,6 +26,7 @@ import com.wangzan101.mika.backup.BackupEngine
 import com.wangzan101.mika.backup.BackupException
 import com.wangzan101.mika.backup.BackupFromNewerAppException
 import com.wangzan101.mika.backup.BackupManifest
+import com.wangzan101.mika.backup.BackupTooLargeException
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
@@ -96,10 +97,14 @@ fun BackupScreen(onBack: () -> Unit) {
         scope.launch {
             busy = true
             status = null
+            var destinationOpened = false
             try {
                 val manifest = withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { engine.export(it) }
-                        ?: throw IOException("Could not open the file")
+                    engine.export {
+                        context.contentResolver.openOutputStream(uri)
+                            ?.also { destinationOpened = true }
+                            ?: throw IOException("Could not open the file")
+                    }
                 }
                 val skipped = manifest.skippedProviderKeys.size + manifest.skippedPrefs.values.sumOf { it.size }
                 status = if (skipped > 0) {
@@ -107,8 +112,12 @@ fun BackupScreen(onBack: () -> Unit) {
                 } else {
                     context.getString(R.string.backup_exported, manifest.entries.size)
                 }
+            } catch (e: BackupTooLargeException) {
+                // 超过上限时还没打开目标文件,用户选中的文件(可能原来就有一份)原样留着,只说明原因和能清理什么
+                status = context.getString(R.string.backup_export_too_large, e.limitBytes / (1024 * 1024))
             } catch (_: Exception) {
-                runCatching { context.contentResolver.delete(uri, null, null) }
+                // 打开过才可能有写了一半的 ZIP 留下;没打开过就别动用户选中的文件
+                if (destinationOpened) runCatching { context.contentResolver.delete(uri, null, null) }
                 status = context.getString(R.string.backup_export_failed)
             } finally {
                 busy = false

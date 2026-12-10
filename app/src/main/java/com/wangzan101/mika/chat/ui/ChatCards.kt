@@ -242,14 +242,14 @@ internal fun GeneratedAudioCards(audios: List<com.wangzan101.mika.core.agent.Gen
 
 /** 这一轮生成的视频:首帧封面、时长、点开用系统播放器。 */
 @Composable
-internal fun GeneratedVideoCards(videos: List<com.wangzan101.mika.core.agent.GeneratedVideo>, vm: ChatViewModel) {
+internal fun GeneratedVideoCards(videos: List<com.wangzan101.mika.core.agent.GeneratedVideo>, vm: ChatViewModel, owner: String? = null) {
     val c = MikaTheme.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         videos.forEach { v ->
-            val poster by produceState<android.graphics.Bitmap?>(null, v.path) { value = vm.loadVideoPoster(v.path) }
+            val poster by produceState<android.graphics.Bitmap?>(null, v.path, owner) { value = vm.loadVideoPosterIn(owner, v.path) }
             Row(
                 Modifier.fillMaxWidth().cardSurface(c, MikaShapes.Card).clip(MikaShapes.Card)
-                    .clickable(role = Role.Button) { vm.playVideo(v.path) }
+                    .clickable(role = Role.Button) { vm.playVideoIn(owner, v.path) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

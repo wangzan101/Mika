@@ -257,6 +257,17 @@ class ChatViewModel(
         return videoPosterLoader(id, path)
     }
 
+    /** 前台汇报里画后台任务生成的视频：文件在任务子会话的工作区，按 [owner] 去读；null 时用当前对话。 */
+    fun playVideoIn(owner: String?, path: String) {
+        val id = owner ?: _ui.value.conversationId ?: return
+        scope.launch { playVideo(id, path) }
+    }
+
+    suspend fun loadVideoPosterIn(owner: String?, path: String): android.graphics.Bitmap? {
+        val id = owner ?: _ui.value.conversationId ?: return null
+        return videoPosterLoader(id, path)
+    }
+
     val ui: StateFlow<ChatUi> = _ui.asStateFlow()
     val jump: StateFlow<ChatJump?> = _jump.asStateFlow()
 

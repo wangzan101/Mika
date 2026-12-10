@@ -138,6 +138,8 @@ internal object ScheduleTask : AgentTool {
             // 立即跑一次(run_now)只是让计划现在开跑,不是改了计划本身
             return ToolExecution(committed = changed && op != "run_now", content = okObj {
                 put("changed", changed)
+                // 改时间不一定动开关(用户暂停的仍暂停,跑完的一次性计划重新打开):和 edit 一样说清现在开着没有
+                if (changed && op == "reschedule") admin.list(thread).firstOrNull { it.id == id }?.let { put("enabled", it.enabled) }
                 // 计划在、却没改成:只有恢复认领过(跑过或正在跑)的一次性计划会这样
                 if (!changed) put("reason", if (op == "resume" && admin.list(thread).any { it.id == id }) "already_ran" else "plan_not_found")
             })

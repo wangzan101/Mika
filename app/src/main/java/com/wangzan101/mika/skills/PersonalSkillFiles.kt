@@ -20,6 +20,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -29,10 +30,19 @@ import java.util.UUID
  * 在用和试用的这些技能的文件经 [importedFiles] 同步进沙箱的 `/opt/mika/skills/imported/<name>/`。
  */
 class PersonalSkillFiles(dir: File) : PersonalSkills {
-    private val personalDir = File(dir, "skills/personal")
-    private val pendingDir = File(dir, "skills/pending")
-    private val archiveDir = File(dir, "skills/archive")
-    private val journal = File(dir, "skills/changes.jsonl")
+    private val root = File(dir, "skills")
+    private val personalDir = File(root, "personal")
+    private val pendingDir = File(root, "pending")
+    private val archiveDir = File(root, "archive")
+    private val journal = File(root, "changes.jsonl")
+
+    private val restoreDir = File(root, "restore-staging")
+
+    init {
+        restoreDir.listFiles().orEmpty()
+            .filter { it.isDirectory && PersonalSkills.NAME.matches(it.name) }
+            .forEach { finishRestore(it) }
+    }
 
     @Synchronized override fun list(): List<PersonalSkill> = readAll(personalDir)
 
@@ -131,7 +141,13 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }.filter { ID.matches(it.id) && File(archiveDir, it.id).isDirectory }.toList() }?.asReversed() ?: emptyList()
     }
 
-    @Synchronized override fun restore(revision: String): Boolean {
+    @Synchronized override fun restore(revision: String): Boolean = try {
+        restoreRevision(revision)
+    } catch (_: IOException) {
+        false
+    }
+
+    private fun restoreRevision(revision: String): Boolean {
         if (!ID.matches(revision)) return false
         val row = journal.takeIf { it.exists() }?.useLines { lines -> lines.mapNotNull {
             runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull()
@@ -141,15 +157,41 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         val before = File(archiveDir, revision)
         if (!before.isDirectory || read(before, name) == null) return false
         val target = File(personalDir, name)
-        // 恢复前先把当前这份存一份,再把旧版拷回来——「撤销恢复」靠的就是这一份;它记在「restore」行里
-        val undo = UUID.randomUUID().toString()
-        if (target.isDirectory) target.copyRecursively(File(archiveDir, undo), overwrite = true)
-        log(undo, "restore", name, target.isDirectory, protect = revision)
-        // 整份换回旧版:当前这版多出来的附件不留(和 approve、putImported 一样),否则两版的脚本会一起同步进沙箱
-        target.deleteRecursively()
-        before.copyRecursively(target, overwrite = true)
+        val stage = File(restoreDir, name)
+        if (!finishRestore(stage)) return false
+        try {
+            val next = File(stage, "next")
+            if (!before.copyRecursively(next)) return false
+            val existed = target.exists()
+            val undo = UUID.randomUUID().toString()
+            if (existed && !target.copyRecursively(File(archiveDir, undo))) return false
+            log(undo, "restore", name, existed, protect = revision)
+
+            personalDir.mkdirs()
+            if (existed && !target.renameTo(File(stage, "previous"))) return false
+            if (!next.renameTo(target)) return false
+            changed()
+            return true
+        } finally {
+            finishRestore(stage)
+        }
+    }
+
+    /** 如果替换未完成(包括进程中途退出),把挪开的版本放回去。 */
+    private fun finishRestore(stage: File): Boolean {
+        val previous = File(stage, "previous")
+        val target = File(personalDir, stage.name)
+        if (previous.exists() && !target.exists() && !previous.renameTo(target)) return false
+        return stage.deleteRecursively()
+    }
+
+    /**
+     * 「全部清除」:整个技能目录(技能、草稿、归档、改动日志,以及「恢复上一版」中途留下的暂存)都删掉。
+     * 放进了缓存的导入技能文件([importedFiles])一并作废,沙箱里 `/opt/mika/skills/imported/` 的那份下次同步时跟着没了。
+     */
+    @Synchronized fun clearAll() {
+        root.deleteRecursively()
         changed()
-        return true
     }
 
     @Synchronized override fun files(name: String): List<String> =

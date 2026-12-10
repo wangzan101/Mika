@@ -34,6 +34,7 @@ Configure it separately in **Settings › Models › Decision model · Jev**. It
 |---|---|---|
 | TypeSafe | `https://api.typesafe.ai/v1/systemone` | `jev-1.14.0` |
 | OpenRouter | `https://openrouter.ai/api/v1/systemone` | `typesafe/jev-1.14` |
+| Alibaba Cloud Bailian Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
 | Custom | A complete System One-compatible endpoint | As specified by the provider |
 
 Enter that provider's API key, enable the switch and choose **Save**. Changes apply to the next task. Selecting a different provider preset clears the previous key. **Test connection** classifies a fixed greeting without sending conversations or screenshots, saving settings, or enabling the service. The provider may charge for this test. Custom endpoints require HTTPS, except for local or LAN services; a chat `/chat/completions` endpoint is not compatible.
@@ -139,7 +140,7 @@ If you need a proxy to reach a model service but don't want a system-wide VPN, e
 A provider can have several keys: separate them with commas, semicolons or new lines in the API key field, or tap "Add API Key" in the provider's details.
 
 - With several usable keys, requests take turns across them.
-- When a key is rejected, that request is sent again with the next key, trying each key at most once. A key that got `429` (rate limit) cools down for a while (the provider's `Retry-After`, or 60 seconds if none is given) and rejoins the rotation when the cooldown ends. A key that got `401` or `403` (invalid or blocked) is marked unusable and does not recover on its own.
+- When a key is rejected, that request is sent again with the next key, trying each key at most once. A key that got `429` (rate limit) cools down for a while (the provider's `Retry-After`, or 60 seconds if none is given) and rejoins the rotation when the cooldown ends. A key that got `401` or `403` (invalid or blocked) is marked unusable and does not recover on its own. It shows as "Rejected" in the provider's details; once the problem is fixed, tap "Enable again" to put it back into the rotation, or remove it and add it again.
 - If every key has been tried and rejected, the error is handled as before (passed to a fallback model if you have one).
 
 ## Fallback models

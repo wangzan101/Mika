@@ -42,15 +42,17 @@ def issues(name, zh, ug, latin):
         out.append(f"placeholders {sorted(ARGS.findall(zh))} != {sorted(ARGS.findall(ug))}")
     if zh.count("\\n") != ug.count("\\n"):
         out.append("line breaks differ")
-    if CJK.search(ug):
-        out.append(f"Chinese left over: {CJK.findall(ug)}")
+    # Names the user must find or type exactly as they appear on screen stay in Chinese.
+    literal = re.sub("小红书|王赞不赞|Mika内测体验群|小爱通话", "", ug)
+    if CJK.search(literal):
+        out.append(f"Chinese left over: {CJK.findall(literal)}")
     if re.search(r"(?<!\\)['\"]", ug) and ug not in ('""',) and not (ug.startswith('"') and ug.endswith('"')):
         out.append("unescaped quote")
     hit = RELIGIOUS.search(ug)
     if hit:
         out.append(f"religious wording: {hit.group()}")
     # Literal identifiers stay Latin: repo URLs, the Slack app handle, the CLI name, the WeChat request note the author looks for.
-    bare = re.sub(r"https?://\S+|@Mika|Mika CLI|Mika دەپ يېزىڭ", "", ug)
+    bare = re.sub(r"https?://\S+|@Mika|Mika CLI|Mika دەپ يېزىڭ|Mika内测体验群|Music/Mika|Pictures/Mika|«Mika» ناملىق Key", "", ug)
     if "Mika" in bare or "مىكا" in ug:
         out.append("Mika not renamed")
     if not ug.strip() and zh.strip() and zh != '""':

@@ -39,8 +39,8 @@
     <string name="usage_allowance_loading">ئىشلىتىش چېكى سۈرۈشتۈرۈلۈۋاتىدۇ…</string>
     <string name="usage_allowance_unavailable">ھازىرچە سۈرۈشتۈرگىلى بولمايدۇ</string>
     <string name="usage_allowance_balance">ھېسابات قالدۇقى %1$s</string>
-    <string name="usage_allowance_key_limit">Key نىڭ قالغان خەجلەش چېكى %1$s</string>
-    <string name="usage_allowance_no_key_limit">Key خەجلەش چېكى بەلگىلەنمىگەن</string>
+    <string name="usage_allowance_key_limit">ئاچقۇچنىڭ قالغان خەجلەش چېكى %1$s</string>
+    <string name="usage_allowance_no_key_limit">ئاچقۇچ خەجلەش چېكى بەلگىلەنمىگەن</string>
     <string name="usage_allowance_view_balance">ھېسابات قالدۇقىنى كۆرۈش</string>
     <string name="usage_allowance_reset_daily">ھەر كۈنى ئەسلىگە قايتىدۇ</string>
     <string name="usage_allowance_reset_weekly">ھەر ھەپتە ئەسلىگە قايتىدۇ</string>

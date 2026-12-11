@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="selfcheck_title">ماسلىشىشچانلىقنى ئۆزلۈكىدىن تەكشۈرۈش</string>
+    <string name="selfcheck_title">ماسلىشىشچانلىقنى ئۆزىنى تەكشۈرۈش</string>
     <string name="selfcheck_intro">تەخمىنەن 1 مىنۇت. باشقا ئەپلىرىڭىزنى مەشغۇلات قىلمايدۇ، تەڭشەكنى ئۆزگەرتمەيدۇ، تورغا ئۇلانمايدۇ. تەكشۈرۈش جەريانىدا مۇشۇ بەتتە تۇرۇڭ.</string>
     <string name="selfcheck_start">تەكشۈرۈشنى باشلاش</string>
     <string name="selfcheck_again">يەنە بىر قېتىم تەكشۈرۈش</string>
@@ -11,7 +11,7 @@
     <string name="selfcheck_copy">دوكلاتنى كۆچۈرۈش</string>
     <string name="selfcheck_github">GitHub تا ئىنكاس قايتۇرۇش</string>
     <string name="selfcheck_copied">دوكلات كۆچۈرۈلدى</string>
-    <string name="selfcheck_github_copied">دوكلات كۆچۈرۈلدى، ئېچىلغان بەتتىكى «ئۆزلۈكىدىن تەكشۈرۈش دوكلاتى» بۆلىكىگە چاپلاڭ.</string>
+    <string name="selfcheck_github_copied">دوكلات كۆچۈرۈلدى، ئېچىلغان بەتتىكى «ئۆزىنى تەكشۈرۈش دوكلاتى» بۆلىكىگە چاپلاڭ.</string>
     <string name="selfcheck_report_note">دوكلاتتا پەقەت ئۈسكۈنە تىپى، سىستېما نەشرى ۋە ھەر بىر تۈرنىڭ نەتىجىسىلا بار، ھېسابات، ئەپ تىزىملىكى ۋە سىزنىڭ مەزمۇنلىرىڭىزنى ئۆز ئىچىگە ئالمايدۇ. ئەۋەتىشتىن بۇرۇن بىر كۆرۈپ چىقسىڭىز بولىدۇ.</string>
 
     <string name="selfcheck_check_device">ئۈسكۈنە</string>
@@ -70,7 +70,7 @@
     <string name="selfcheck_advice_out_of_time">پۈتكۈل تەكشۈرۈشنىڭ ۋاقتى تۈگىدى، بۇ تۈرنى تەكشۈرۈشكە ئۈلگۈرمىدى.</string>
     <string name="selfcheck_advice_cancelled">بىكار قىلىندى.</string>
 
-    <string name="selfcheck_target_title">مۇكا ئۆزلۈكىدىن تەكشۈرۈش بېتى</string>
+    <string name="selfcheck_target_title">مۇكا ئۆزىنى تەكشۈرۈش بېتى</string>
     <string name="selfcheck_target_note">بۇ مۇكانىڭ ئۆزىنىڭ سىناق بېتى. ماسلىشىشچانلىق تەكشۈرۈشى مۇشۇ يەردە چېكىدۇ ۋە يازىدۇ، باشقا ئەپلىرىڭىزنى مەشغۇلات قىلمايدۇ.</string>
     <string name="selfcheck_target_taps">%1$d قېتىم چېكىلدى</string>
     <string name="selfcheck_target_button">مېنى چېكىڭ</string>

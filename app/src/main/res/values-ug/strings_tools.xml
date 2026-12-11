@@ -46,7 +46,7 @@
     <string name="tool_wait_page">تور بەتنىڭ ئۆزگىرىشىنى كۈتۈش</string>
     <string name="tool_read_script">تور بەت سانلىق مەلۇماتىنى ئوقۇش</string>
     <string name="tool_site_command">تور بېكەت بۇيرۇقىنى ئىجرا قىلىش</string>
-    <string name="tool_upload">ھۆججەت يۈكلەش</string>
+    <string name="tool_upload">ھۆججەت يوللاش</string>
     <string name="tool_obstacle">توسالغۇغا ئۇچرىدى</string>
     <string name="tool_find_knowledge">ئەپ/تور بېكەت بىلىمىنى ئىزدەش</string>
     <string name="tool_find_skill">ماھارەت ئىزدەش</string>

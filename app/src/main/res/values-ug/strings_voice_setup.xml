@@ -51,7 +51,7 @@
     <string name="voice_add_advanced">ئالىي</string>
     <string name="voice_add_custom">ئۆزى بەلگىلەش</string>
     <string name="voice_preset_compat">OpenAI بىلەن ماسلىشىشچان مۇلازىمەت</string>
-    <string name="voice_preset_compat_sub">تونۇش · ئۈنلۈك ئوقۇش · ھەقىقىي ۋاقىتلىق ئاۋاز · ئادرېس + Key</string>
+    <string name="voice_preset_compat_sub">تونۇش · ئۈنلۈك ئوقۇش · ھەقىقىي ۋاقىتلىق ئاۋاز · ئادرېس + ئاچقۇچ</string>
     <string name="voice_preset_selfhosted">ئۆزى قۇرغان تونۇش مۇلازىمىتى</string>
     <string name="voice_preset_selfhosted_sub">يەرلىك توردىكى ئېقىملىق تونۇش، ئادرېسنى تولدۇرسىڭىزلا بولىدۇ</string>
     <string name="voice_volc_auth_note">API Key نى ياكى App ID بىلەن Access Token نى تولدۇرۇڭ. ئۇلارنى ئاۋاز كونترول سۇپىسىدىكى ئەپ باشقۇرۇش ياكى API Key باشقۇرۇشتىن تاپالايسىز.</string>

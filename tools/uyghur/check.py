@@ -49,7 +49,9 @@ def issues(name, zh, ug, latin):
     hit = RELIGIOUS.search(ug)
     if hit:
         out.append(f"religious wording: {hit.group()}")
-    if "Mika" in ug or "مىكا" in ug:
+    # Literal identifiers stay Latin: repo URLs, the Slack app handle, the CLI name, the WeChat request note the author looks for.
+    bare = re.sub(r"https?://\S+|@Mika|Mika CLI|Mika دەپ يېزىڭ", "", ug)
+    if "Mika" in bare or "مىكا" in ug:
         out.append("Mika not renamed")
     if not ug.strip() and zh.strip() and zh != '""':
         out.append("empty")

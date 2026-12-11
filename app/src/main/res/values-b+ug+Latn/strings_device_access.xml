@@ -1,0 +1,32 @@
+<resources>
+    <string name="device_access_group">Yiraqtin ëkranni yorutush we qulup ëchish</string>
+    <string name="device_access_title">Yiraqtin ëkranni yorutush we qulup ëchishqa ijazet bërish</string>
+    <string name="device_access_sub">MCP ziyaret belgisige (token) ige kompyutër bu tëlëfonni oyghitalaydu we qulupini achalaydu.</string>
+    <string name="device_access_credential">Ëkran qulupi kimlik uchuri</string>
+    <string name="device_access_no_credential">Tengshelmidi · peqet siyrish yaki parolsiz ëkran qulupinila achqili bolidu</string>
+    <string name="device_access_pin_saved">PIN saqlandi · almashturush üchün bu yerni chëking</string>
+    <string name="device_access_password_saved">Parol saqlandi · almashturush üchün bu yerni chëking</string>
+    <string name="device_access_blocked">Aptomatik qulup ëchish waqitliq toxtitildi · tëlëfonda tekshürüp kimlik uchurini qayta saqlang</string>
+    <string name="device_access_clear">Saqlan\'ghan kimlik uchurini chiqiriwëtish</string>
+    <string name="device_access_foot">Köngüldiki halette taqaq. Kimlik uchuri mushu üskünide shifirlinip saqlinidu, modëlgha yaki kompyutërgha ewetilmeydu. Kimlik uchurini sinash bir qëtim meghlup bolghandin këyin këyinki sinashlar waqitliq toxtitilidu; qayta qozghatqandin këyin awwal öz qolingiz bilen bir qëtim qulupni ëching. Awwal tëlëfon meshghulati tengshikini tamamlash kërek.</string>
+    <string name="device_access_pin">PIN</string>
+    <string name="device_access_password">Parol</string>
+    <string name="device_access_value">Ëkran qulupi kimlik uchuri</string>
+    <string name="device_access_value_hint">Nöwettiki ëkran qulupi kimlik uchurini kirgüzüng</string>
+    <string name="device_access_repeat">Kimlik uchurini jezmlesh</string>
+    <string name="device_access_repeat_hint">Yene bir qëtim kirgüzüng</string>
+    <string name="device_access_save">Kimlik uchurini saqlash</string>
+    <string name="device_access_pin_hint">Nöwettiki 4–16 xaniliq reqemlik PIN ni toldurung. Sinash meghlup bolghandin këyin qayta saqlisingiz, yene bir qëtim sinashqa ijazet bërilidu.</string>
+    <string name="device_access_password_hint">Nöwettiki 4–64 xaniliq parolni toldurung, in\'glizche herp, reqem, boshluq we köp uchraydighan in\'glizche belgilerni qollaydu; bashqa herp-belgiler we neqishlik ëkran qulupini hazirche qollimaydu.</string>
+    <string name="device_access_save_failed">Saqlighili bolmidi, tëlëfon saqlighuchini tekshürüp qayta sinang.</string>
+    <string name="device_local_group">Mushu üskünidiki wezipiler</string>
+    <string name="device_local_title">Ëkran quluplan\'ghanda mushu üskünidiki wezipilerni ijra qilish</string>
+    <string name="device_local_sub">Mushu üskünide qozghitilghan wezipiler ëkranni oyghitip qulupini achalaydu we adem qarap turmisimu xizmetni tamamlaydu.</string>
+    <string name="device_local_foot">Köngüldiki halette taqaq. Musteqil küchke ige: «kompyutërgha ulash» tiki «yiraqtin ëkranni yorutush we qulup ëchishqa ijazet bërish» ni özgertmeydu, u almashturghuchmu bu almashturghuchqa tesir körsetmeydu. Kimlik uchuri üchün töwende shifirlinip saqlan\'ghan ëkran qulupi kimlik uchuri ortaq ishlitilidu; sinash bir qëtim meghlup bolghandin këyin këyinki sinashlar waqitliq toxtitilidu.</string>
+    <string name="device_local_unlock_failed">Wezipe tëlëfonni oyghitalmidi yaki qulupini achalmidi. Qulupni qolda ëching, yaki tengshek › wezipe ijrasi din «ëkran quluplan\'ghanda mushu üskünidiki wezipilerni ijra qilish» almashturghuchini we saqlan\'ghan ëkran qulupi kimlik uchurini tekshürüng.</string>
+    <string name="device_unlock_keys_refused">Wezipe ëkran qulupi parol bëtige yëtip bardi, lëkin sistëma Mukaning kunupka bësishini ret qildi, parolning bir herpimu kirgüzülmidi. Bu xata kirgüzüsh hësablanmaydu, këyinki wezipide adettikidek qayta sinilidu. %1$s</string>
+    <string name="device_local_unlock_paused">Aptomatik qulup ëchish waqitliq toxtitildi. Tengshek › wezipe ijrasi din ëkran qulupi kimlik uchurini qayta saqlisingizla eslige këlidu.</string>
+    <string name="device_remote_unlock_paused">Aptomatik qulup ëchish waqitliq toxtitildi. «Tengshek › aliy › kompyutërgha ulash» tin ëkran qulupi kimlik uchurini qayta saqlisingizla eslige këlidu.</string>
+    <string name="device_access_credential_required">Tengshelmidi · bu tëlëfon\'gha ëkran qulupi paroli qoyulghan, aptomatik qulup ëchish üchün PIN yaki parolni saqlash kërek</string>
+    <string name="device_access_unlock_unsupported">Bu tëlëfon qollimaydu · Android 13 tin töwen neshrlerde ëkran qulupi PIN yaki parolini aptomatik kirgüzgili bolmaydu, ëkran quluplan\'ghanda aptomatik ijra qilghili bolmaydu, awwal qulupni qolda ëching</string>
+</resources>

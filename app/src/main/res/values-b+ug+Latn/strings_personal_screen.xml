@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_status_running">Dawamlishiwatidu</string>
+    <string name="personal_status_queued">Öchirette</string>
+    <string name="personal_status_needs_you">Siz kërek</string>
+    <string name="personal_status_paused">Dawamlashturushni kütüwatidu</string>
+    <string name="personal_status_finishing">Axirlashturuluwatidu</string>
+    <string name="personal_status_completed">Tamamlandi</string>
+    <string name="personal_status_cancelled">Toxtitildi</string>
+    <string name="personal_status_partial">Qismen tamamlandi</string>
+    <string name="personal_status_incomplete">Tamamlanmidi</string>
+    <string name="personal_send_failed">Ewetish meghlup boldi, qayta sinang.</string>
+    <string name="personal_welcome_title">Mushu yerdin bashlap, dawamliq paranglishayli.</string>
+    <string name="personal_welcome_body">Oy-pikirler, kündilik ishlar we manga tapshurghan ishliringiz.\nQachan qaytip kelsingizmu, dawamlashturup sözliyeleysiz.</string>
+    <string name="personal_view_model">Nöwettiki modëlni körüsh</string>
+    <string name="personal_received">Tapshuruwëlindi</string>
+    <string name="personal_view_task">Wezipini körüsh</string>
+    <string name="personal_latest">Eng yëngi uchurgha qaytish</string>
+    <string name="personal_ok">Bildim</string>
+    <string name="personal_close">Taqash</string>
+    <string name="personal_no_tasks">Tëxi wezipe yoq.</string>
+    <string name="personal_open_sidebar">Yan baldaqni ëchish</string>
+    <string name="personal_view_activity">Pa\'aliyetni körüsh</string>
+    <string name="personal_expand_phone">Tëlëfon meshghulat körünüshini chongaytish</string>
+    <string name="personal_task_details">Wezipe tepsilatini körüsh</string>
+    <string name="personal_goal">Wezipe nishani</string>
+    <string name="personal_progress">Ilgirilesh</string>
+    <string name="personal_result">Wezipe netijisi</string>
+    <string name="personal_handle_task">Wezipini ëchip bir terep qilish</string>
+    <string name="personal_view_execution">Ijra jeryanini körüsh</string>
+    <string name="personal_view_replay">Qayta qoyushni körüsh</string>
+    <string name="personal_stop_task">Bu wezipini toxtitish</string>
+    <string name="personal_tab_tasks">Wezipe</string>
+    <string name="personal_tab_memory">Eslime</string>
+    <string name="personal_tab_skills">Maharet</string>
+</resources>

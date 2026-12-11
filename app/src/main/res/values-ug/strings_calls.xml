@@ -135,7 +135,7 @@
     <string name="calls_reset_history_filters">سۈزگۈچنى ئەسلىگە قايتۇرۇش</string>
     <string name="calls_default_greeting">ياخشىمۇسىز، مەن مۇكا AI تېلېفون ياردەمچىسى. يەتكۈزۈپ قويىدىغان نېمە گېپىڭىز بار؟</string>
     <string name="calls_task_greeting">ياخشىمۇسىز، مەن مۇكا AI تېلېفون ياردەمچىسى. ھازىر سۆزلىشىشكە قولايلىقمۇ؟</string>
-    <string name="calls_closing_line">ۋاقىتمۇ بىر يەرگە باردى، ئۇنداقتا بۈگۈنچە مۇشۇنچىلىك بولسۇن</string>
+    <string name="calls_closing_line">ۋاقىتمۇ بىر يەرگە باردى، بۈگۈنچە مۇشۇنچىلىك بولسۇن. خەير خوش.</string>
     <string name="calls_audio_probe_ready">ئۈن يولى ئىجرا شەرتىنى ھازىرلىدى، يەنىلا ئەمەلىي ئۈسكۈنىدە قوش يۆنىلىشلىك دەلىللەش كېرەك</string>
     <string name="calls_audio_probe_unavailable">ئىچكى ياردەمچى تېلېفون ئۈنىنى تەكشۈرەلمەيدۇ</string>
     <string name="calls_history_summary_updated">قىسقىچە مەزمۇن يېڭىلاندى</string>

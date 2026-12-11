@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="messaging_channels_title">Uchur qanalliri</string>
+    <string name="messaging_channels_intro">Ündidar, Telegram, Discord yaki Slack ni ulap, herqandaq üskünidin Mukagha uchur eweting we wezipilerni yiraqtin ijra qiling.</string>
+    <string name="messaging_channels_section">Qollaydighan supilar</string>
+    <string name="messaging_channels_footer">Herbir qanal özingizning hësabati yaki mashina adem belgisi (token) arqiliq biwasite ulinidu, hëchqandaq ortaq ötküzgüch mulazimëtirdin ötmeydu.</string>
+    <string name="messaging_channels_connected_count">%1$d qanal ulandi</string>
+    <string name="messaging_channels_none_connected">Ulanmighan</string>
+    <string name="messaging_wechat_subtitle">Ündidar shexsiy söhbiti arqiliq Mukani kontrol qilish</string>
+    <string name="messaging_telegram_subtitle">Shexsiy Telegram mashina adimi bilen shexsiy söhbet arqiliq Mukani kontrol qilish</string>
+    <string name="channel_unlock_failed">%1$s wezipisi tëlëfonni oyghitalmidi yaki qulupini achalmidi. Qulupni qolda ëching, yaki Mukaning %1$s tengshikidiki oyghitish we qulup ëchish ijazitini, shundaqla «tengshek › aliy › kompyutërgha ulash» tiki yiraqtin qulup ëchish ijaziti we saqlan\'ghan kimlik uchurini tekshürüng.</string>
+    <string name="channel_unsupported_message">Bu xil uchur hazirche qollimaydu, tëkist yaki resim eweting.</string>
+</resources>

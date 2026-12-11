@@ -7,7 +7,7 @@ import kotlin.random.Random
 
 /**
  * 空对话的案例库(`assets/chat/empty_ideas.json`)。按界面语言各一套:
- * 中文界面用国内 App 的那套(简体、繁体两种写法),其他语言用海外 App 的那套,文字是该语言的。
+ * 中文界面用国内 App 的那套(简体、繁体两种写法),维吾尔语界面也用这套(阿拉伯字母、拉丁字母两种写法),其他语言用海外 App 的那套,文字是该语言的。
  * 每条绑定具体 App 的包名,手机上装了才显示,图标用那个 App 自己的。
  */
 internal object IdeaLibrary {
@@ -61,6 +61,8 @@ internal object IdeaLibrary {
             val hant = locale.script == "Hant" || (locale.script.isEmpty() && locale.country in setOf("TW", "HK", "MO"))
             return "zh" to (if (hant) "zh-Hant" else "zh-Hans")
         }
+        // 维吾尔语界面面向国内用户:用国内 App 的那套,文字按阿拉伯字母、拉丁字母各一份
+        if (lang == "ug") return "zh" to (if (locale.script == "Latn") "ug-Latn" else "ug")
         return "intl" to lang
     }
 }

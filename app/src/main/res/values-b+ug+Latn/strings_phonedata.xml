@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_data_group">Tëlëfon sanliq melumati</string>
+    <string name="phone_data_grant">Bir kunupka bilen hemmisige ijazet bërish</string>
+    <string name="phone_data_grant_sub">%2$d guruppa sanliq melumattin %1$d guruppisi teyyar</string>
+    <string name="phone_data_grant_done">Hemmisige ijazet bërildi</string>
+    <string name="phone_data_grant_missing">Ijazet bërilmidi: %1$s</string>
+    <string name="phone_data_footer">Mukaning qisqa uchur, sözlishish xatirisi, alaqidashlar, kalëndar, saghlamliq, höjjet, orun, ishlitish waqti we sistëma tengshikini biwasite oqup-yëzishigha yol qoyidu. Ijazetni ichki yardemchi bir qëtimdila bërip bolidu; bu ijazetler bolmisimu Muka yenila herqaysi eplerning körünme yüzi arqiliq ishni bëjiridu.</string>
+</resources>

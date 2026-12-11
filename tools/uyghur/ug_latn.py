@@ -18,6 +18,7 @@ LETTERS = {
     "ى": "i", "ي": "y",
 }
 HAMZA = "ئ"
+MARK = "\x01"
 PUNCT = {"،": ",", "؛": ";", "؟": "?"}
 # Letter pairs that would read as one ULY digraph when written next to each other.
 SPLIT = {("n", "g"), ("n", "gh"), ("s", "h"), ("z", "h"), ("g", "h"), ("c", "h")}
@@ -50,17 +51,19 @@ def capitalize(text: str) -> str:
     """Capital letter at the start of the text and of each sentence after . ! ? or a line break."""
     def up(m):
         return m.group(1) + m.group(2).upper()
-    text = re.sub(r"^(\s*[\"«(\[]*)([a-zöüë])", up, text)
-    return re.sub(r"((?<!\.)[.!?][»\")]*\s+[«\"(]?|\\n\s*[«\"(]?)([a-zöüë])", up, text)
+    # Only transliterated words (marked with MARK) are capitalised: URLs, commands and other literals keep their case.
+    text = re.sub(r"^(\s*[\"«(\[]*" + MARK + r")([a-zöüë])", up, text)
+    text = re.sub(r"((?<!\.)[.!?][»\")]*\s+[«\"(]?" + MARK + r"|\\n\s*[«\"(]?" + MARK + r")([a-zöüë])", up, text)
+    return text.replace(MARK, "")
 
 
 def text(s: str) -> str:
     was_arabic = bool(WORD.search(s))
-    s = WORD.sub(lambda m: word(m.group()), s)
+    s = WORD.sub(lambda m: MARK + word(m.group()), s)
     for a, b in PUNCT.items():
         s = s.replace(a, b)
     s = s.replace("'", "\\'").replace("\\\\'", "\\'")
-    return capitalize(s) if was_arabic else s
+    return capitalize(s)
 
 
 def convert(xml: str) -> str:

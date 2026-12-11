@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="relay_transport">Yiraqtin</string>
+    <string name="relay_pair_title">Yiraqtiki tor ötkilini jüplesh</string>
+    <string name="relay_pair_sub">Tor ötkilining tor bëtide jüplesh kodi hasil qilip, andin töwendiki uchurlarni toldurung.</string>
+    <string name="relay_gateway">Tor ötkili adrësi</string>
+    <string name="relay_code">Jüplesh kodi</string>
+    <string name="relay_code_hint">Tor ötkili hasil qilghan bir qëtimliq jüplesh kodi</string>
+    <string name="relay_pair">Tor ötkilini jüplesh</string>
+    <string name="relay_busy">Sel kütüng…</string>
+    <string name="relay_enable">Yiraqtin ziyaret qilishqa ijazet bërish</string>
+    <string name="relay_disabled">Jüplendi, yiraqtin ziyaret qilish ëchilmidi</string>
+    <string name="relay_online">Tor ötkili ulandi, CLI / MCP telipini kütüwatidu</string>
+    <string name="relay_connecting">Yiraqtiki tor ötkilige uliniwatidu…</string>
+    <string name="relay_offline">Ulinish üzüldi, aptomatik qayta uliniwatidu</string>
+    <string name="relay_unauthorized">Jüplesh inawetsiz boldi yaki bikar qilindi, tor ötkilini qayta jüpleng</string>
+    <string name="relay_copy_address">MCP adrësini köchürüsh</string>
+    <string name="relay_client_help">Seplimini kompyutërdiki MCP xëridar programmisigha köchürsingizla ulighili bolidu.</string>
+    <string name="relay_unpair">Tor ötkili jüplishini bikar qilish</string>
+    <string name="relay_unpair_body">Bu tëlëfon bilen tor ötkilining jüplishi üzülidu, tor ulinishi kërek. Tëlëfonning ziyaret belgisi (token) özgermeydu.</string>
+    <string name="relay_failed">Tamamlanmidi, tor ötkili adrësi, tor we jüplesh kodini tekshürüng. Jüpleshni bikar qilish meghlup bolghanda, yiraqtin ziyaret qilish taqilip bolghan bolidu; qayta sinang yaki tor ötkilide bu tëlëfonni bikar qiling.</string>
+    <string name="relay_pair_rejected">Tor ötkili bu jüplesh kodini ret qildi: xata toldurulghan, mudditi ötken yaki ishlitilip bolghan bolushi mumkin. Tor ötkilide jüplesh kodini qayta hasil qilip andin sinang.</string>
+    <string name="relay_pair_rate_limited">Tor ötkili tapshuruwalghan jüplesh telipi bek köp bolghachqa, bu qëtimqisi ret qilindi. Bir minut kütüp qayta sinang.</string>
+    <string name="relay_notif_body">Yiraqtin ziyaret qilish ëchildi, Mukani ëchip tor ötkilining ulinish halitini körgili bolidu</string>
+    <string name="relay_incompatible">Muka bilen tor ötkilini mas këlidighan neshrge yëngilang</string>
+    <string name="relay_copy_gateway">Tor ötkili adrësini köchürüsh</string>
+    <string name="relay_cli_help">Ziyaret belgisini (token) kompyutërdiki höjjetke saqlap, andin yuqiridiki ulinish buyruqini ijra qiling.</string>
+    <string name="relay_intro">Tor ötkili eslide Wi-Fi / yerlik tor arqiliq ewetilidighan CLI we MCP teleplirini tëlëfon\'gha yollap bërip, yiraqtin ziyaret qilishni emelge ashuridu. Ishlitishtin burun, tor ötkilini özingizning ammiwi tor mulazimëtirigha orunlashturushingiz kërek.</string>
+    <string name="relay_device_access">Tor ötkili arqiliq oyghitish we qulup ëchishqa ijazet bërish</string>
+    <string name="relay_device_access_sub">Köngüldiki halette taqaq. Yene mushu bettiki «yiraqtin ëkranni yorutush we qulup ëchishqa ijazet bërish» nimu ëchish kërek; ikkilisi ëchilghanda, ziyaret belgisige (token) ige kishi intërnët arqiliq bu tëlëfonni oyghitalaydu we qulupini achalaydu.</string>
+</resources>

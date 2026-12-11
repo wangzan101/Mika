@@ -55,7 +55,7 @@ class VoicePackCatalogTest {
             assertEquals(p.files.sumOf { it.size }, p.totalBytes)
         }
         val tags = AppLanguage.entries.mapNotNull { it.tag }.toSet()
-        assertEquals(13, tags.size)
+        assertEquals(15, tags.size)
         assertEquals(tags, c.packs.flatMap { it.recommendedFor }.toSet())
     }
 

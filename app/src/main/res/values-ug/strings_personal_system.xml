@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_system_interrupted">ئالدىنقى قېتىمقى جاۋاب ئۈزۈلۈپ قالدى. سۆھبەت خاتىرىسى ساقلاپ قېلىندى، داۋاملىق سۆزلىسىڭىز بولىدۇ؛ مەۋجۇت ۋەزىپىلەرنى پائالىيەتتىن كۆرگىلى بولىدۇ.</string>
+    <string name="personal_system_timeout">بۇ قېتىمقى جاۋابنىڭ ۋاقتى ئېشىپ كەتتى. مەۋجۇت ۋەزىپىلەر بۇ سەۋەبتىن قايتا قىلىنمايدۇ، داۋاملىق ئۇچۇر ئەۋەتسىڭىز بولىدۇ.</string>
+    <string name="personal_system_reply_failed">جاۋاب بېرىش مەغلۇپ بولدى، سەل تۇرۇپ قايتا سىناڭ.</string>
+    <string name="personal_system_task_start_failed">ۋەزىپىنى قوزغىتىش مەغلۇپ بولدى</string>
+    <string name="personal_system_task_cancelled">ۋەزىپە بىكار قىلىندى</string>
+    <string name="personal_system_no_model">ئاۋۋال تەڭشەكتىن ئاساسىي مودېلنى تاللاڭ، ئاندىن قايتىپ كېلىپ داۋاملىق پاراڭلىشىڭ.</string>
+    <string name="personal_system_context_long">بۇ ئۇچۇر نۆۋەتتىكى مودېلنىڭ كونتېكىستىدىن ئېشىپ كەتتى، بىر قانچە بۆلەككە بۆلۈپ ئەۋەتىڭ.</string>
+    <string name="personal_system_empty_reply">مودېل كۆرسەتكىلى بولىدىغان جاۋاب قايتۇرمىدى، قايتا سىناڭ.</string>
+    <string name="personal_system_too_many_actions">بۇ نۆۋەتتە مەشغۇلات قېتىم سانى كۆپرەك بولغاچقا، داۋاملىق بىر تەرەپ قىلىش توختىتىلدى. قۇرۇلغان ۋەزىپىلەر يەنىلا پائالىيەتتە تۇرىدۇ.</string>
+    <string name="personal_system_message_long">بۇ ئۇچۇر بەك ئۇزۇن، بىر قانچە بۆلەككە بۆلۈپ ئەۋەتىڭ.</string>
+    <string name="personal_system_task_done_detail">ۋەزىپە ئاخىرلاشتى، نەتىجىنى كۆرۈش ئۈچۈن ۋەزىپىنى ئېچىڭ.</string>
+    <string name="personal_system_task_stopped_detail">ۋەزىپە توختىتىلدى، نۆۋەتتىكى ئىلگىرىلەش ۋەزىپە خاتىرىسىدە ساقلاپ قېلىندى.</string>
+    <string name="personal_system_task_failed_detail">ۋەزىپە تاماملانمىدى، سەۋەبىنى كۆرۈش ئۈچۈن ۋەزىپىنى ئېچىڭ.</string>
+    <string name="personal_system_history_unreadable">تارىخ خاتىرىسىنى ۋاقتىنچە ئوقۇغىلى بولمىدى، ئەسلىدىكى ھۆججەتنىڭ زاپىسى ساقلاپ قېلىندى. داۋاملىق پاراڭلاشسىڭىز بولىدۇ؛ ئەسلىگە كەلتۈرۈش ئۈچۈن زاپاسنى ساقلاپ قويۇڭ.</string>
+    <string name="personal_system_task_interrupted">ئالدىنقى قېتىمقى ئىجرا ئۈزۈلۈپ قالدى. سۆھبەت ۋە ۋەزىپە خاتىرىسى ساقلاپ قېلىندى، بۇ ئىشنى قايتا تاپشۇرسىڭىز بولىدۇ.</string>
+    <string name="personal_system_wait_confirmation">جەزملىشىڭىز كېرەك، ۋەزىپىنى چېكىپ ئېچىپ بىر تەرەپ قىلىڭ</string>
+    <string name="personal_system_saving">نەتىجە ساقلىنىۋاتىدۇ</string>
+    <string name="personal_system_waiting">باشلىنىشنى كۈتۈۋاتىدۇ</string>
+    <string name="personal_system_stop_not_ready">ۋەزىپە تېخى تەييار بولمىدى ياكى ئاللىقاچان ئاخىرلاشتى، ۋەزىپە تەپسىلاتىنى كۆرۈڭ.</string>
+    <string name="personal_system_stop_failed">ۋەزىپىنى توختىتىش مەغلۇپ بولدى، ۋەزىپىنى ئېچىپ قايتا سىناڭ.</string>
+    <string name="personal_system_task_amendment">تولۇقلىما: %1$s</string>
+</resources>

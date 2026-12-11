@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_self_operate">مۇكانىڭ ئۆز كۆرۈنمە يۈزىنى مەشغۇلات قىلىشىغا يول قويۇش</string>
+    <string name="settings_self_operate_sub">توركۆرگۈ ئۇلانمىسىنى ئېچىشتىن بۇرۇن يەنىلا ئالدى بىلەن سىزدىن سورايدۇ.</string>
+    <string name="settings_pip_operate">كىچىك كۆرۈنۈشنى بىۋاسىتە مەشغۇلات قىلىش</string>
+    <string name="settings_external_schedule">قوليازمىلارنىڭ ۋاقىتلىق ۋەزىپە قۇرۇشىغا يول قويۇش</string>
+    <string name="settings_external_schedule_sub">باشقا ئەپلەر تارقىتىش (broadcast) ئارقىلىق ۋەزىپە تاپشۇرالايدۇ، چاستوتىسى چەكلىنىدۇ ھەمدە مەنبەسى بەلگىلىنىدۇ.</string>
+    <string name="self_notify_channel">مۇكانىڭ مەشغۇلاتلىرى</string>
+    <string name="self_notify_channel_desc">مۇكا ئاچقان ياكى سىزگە كۆرسەتمەكچى بولغان مەزمۇنلار</string>
+    <string name="self_notify_open">كۆرۈش</string>
+    <string name="self_screen_notice">مۇكا سىزگە %1$s نى كۆرسەتمەكچى</string>
+    <string name="self_file_notice">مۇكانىڭ سىزگە كۆرسىتىدىغان بىر ھۆججىتى بار</string>
+    <string name="self_file_failed">بۇ ھۆججەتنى ئاچقىلى بولمىدى</string>
+    <string name="self_consent_open">مۇكا توركۆرگۈڭىزدە بۇ ئۇلانمىنى ئاچماقچى. يول قويامسىز؟\n%1$s</string>
+    <string name="self_consent_search">مۇكا توركۆرگۈڭىزدە «%1$s» نى ئىزدىمەكچى. يول قويامسىز؟</string>
+    <string name="self_consent_login">مۇكا %1$s نى ئېچىپ، سىزنىڭ كىرىشىڭىزنى سورىماقچى. يول قويامسىز؟</string>
+    <string name="self_consent_replace">بۇ سىز ھازىر ئېچىۋاتقان بەتنى ئالماشتۇرۇۋېتىدۇ.</string>
+    <string name="self_consent_allow">ئېچىش</string>
+    <string name="self_consent_deny">ئاچماسلىق</string>
+    <string name="self_browser_notice">بىر چېكىپ توركۆرگۈدە %1$s نى ئېچىڭ</string>
+    <string name="self_browser_failed">بۇ تور بەتنى ئاچقىلى بولمىدى</string>
+</resources>

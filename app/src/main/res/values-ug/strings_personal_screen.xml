@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_status_running">داۋاملىشىۋاتىدۇ</string>
+    <string name="personal_status_queued">ئۆچىرەتتە</string>
+    <string name="personal_status_needs_you">سىز كېرەك</string>
+    <string name="personal_status_paused">داۋاملاشتۇرۇشنى كۈتۈۋاتىدۇ</string>
+    <string name="personal_status_finishing">ئاخىرلاشتۇرۇلۇۋاتىدۇ</string>
+    <string name="personal_status_completed">تاماملاندى</string>
+    <string name="personal_status_cancelled">توختىتىلدى</string>
+    <string name="personal_status_partial">قىسمەن تاماملاندى</string>
+    <string name="personal_status_incomplete">تاماملانمىدى</string>
+    <string name="personal_send_failed">ئەۋەتىش مەغلۇپ بولدى، قايتا سىناڭ.</string>
+    <string name="personal_welcome_title">مۇشۇ يەردىن باشلاپ، داۋاملىق پاراڭلىشايلى.</string>
+    <string name="personal_welcome_body">ئوي-پىكىرلەر، كۈندىلىك ئىشلار ۋە ماڭا تاپشۇرغان ئىشلىرىڭىز.\nقاچان قايتىپ كەلسىڭىزمۇ، داۋاملاشتۇرۇپ سۆزلىيەلەيسىز.</string>
+    <string name="personal_view_model">نۆۋەتتىكى مودېلنى كۆرۈش</string>
+    <string name="personal_received">تاپشۇرۇۋېلىندى</string>
+    <string name="personal_view_task">ۋەزىپىنى كۆرۈش</string>
+    <string name="personal_latest">ئەڭ يېڭى ئۇچۇرغا قايتىش</string>
+    <string name="personal_ok">بىلدىم</string>
+    <string name="personal_close">تاقاش</string>
+    <string name="personal_no_tasks">تېخى ۋەزىپە يوق.</string>
+    <string name="personal_open_sidebar">يان بالداقنى ئېچىش</string>
+    <string name="personal_view_activity">پائالىيەتنى كۆرۈش</string>
+    <string name="personal_expand_phone">تېلېفون مەشغۇلات كۆرۈنۈشىنى چوڭايتىش</string>
+    <string name="personal_task_details">ۋەزىپە تەپسىلاتىنى كۆرۈش</string>
+    <string name="personal_goal">ۋەزىپە نىشانى</string>
+    <string name="personal_progress">ئىلگىرىلەش</string>
+    <string name="personal_result">ۋەزىپە نەتىجىسى</string>
+    <string name="personal_handle_task">ۋەزىپىنى ئېچىپ بىر تەرەپ قىلىش</string>
+    <string name="personal_view_execution">ئىجرا جەريانىنى كۆرۈش</string>
+    <string name="personal_view_replay">قايتا قويۇشنى كۆرۈش</string>
+    <string name="personal_stop_task">بۇ ۋەزىپىنى توختىتىش</string>
+    <string name="personal_tab_tasks">ۋەزىپە</string>
+    <string name="personal_tab_memory">ئەسلىمە</string>
+    <string name="personal_tab_skills">ماھارەت</string>
+</resources>

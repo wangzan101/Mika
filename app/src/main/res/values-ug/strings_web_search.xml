@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="web_search_title">تور بەت ئىزدەش</string>
+    <string name="web_search_provider">ئىزدەش مۇلازىمىتى</string>
+    <string name="web_search_note_you">ئاچقۇچ تولدۇرۇلمىسا ھەقسىز ئۇلانما ئىشلىتىلىدۇ (كۈنىگە 100 قېتىم)، تولدۇرۇلسا ھەقلىق ئۇلانما ئىشلىتىلىدۇ.</string>
+    <string name="web_search_searxng_url">ئەۋرىشكە ئادرېسى</string>
+    <string name="web_search_note_jina">API ئاچقۇچى كېرەك، Jina ئىزدەش (s.jina.ai) ئىشلىتىلىدۇ.</string>
+    <string name="web_search_note_exa">API ئاچقۇچى كېرەك، Exa ئىزدەش (api.exa.ai) ئىشلىتىلىدۇ.</string>
+    <string name="web_search_note_deepseek">API ئاچقۇچى كېرەك (سۆھبەت بىلەن ئورتاق ئىشلەتكىلى بولىدۇ)، DeepSeek ئىزدەش (api.deepseek.com) ئىشلىتىلىدۇ.</string>
+    <string name="web_search_note_searxng">ئۆزىڭىز قۇرغان SearXNG ئەۋرىشكىسىنى تولدۇرۇڭ، ئاچقۇچ كېرەك ئەمەس. ئەۋرىشكىدە JSON چىقىرىش ئېچىلغان بولۇشى كېرەك (settings.yml دىكى search.formats غا json نى قوشۇڭ).</string>
+    <string name="web_search_note_ollama">API ئاچقۇچى كېرەك (ھەقسىز Ollama ھېساباتى بولسىلا بولىدۇ)، Ollama تور بەت ئىزدەش (ollama.com) ئىشلىتىلىدۇ؛ تور بەت ئوقۇغاندىمۇ ئاۋۋال Ollama ئارقىلىق ئوقۇلىدۇ.</string>
+    <string name="web_search_api_key_required">API ئاچقۇچى (چوقۇم تولدۇرۇلىدۇ)</string>
+    <string name="web_search_missing_key">%1$s نى ئىشلىتىش ئۈچۈن API ئاچقۇچى كېرەك.</string>
+    <string name="web_search_get_key">API ئاچقۇچىغا ئېرىشىش</string>
+    <string name="web_search_privacy">ئاچقۇچ مۇشۇ ئۈسكۈنىدە شىفىرلىنىپ ساقلىنىدۇ. ئىزدەش نەتىجىلىرى ئىشەنچسىز مەزمۇن سۈپىتىدە بىر تەرەپ قىلىنىدۇ.</string>
+    <string name="web_search_enabled">تور بەت ئىزدەشنى قوزغىتىش</string>
+    <string name="web_search_api_key">API ئاچقۇچى (ئىختىيارىي)</string>
+    <string name="web_search_invalid_endpoint">سۈرۈشتۈرۈش پارامېتىرى يوق HTTP ياكى HTTPS تور ئادرېسىنى كىرگۈزۈڭ.</string>
+    <string name="web_search_action">تور بەت ئىزدەش</string>
+    <string name="web_search_google_grounding_toggle">Google ئىزدەشكە ئاساسلىنىش (Gemini)</string>
+    <string name="web_search_note_google">مەۋجۇت Gemini API ئاچقۇچىڭىز داۋاملىق ئىشلىتىلىدۇ (tools: [{googleSearch: {}}]). ھەر ئايدا 5,000 قېتىملىق ئىزدەشكە ئاساسلانغان ئەسكەرتمە سۆز ھەقسىز، ئۇنىڭدىن كېيىن ھەر 1,000 قېتىملىق سۈرۈشتۈرۈش 14 ئامېرىكا دوللىرى؛ بىر سوئال كۆپ قېتىملىق ئىزدەشنى قوزغىشى مۇمكىن.</string>
+    <string name="web_search_google_unavailable_provider">Google ئىزدەشكە ئاساسلىنىشنى %1$s دا ئىشلەتكىلى بولمايدۇ، ئۇنىڭغا Gemini ئاساسىي مودېلى كېرەك.</string>
+    <string name="web_search_google_unavailable_none">Google ئىزدەشكە ئاساسلىنىش ئۈچۈن «تەڭشەك › مودېل» دە Gemini ئاساسىي مودېلىنى سەپلەش كېرەك.</string>
+    <string name="web_search_google_unavailable_value">ئىشلەتكىلى بولمايدۇ</string>
+</resources>

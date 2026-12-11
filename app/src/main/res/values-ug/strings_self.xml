@@ -3,7 +3,7 @@
     <string name="settings_self_operate">مۇكانىڭ ئۆز كۆرۈنمە يۈزىنى مەشغۇلات قىلىشىغا يول قويۇش</string>
     <string name="settings_self_operate_sub">توركۆرگۈ ئۇلانمىسىنى ئېچىشتىن بۇرۇن يەنىلا ئالدى بىلەن سىزدىن سورايدۇ.</string>
     <string name="settings_pip_operate">كىچىك كۆرۈنۈشنى بىۋاسىتە مەشغۇلات قىلىش</string>
-    <string name="settings_external_schedule">قوليازمىلارنىڭ ۋاقىتلىق ۋەزىپە قۇرۇشىغا يول قويۇش</string>
+    <string name="settings_external_schedule">قوليازمىلارنىڭ قەرەللىك ۋەزىپە قۇرۇشىغا يول قويۇش</string>
     <string name="settings_external_schedule_sub">باشقا ئەپلەر تارقىتىش (broadcast) ئارقىلىق ۋەزىپە تاپشۇرالايدۇ، چاستوتىسى چەكلىنىدۇ ھەمدە مەنبەسى بەلگىلىنىدۇ.</string>
     <string name="self_notify_channel">مۇكانىڭ مەشغۇلاتلىرى</string>
     <string name="self_notify_channel_desc">مۇكا ئاچقان ياكى سىزگە كۆرسەتمەكچى بولغان مەزمۇنلار</string>

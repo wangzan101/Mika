@@ -64,6 +64,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +72,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -416,7 +419,15 @@ class TaskRun(
         internal set
     /** 已接上的手机侧;浮层恢复声音据此找到当前目标 App,收尾时清空。 */
     @Volatile internal var phone: PhoneSide? = null
+    @Volatile private var workflowJudge: Job? = null
+
     fun cancel() {
+        // 回答已交出时，只撤掉工作流的判定，后续还要写回步骤、释放运行槽。
+        if (workflowAttemptId != null && state.value is TaskState.Succeeded) {
+            stopPressed = true
+            workflowJudge?.cancel()
+            return
+        }
         runControl.cancel()
         if (manualControl.state.value != com.wangzan101.mika.core.run.ManualControl.State.Automatic) {
             scope.launch { manualControl.close() }
@@ -853,6 +864,13 @@ class TaskRun(
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? = runTeardown.settleOutcome(end, conversations)
 
+    internal suspend fun settleWorkflowOutcome(end: TaskState.Succeeded, conversations: ConversationStore): JudgedOutcome? =
+        runCancellableWorkflowJudge(
+            alreadyStopped = { stopPressed },
+            register = { workflowJudge = it },
+            judge = { settleOutcome(end, conversations) },
+        )
+
     /**
      * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
      * 在进程级的作用域里跑,服务退出也不中断。
@@ -908,5 +926,31 @@ class TaskRun(
         val NO_PHONE_HELPER_USB: String get() = tr(R.string.task_no_phone_helper_usb)
         val NO_PHONE_HELPER_SHIZUKU: String get() = tr(R.string.task_no_phone_helper_shizuku)
         const val TAG = "MikaTask"
+    }
+}
+
+internal suspend fun runCancellableWorkflowJudge(
+    alreadyStopped: () -> Boolean,
+    register: (Job?) -> Unit,
+    judge: suspend () -> JudgedOutcome?,
+): JudgedOutcome? = coroutineScope {
+    val task = async(start = CoroutineStart.LAZY) {
+        try {
+            judge()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    register(task)
+    if (alreadyStopped()) task.cancel()
+    try {
+        task.await()
+    } catch (_: CancellationException) {
+        ensureActive()
+        null
+    } finally {
+        register(null)
     }
 }

@@ -88,6 +88,7 @@ object Licenses {
         Entry("ONNX Runtime", "MIT", tr(R.string.licenses_note_onnx, "Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime")),
         Entry("SenseVoice Small(离线识别语音包)", "FunASR Model License 1.1", tr(R.string.licenses_note_voice_pack,
             "FunAudioLLM (Alibaba Group Tongyi Lab). https://github.com/FunAudioLLM/SenseVoice")),
+        Entry("Dolphin Small(离线识别语音包)", "Apache-2.0", tr(R.string.licenses_note_voice_pack, "Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin")),
         Entry("Dolphin Base(离线识别语音包)", "Apache-2.0", tr(R.string.licenses_note_voice_pack, "Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin")),
         Entry("Whisper(离线识别语音包)", "MIT", tr(R.string.licenses_note_voice_pack, "Copyright (c) 2022 OpenAI. https://github.com/openai/whisper")),
         Entry("models.dev", "MIT", tr(R.string.licenses_note_models_dev, "Copyright (c) 2025 models.dev. https://models.dev")),

@@ -294,7 +294,8 @@ class VoicePackInstaller(
         val stt = voiceCatalog.state.value.selections.stt
         if (stt == SttSelection.Off) return
         val picked = (stt as? SttSelection.Model)?.ref
-        if (picked != null && picked != SttSelectionController.SYSTEM_STT_REF) return
+        // a cloud model the user picked stays; another offline pack gives way to the one made for Uyghur
+        if (picked != null && picked != SttSelectionController.SYSTEM_STT_REF && !OnDeviceCatalog.isOnDevice(picked)) return
         voiceCatalog.setSttSelection(SttSelection.Model(OnDeviceCatalog.ref(entry)))
     }
 

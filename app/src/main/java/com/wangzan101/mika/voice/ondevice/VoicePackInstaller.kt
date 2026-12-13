@@ -11,6 +11,8 @@ import com.wangzan101.mika.download.DownloadFile
 import com.wangzan101.mika.download.DownloadProgress
 import com.wangzan101.mika.download.DownloadUrls
 import com.wangzan101.mika.download.VerifiedDownload
+import com.wangzan101.mika.voice.model.SttSelection
+import com.wangzan101.mika.voice.model.SttSelectionController
 import com.wangzan101.mika.voice.model.VoiceCatalogStore
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import kotlinx.coroutines.CancellationException
@@ -278,8 +280,22 @@ class VoicePackInstaller(
             if (staging.exists() || store.installed(entry) == null) throw e
         }
         voiceCatalog.installVoicePack(entry)
+        listenWith(entry)
         engines.release(entry.id)
         OnDeviceVoices.shared.release(entry.id)
+    }
+
+    /**
+     * The Uyghur recognition pack becomes the listen model when none was picked: the phone's own recognition
+     * knows no Uyghur and cannot hear a call, so without this an AI call has nothing to listen with.
+     */
+    private fun listenWith(entry: VoicePackEntry) {
+        if (entry.speaks || "ug" !in entry.recommendedFor || entry.family !in OnDeviceCatalog.CALL_FAMILIES) return
+        val stt = voiceCatalog.state.value.selections.stt
+        if (stt == SttSelection.Off) return
+        val picked = (stt as? SttSelection.Model)?.ref
+        if (picked != null && picked != SttSelectionController.SYSTEM_STT_REF) return
+        voiceCatalog.setSttSelection(SttSelection.Model(OnDeviceCatalog.ref(entry)))
     }
 
     /** 流的内容写进 [target],最多写清单大小加一个字节就停;大小和 SHA-256 都对上返回 true。 */

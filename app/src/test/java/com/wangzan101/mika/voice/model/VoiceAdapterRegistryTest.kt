@@ -144,6 +144,11 @@ class VoiceAdapterRegistryTest {
             sttAdapters = VoiceAdapterRegistry.defaultSttAdapters() + com.wangzan101.mika.voice.model.adapters.testOnDeviceAdapter(
                 java.io.File("/nonexistent"), com.wangzan101.mika.voice.model.adapters.FakeOnDeviceBackend(),
             ),
+            ttsAdapters = VoiceAdapterRegistry.defaultTtsAdapters() + com.wangzan101.mika.voice.model.adapters.OnDeviceTtsAdapter(
+                { com.wangzan101.mika.voice.ondevice.VoicePackCatalog.parse("{\"schema\":1,\"release\":\"https://example.com/\",\"packs\":[]}") { _, _ -> true } },
+                com.wangzan101.mika.voice.ondevice.VoicePackStore(java.io.File("/nonexistent")),
+                com.wangzan101.mika.voice.ondevice.OnDeviceVoices(),
+            ),
         )
         // 本机语音包要用 App 的文件目录,不在不依赖设备的默认列表里,由 VoiceModelEnvironment.get 加上
         assertTrue(VoiceAdapterRegistry.defaultSttAdapters().none { it.protocol == SttProtocol.OnDevice })

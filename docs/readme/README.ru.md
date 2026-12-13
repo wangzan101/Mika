@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ 2adcd8fca6ae -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -17,7 +17,7 @@
 
 <img src="../media/readme/hero.webp" width="100%" alt="Вступительная анимация Mika: в начале логотип Mika и фраза &quot;ИИ-помощник, который живёт в вашем телефоне&quot;; затем вы говорите &quot;сравни три чайных с молочным чаем поблизости и сделай таблицу&quot; и продолжаете листать телефон, пока Mika на фоновом экране открывает приложение доставки, сравнивает заведения одно за другим и возвращает таблицу; потом три настоящие записи экрана: сравнение двух телефонов в интернете в виде таблицы, сохранение в Dianping трёх кафе, найденных в Xiaohongshu, и диаграмма по счёту; в конце восемь видов того, что он умеет" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · Русский · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · Русский · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>Эта версия переведена с английского README. Если что-то звучит странно или расходится с оригиналом, будем рады вашему PR.</sub>
 

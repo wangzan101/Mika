@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ 2adcd8fca6ae -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -17,7 +17,7 @@ Mika mengoperasikan aplikasi, menjelajah web, menjalankan kode, membuat gambar d
 
 <img src="../media/readme/hero.webp" width="100%" alt="Animasi perkenalan Mika: dibuka dengan logo Mika dan kalimat &quot;Asisten AI yang tinggal di ponsel Anda&quot;; lalu ucapkan &quot;bandingkan tiga kedai milk tea di dekat sini dan buat tabelnya&quot;, Anda tetap menggulir ponsel sementara Mika membuka aplikasi pesan-antar di layar latar belakangnya, membandingkan kedai satu per satu dan mengembalikan sebuah tabel; lalu tiga rekaman layar asli: membandingkan dua ponsel di web dalam bentuk tabel, menyimpan tiga kafe yang dilihat di Xiaohongshu ke Dianping, dan membuat grafik dari sebuah tagihan; terakhir delapan jenis hal yang bisa dilakukannya" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · Bahasa Indonesia · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · Bahasa Indonesia · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>Versi ini diterjemahkan dari README bahasa Inggris. Jika ada bagian yang terasa janggal atau tidak sesuai dengan aslinya, PR perbaikan sangat diterima.</sub>
 

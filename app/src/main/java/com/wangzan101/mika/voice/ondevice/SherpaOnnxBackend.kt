@@ -21,7 +21,8 @@ import kotlinx.coroutines.withContext
 class SherpaOnnxBackend : OnDeviceSttBackend {
     override val id = ID
 
-    override fun supports(family: String) = family in FAMILIES
+    /** [OnDeviceVoices.VITS] is a voice, loaded by [OnDeviceVoices]; it counts here so its pack stays in the catalog. */
+    override fun supports(family: String) = family in FAMILIES || family == OnDeviceVoices.VITS
 
     override fun abiSupported() = ABI in Build.SUPPORTED_ABIS
 

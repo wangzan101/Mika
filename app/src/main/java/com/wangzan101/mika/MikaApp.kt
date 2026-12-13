@@ -763,6 +763,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         super.onTrimMemory(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             OnDeviceEngines.shared.release()
+            com.wangzan101.mika.voice.ondevice.OnDeviceVoices.shared.release()
         }
     }
 
@@ -773,6 +774,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         // 最先装上:之后的启动工作出错也有记录;顺带补记系统记下的上次退出(ANR、native 崩溃、低内存),数一下是不是连着崩
         t.step("log init") { MikaLog.init(filesDir) }
         t.step("crash guard") { com.wangzan101.mika.diag.CrashGuard.install(this) }
+        com.wangzan101.mika.cap.phone.a11y.PhoneOcr.arabicScript = com.wangzan101.mika.cap.phone.a11y.ArabicScriptOcr(this)
         // 环形日志定期落盘(没有新的就不写)
         scope.launch(Dispatchers.IO) {
             while (true) {

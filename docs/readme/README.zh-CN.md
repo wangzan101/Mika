@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ 2adcd8fca6ae -->
 
 <div align="center">
 
@@ -18,7 +18,7 @@
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mika 介绍动画：先是 Mika 图标和「住在你手机里的 AI 助手」；接着说一句「比比附近三家奶茶，做成表格」，你照常刷手机，Mika 在后台屏上打开外卖 App 逐家比价，做成表格交回对话；接着是三段真机录屏：上网对比两款手机做成表格、看着小红书去大众点评收藏三家店、给账单画花销图；最后是它能做的八类事" />
 
-[English](../../README.md) · 简体中文 · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · 简体中文 · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 </div>
 

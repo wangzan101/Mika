@@ -2,6 +2,8 @@ package com.wangzan101.mika.voice.ondevice
 
 import com.wangzan101.mika.voice.model.SttBinding
 import com.wangzan101.mika.voice.model.SttProtocol
+import com.wangzan101.mika.voice.model.TtsBinding
+import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.voice.model.VoiceAccount
 import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceModel
@@ -22,11 +24,15 @@ object OnDeviceCatalog {
         serviceId = SERVICE_ID,
         id = entry.id,
         displayName = entry.displayName,
-        stt = SttBinding(SttProtocol.OnDevice, endpoint = entry.id),
+        stt = if (entry.speaks) null else SttBinding(SttProtocol.OnDevice, endpoint = entry.id),
+        tts = if (entry.speaks) TtsBinding(TtsProtocol.OnDevice, endpoint = entry.id) else null,
         origin = VoiceModelOrigin.Builtin,
     )
 
     fun ref(packId: String): VoiceModelRef = VoiceModelRef(SERVICE_ID, packId, VoiceCapability.STT)
+
+    fun ref(entry: VoicePackEntry): VoiceModelRef =
+        VoiceModelRef(SERVICE_ID, entry.id, if (entry.speaks) VoiceCapability.TTS else VoiceCapability.STT)
 
     fun isOnDevice(ref: VoiceModelRef): Boolean = ref.serviceId == SERVICE_ID
 

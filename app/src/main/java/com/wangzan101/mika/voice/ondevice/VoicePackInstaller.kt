@@ -108,7 +108,10 @@ class VoicePackInstaller(
     }
 
     /** 「复制下载地址」:每个文件的官方 Release 地址,一行一个。 */
-    fun downloadUrls(entry: VoicePackEntry): String = entry.files.joinToString("\n") { catalog.releaseUrl(entry, it) }
+    fun downloadUrls(entry: VoicePackEntry): String = entry.files.joinToString("\n") {
+        // 声音包不放在 Mika 的 Release 上,只有上游地址
+        if (entry.speaks) catalog.upstreamUrl(entry, it) else catalog.releaseUrl(entry, it)
+    }
 
     fun preflight(entry: VoicePackEntry): Preflight {
         if (!supported(entry)) return Preflight.UnsupportedDevice
@@ -205,6 +208,7 @@ class VoicePackInstaller(
         try {
             download.join(key(entry))
             engines.release(entry.id)
+            OnDeviceVoices.shared.release(entry.id)
             withContext(io) {
                 try {
                     store.abandon(entry)
@@ -275,6 +279,7 @@ class VoicePackInstaller(
         }
         voiceCatalog.installVoicePack(entry)
         engines.release(entry.id)
+        OnDeviceVoices.shared.release(entry.id)
     }
 
     /** 流的内容写进 [target],最多写清单大小加一个字节就停;大小和 SHA-256 都对上返回 true。 */

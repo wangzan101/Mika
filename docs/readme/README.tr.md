@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ 2adcd8fca6ae -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -17,7 +17,7 @@ Uygulamaları kullanır, web'de gezinir, kod çalıştırır, görsel ve video �
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mika tanıtım animasyonu: Mika logosu ve &quot;telefonunda yaşayan yapay zekâ asistanı&quot; sözüyle açılır; ardından &quot;yakındaki üç bubble tea dükkânını karşılaştır ve tablo yap&quot; de, sen telefonunda gezinmeye devam ederken Mika arka plan ekranında bir yemek siparişi uygulaması açar, dükkânları tek tek karşılaştırır ve bir tablo teslim eder; ardından üç gerçek ekran kaydı: web'de iki telefonu tablo hâlinde karşılaştırmak, Xiaohongshu'da görülen üç kafeyi Dianping'e kaydetmek ve bir faturanın grafiğini çizmek; son olarak yapabildiği sekiz tür iş" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · Türkçe · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · Türkçe · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 </div>
 

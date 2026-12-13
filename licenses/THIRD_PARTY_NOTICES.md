@@ -614,3 +614,21 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
 CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 ```
+
+## Tesseract4Android
+
+- Project: https://github.com/adaptech-cz/Tesseract4Android
+- Artifact: `tesseract4android-4.9.0.aar`(JitPack,未修改;放在 `app/libs/`,SHA-256 见 `app/libs/README.md`)
+- License: Apache-2.0;内含 Tesseract OCR(Apache-2.0)、Leptonica(BSD-2-Clause)、libpng(libpng license)、libjpeg(IJG license)
+
+## tessdata_fast (uig)
+
+- Project: https://github.com/tesseract-ocr/tessdata_fast
+- Artifact: `uig.traineddata`(未修改;放在 `app/src/main/assets/tessdata/`)
+- License: Apache-2.0
+
+## MMS-TTS Uyghur (Arabic script)
+
+- Model: https://huggingface.co/facebook/mms-tts-uig-script_arabic (Meta AI);ONNX 导出取自 https://huggingface.co/willwade/mms-tts-multilingual-models-onnx
+- 不随安装包发布,用户下载语音包后存在手机上
+- License: CC BY-NC 4.0(仅限非商业使用)

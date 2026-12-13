@@ -3,9 +3,11 @@ package com.wangzan101.mika.voice.model
 import android.content.Context
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.voice.model.adapters.OnDeviceSttAdapter
+import com.wangzan101.mika.voice.model.adapters.OnDeviceTtsAdapter
 import com.wangzan101.mika.voice.ondevice.OnDeviceBackends
 import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
 import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
+import com.wangzan101.mika.voice.ondevice.OnDeviceVoices
 import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
 import com.wangzan101.mika.voice.ondevice.VoicePackStore
 import java.io.File
@@ -190,6 +192,8 @@ class VoiceModelEnvironment(
                 registry = VoiceAdapterRegistry(
                     sttAdapters = VoiceAdapterRegistry.defaultSttAdapters() +
                         OnDeviceSttAdapter(packCatalogSource, packs, OnDeviceEngines.shared, backends),
+                    ttsAdapters = VoiceAdapterRegistry.defaultTtsAdapters() +
+                        OnDeviceTtsAdapter(packCatalogSource, packs, OnDeviceVoices.shared),
                 ),
                 credentials = credentials,
                 credentialStore = credentials,

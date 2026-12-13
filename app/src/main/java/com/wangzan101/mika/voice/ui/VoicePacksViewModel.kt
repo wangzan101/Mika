@@ -95,9 +95,13 @@ class VoicePacksViewModel(
     private val scope: CoroutineScope,
     private val copy: (String) -> Unit,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** Voices (text-to-speech packs) recommended for the interface language, see [OnDeviceLanguage.recommendedVoices]. */
+    private val recommendedVoices: Set<String> = emptySet(),
 ) {
+    private fun recommended(entry: VoicePackEntry) = entry.id == recommended?.id || entry.id in recommendedVoices
+
     private val packs = ops.packs.filter(ops::runnable)
-        .sortedBy { if (it.id == recommended?.id) 0 else 1 }
+        .sortedBy { if (recommended(it)) 0 else 1 }
 
     val visible: Boolean get() = packs.isNotEmpty()
 
@@ -127,7 +131,7 @@ class VoicePacksViewModel(
                 DownloadPhase.Failed -> p.takeIf { status != VoicePackStatus.Installed }
                 DownloadPhase.Idle, DownloadPhase.Ready -> null
             }
-            VoicePackCard(entry, status, shown, entry.id == recommended?.id, importing = entry.id in busy)
+            VoicePackCard(entry, status, shown, recommended(entry), importing = entry.id in busy)
         }
 
     /** 页面回到前台时调:文件可能在别处被删了、装上了。 */
@@ -213,7 +217,8 @@ class VoicePacksViewModel(
         fun forApp(context: Context, scope: CoroutineScope, copy: (String) -> Unit): VoicePacksViewModel {
             val ops = AppVoicePackOps.from(context)
             val recommended = ops.catalog?.let { OnDeviceLanguage.recommended(it, AppLanguage.current(context)) }
-            return VoicePacksViewModel(ops, recommended, scope, copy)
+            val voices = ops.catalog?.let { OnDeviceLanguage.recommendedVoices(it, AppLanguage.current(context)) }.orEmpty()
+            return VoicePacksViewModel(ops, recommended, scope, copy, recommendedVoices = voices.mapTo(HashSet()) { it.id })
         }
     }
 }

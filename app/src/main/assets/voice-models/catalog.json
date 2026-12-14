@@ -51,7 +51,8 @@
           "name": "model.int8.onnx",
           "role": "model",
           "size": 103729802,
-          "sha256": "a3aa46c97f3f60f135ff949793cb05fabe7a0b3c484dc2e3cc699d354ee11b76"
+          "sha256": "a3aa46c97f3f60f135ff949793cb05fabe7a0b3c484dc2e3cc699d354ee11b76",
+          "vocabBias": 32375133
         },
         {
           "name": "tokens.txt",
@@ -87,7 +88,8 @@
           "name": "model.int8.onnx",
           "role": "model",
           "size": 249658954,
-          "sha256": "c1afcb9265de0ebd853eb8f570b371f399a6f9b2b9af9a3cb17c2e509171e697"
+          "sha256": "c1afcb9265de0ebd853eb8f570b371f399a6f9b2b9af9a3cb17c2e509171e697",
+          "vocabBias": 58705728
         },
         {
           "name": "tokens.txt",

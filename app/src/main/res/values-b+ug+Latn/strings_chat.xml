@@ -6,7 +6,7 @@
     <string name="chat_greeting_noon">Chüshlükingiz xeyrlik bolsun</string>
     <string name="chat_greeting_afternoon">Chüshtin këyinlikingiz xeyrlik bolsun</string>
     <string name="chat_greeting_evening">Kechlikingiz xeyrlik bolsun</string>
-    <string name="chat_greeting_night">Tün yërim boldi</string>
+    <string name="chat_greeting_night">Kech bolup ketti</string>
     <string name="chat_empty_prompt">Mukagha nëme qildurmaqchisiz?</string>
     <string name="chat_example_github_star">https://github.com/wangzan101/mika tor bëtini ëchip, bu türge star bësing</string>
     <string name="chat_example_follow">小红书 ni ëchip, «王赞不赞» namliq bloggërni izdep, egishishni chëking, andin guruppa söhbitige qoshulung</string>

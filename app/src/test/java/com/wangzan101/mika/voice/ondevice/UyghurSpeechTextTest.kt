@@ -47,4 +47,12 @@ class UyghurSpeechTextTest {
         assertEquals(listOf("تېلېفون"), texts("تېلېفون（电话）"))
         assertEquals(listOf("كىتاب"), texts("کىتاب"))
     }
+
+    @Test
+    fun arabicScriptIsWrittenInLatin() {
+        assertEquals("Sizning ish qiliwatisiz", UyghurSpeechText.toLatin("سىزنىڭ ئىش قىلىۋاتىسىز"))
+        assertEquals("Mes'ul, özgertish?", UyghurSpeechText.toLatin("مەسئۇل، ئۆزگەرتىش؟"))
+        assertEquals("Yën'gil is'haq", UyghurSpeechText.toLatin("يېنگىل ئىسھاق"))
+        assertEquals("WeChat 5", UyghurSpeechText.toLatin("WeChat 5"))
+    }
 }

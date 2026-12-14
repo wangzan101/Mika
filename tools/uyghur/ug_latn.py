@@ -53,7 +53,7 @@ def capitalize(text: str) -> str:
         return m.group(1) + m.group(2).upper()
     # Only transliterated words (marked with MARK) are capitalised: URLs, commands and other literals keep their case.
     text = re.sub(r"^(\s*[\"«(\[]*" + MARK + r")([a-zöüë])", up, text)
-    text = re.sub(r"((?<!\.)[.!?][»\")]*\s+[«\"(]?" + MARK + r"|\\n\s*[«\"(]?" + MARK + r")([a-zöüë])", up, text)
+    text = re.sub(r"((?<!\.)[.!?][»\")]*\s+[«\"(]?" + MARK + r"|\\n\s*[«\"(]?" + MARK + r"|(?<=\S)\|" + MARK + r")([a-zöüë])", up, text)
     return text.replace(MARK, "")
 
 

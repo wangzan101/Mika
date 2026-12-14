@@ -233,6 +233,8 @@ class ChatCopyTest {
         assertEquals("晚上好", ChatCopy.greeting(20))
         assertEquals("夜深了", ChatCopy.greeting(2))
         assertEquals("夜深了", ChatCopy.greeting(23))
+        // one wording: every turn shows it
+        assertEquals("夜深了", ChatCopy.greeting(23, turn = -7))
     }
 
     @Test fun clockLabel() {

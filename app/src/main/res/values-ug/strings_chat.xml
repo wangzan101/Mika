@@ -6,7 +6,7 @@
     <string name="chat_greeting_noon">چۈشلۈكىڭىز خەيرلىك بولسۇن</string>
     <string name="chat_greeting_afternoon">چۈشتىن كېيىنلىكىڭىز خەيرلىك بولسۇن</string>
     <string name="chat_greeting_evening">كەچلىكىڭىز خەيرلىك بولسۇن</string>
-    <string name="chat_greeting_night">كەچ بولۇپ كەتتى</string>
+    <string name="chat_greeting_night">كەچ بولۇپ كەتتى|تۈن خېلى بولۇپ قالدى|تېخى ئۇخلىمىدىڭىزمۇ؟</string>
     <string name="chat_empty_prompt">مۇكاغا نېمە قىلدۇرماقچىسىز؟</string>
     <string name="chat_example_github_star">https://github.com/wangzan101/mika تور بېتىنى ئېچىپ، بۇ تۈرگە star بېسىڭ</string>
     <string name="chat_example_follow">小红书 نى ئېچىپ، «王赞不赞» ناملىق بلوگگېرنى ئىزدەپ، ئەگىشىشنى چېكىڭ، ئاندىن گۇرۇپپا سۆھبىتىگە قوشۇلۇڭ</string>

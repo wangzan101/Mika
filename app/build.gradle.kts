@@ -16,8 +16,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // Muka: installs next to the original Mika (com.wangzan101.mika)
-        applicationId = "com.wangzan101.mika.muka"
+        applicationId = "com.wangzan101.mika"
         minSdk = 29
         targetSdk = 35
         versionCode = 61

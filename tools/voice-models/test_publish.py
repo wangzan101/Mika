@@ -22,7 +22,7 @@ spec.loader.exec_module(publish)
 REPO = HERE.parent.parent
 PACKS = HERE / "packs.json"
 CATALOG = REPO / "app" / "src" / "main" / "assets" / "voice-models" / "catalog.json"
-APP_LANGUAGES = {"zh-Hans", "zh-Hant", "ar", "fa", "en", "ja", "ko", "es", "pt", "ru", "id", "tr", "vi"}
+APP_LANGUAGES = {"zh-Hans", "zh-Hant", "ar", "fa", "en", "ja", "ko", "es", "pt", "ru", "id", "tr", "vi", "ug", "ug-Latn"}
 
 
 def sha(data):
@@ -216,17 +216,18 @@ class CommittedCatalogTest(unittest.TestCase):
         self.assertEqual(CATALOG.read_text(encoding="utf-8"), expected)
 
     def test_every_app_language_has_a_recommended_pack(self):
-        covered = {tag for pack in self.catalog["packs"] for tag in pack["recommendedFor"]}
+        covered = {tag for pack in self.catalog["packs"] if pack.get("kind", "stt") == "stt" for tag in pack["recommendedFor"]}
         self.assertEqual(covered, APP_LANGUAGES)
 
     def test_each_app_language_is_recommended_once(self):
-        tags = [tag for pack in self.catalog["packs"] for tag in pack["recommendedFor"]]
+        # once per kind: a language may have one recognition pack and one voice
+        tags = [(pack.get("kind", "stt"), tag) for pack in self.catalog["packs"] for tag in pack["recommendedFor"]]
         self.assertEqual(len(tags), len(set(tags)))
 
     def test_four_packs_with_optional_whisper_small(self):
         ids = [pack["id"] for pack in self.catalog["packs"]]
-        self.assertEqual(ids, ["sensevoice-small-int8", "dolphin-base-ctc-int8", "whisper-base-int8", "whisper-small-int8"])
-        small = self.catalog["packs"][3]
+        self.assertEqual(ids, ["sensevoice-small-int8", "dolphin-base-ctc-int8", "dolphin-small-ctc-int8", "whisper-base-int8", "whisper-small-int8", "mms-tts-uig"])
+        small = self.catalog["packs"][4]
         self.assertEqual(small["recommendedFor"], [])
 
     def test_asset_names_are_unique(self):

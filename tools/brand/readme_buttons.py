@@ -94,9 +94,9 @@ CARD = {
     "ar": ("إن وفّر عليك Mika وقتًا، فامنحه نجمة", "اضغط ★ Star أعلى صفحة المستودع ليكتشفه مزيد من الناس"),
     "fa": ("اگر Mika به کارتان آمد، به آن ستاره بدهید",
            "روی ★ Star بالای صفحهٔ مخزن بزنید تا افراد بیشتری پیدایش کنند"),
-    "ug": ("ئەگەر مۇكا ۋاقتىڭىزنى تېجەپ بەرگەن بولسا، بىر Star بېسىپ قويۇڭ",
+    "ug": ("مۇكا ۋاقتىڭىزنى تېجىگەن بولسا، بىر Star بېرىڭ",
            "ئامبار بېتىنىڭ ئۈستىدىكى ★ Star نى چېكىڭ، تېخىمۇ كۆپ كىشى ئۇنى تاپالىسۇن"),
-    "ug-Latn": ("Eger Muka waqtingizni tëjep bergen bolsa, bir Star bësip qoyung",
+    "ug-Latn": ("Muka waqtingizni tëjigen bolsa, bir Star bëring",
                 "Ambar bëtining üstidiki ★ Star ni chëking, tëximu köp kishi uni tapalisun"),
 }
 

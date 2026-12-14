@@ -201,10 +201,10 @@
       "version": 1,
       "backend": "sherpa-onnx",
       "family": "vits",
-      "kind": "tts",
       "displayName": "MMS Uyghur voice · ئۇيغۇرچە ئاۋاز",
       "languages": ["ug"],
       "recommendedFor": ["ug", "ug-Latn"],
+      "kind": "tts",
       "files": [
         {
           "name": "model.onnx",

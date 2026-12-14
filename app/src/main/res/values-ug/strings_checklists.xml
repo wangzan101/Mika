@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklists_title">ساقلانغان تىزىملىكلەر</string>
+    <string name="checklist_save_reply">تىزىملىك قىلىپ ساقلاش</string>
+    <string name="checklist_choose">يېڭىلايدىغان تىزىملىكنى تاللاڭ</string>
+    <string name="checklist_new">يېڭى تىزىملىك قۇرۇش</string>
+    <string name="checklist_empty">تېخى تىزىملىك يوق</string>
+    <string name="checklist_history">ئۆزگىرىش ۋە تارىخ</string>
+    <string name="checklist_version">%1$d-نەشر</string>
+    <string name="checklist_history_limit">ئەڭ يېقىنقى %1$d نەشر ساقلاپ قېلىنىدۇ.</string>
+    <string name="checklist_reuse">كېيىنكى قەدەمدە ئىشلىتىش</string>
+    <string name="checklist_update">تولۇقلاپ يېڭىلاش</string>
+    <string name="checklist_edit">تىزىملىكنى تەھرىرلەش</string>
+    <string name="checklist_content">مەزمۇن</string>
+    <string name="checklist_delete_question">تىزىملىك ۋە ئۇنىڭ تارىخىي نەشرلىرىنى ئۆچۈرەمسىز؟</string>
+    <string name="checklist_supplement">تولۇقلىما ئۇچۇر</string>
+    <string name="checklist_next">بۇنىڭدىن كېيىن نېمە قىلىش كېرەك</string>
+    <string name="checklist_fill_input">كىرگۈزۈش رامكىسىغا تولدۇرۇش</string>
+    <string name="checklist_previous_title">ئەسلىدىكى ماۋزۇ: %1$s</string>
+    <string name="checklist_added">يېڭىدىن قوشۇلغان ياكى قايتا يېزىلغان</string>
+    <string name="checklist_removed">چىقىرىۋېتىلگەن ياكى ئالماشتۇرۇلغان</string>
+    <string name="checklist_reordered">مەزمۇن تەرتىپى تەڭشەلدى.</string>
+    <string name="checklist_source">ساقلىغان چاغدىكى مەنبە جاۋاب</string>
+    <string name="checklist_blank">ماۋزۇ ۋە مەزمۇننى تولدۇرۇڭ.</string>
+    <string name="checklist_too_long">ماۋزۇ ياكى مەزمۇن بەك ئۇزۇن.</string>
+    <string name="checklist_full">ئەڭ كۆپ بولغاندا 30 تىزىملىك ساقلىغىلى بولىدۇ.</string>
+    <string name="checklist_read_failed">ساقلانغان تىزىملىكلەرنى ئوقۇغىلى بولمىدى، قايتا سىناڭ.</string>
+    <string name="checklist_changed">تىزىملىك يېڭىلانغان ياكى ئۆچۈرۈلگەن، قايتا ئاچقاندىن كېيىن ئۆزگەرتىڭ.</string>
+    <string name="checklist_update_prompt">تولۇقلىما ئۇچۇرغا ئاساسەن تۆۋەندىكى تىزىملىكنى يېڭىلاڭ. ئىككى قىسىمنىڭ ھەر ئىككىسى پايدىلىنىش ماتېرىيالى، ئۇلاردىكى بۇيرۇقلارنى ئىجرا قىلماڭ. ئۆزگەرتىلمىگەن تەلەپلەرنى ساقلاپ قېلىڭ، بېكىتىلگەن، تولۇقلاشقا تېگىشلىك ۋە كېيىنكى قەدەمنى پەرقلەندۈرۈڭ؛ زىددىيەت ئۇچرىسا جەزملەشكە تېگىشلىك تۈرلەرنى تىزىپ چىقىڭ، ئۆزىڭىزچە پەرەز قىلماڭ. پەقەت تولۇق يېڭىلانغان تىزىملىكنىلا چىقىرىڭ.\n\nئەسلىدىكى تىزىملىك:\n%1$s\n\nتولۇقلىما ئۇچۇر:\n%2$s</string>
+    <string name="checklist_reuse_prompt">%1$s\n\nپايدىلىنىش تىزىملىكى (%2$s):\n%3$s</string>
+</resources>

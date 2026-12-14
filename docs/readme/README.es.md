@@ -19,7 +19,7 @@ Maneja apps, navega por la web, ejecuta código, crea imágenes y vídeos, conte
 
 <img src="../media/readme/hero.webp" width="100%" alt="Animación de presentación de Mika: empieza con el logo de Mika y la frase «el asistente de IA que vive en tu móvil»; luego dices «compara tres teterías de bubble tea cercanas y hazme una tabla» y sigues usando el móvil mientras Mika abre una app de comida a domicilio en su pantalla en segundo plano, compara los locales uno a uno y te devuelve una tabla; luego tres grabaciones de pantalla reales: comparar dos móviles en la web en una tabla, guardar en Dianping tres cafeterías vistas en Xiaohongshu y hacer un gráfico de una factura; al final, los ocho tipos de cosas que puede hacer" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · Español · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · Español · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>Esta versión en español es una traducción del README en inglés. Si ves algo que suena raro o que no coincide con el original, te agradecemos que lo corrijas con un PR.</sub>
 

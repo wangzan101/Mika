@@ -1,0 +1,14 @@
+<resources>
+    <string name="device_browser_title">تېلېفون ھۆججەتلىرى</string>
+    <string name="device_browser_roots">ئىجازەت بېرىلگەن قىسقۇچلار</string>
+    <string name="device_browser_retry">ھۆججەتنى ئوقۇغىلى بولمىدى، چېكىپ قايتا سىناڭ</string>
+    <string name="device_browser_empty">ھۆججەت ياكى ئىجازەت بېرىلگەن قىسقۇچ يوق</string>
+    <string name="device_browser_more">تېخىمۇ كۆپ يۈكلەش</string>
+    <string name="device_browser_add">تاللانغان ھۆججەتلەرنى قوشۇش (%1$d)</string>
+    <string name="device_browser_cancel">بىكار قىلىش</string>
+    <string name="device_browser_history">بۇ سۆھبەتنىڭ ئەكىرىش خاتىرىسى</string>
+    <string name="device_browser_show_files">ھۆججەتلەرنى كۆرۈش</string>
+    <string name="device_browser_history_hint">ئەكىرىش تارىخىدىكى كۆپەيتىلمە نۇسخىلار ئۆچۈرۈلۈپ كەتكەن بولۇشى مۇمكىن، ھۆججەتلەرنى ھۆججەت ئامبىرىدىن كۆرگىلى بولىدۇ.</string>
+    <string name="device_browser_search">ھۆججەت ئىزدەش</string>
+    <string name="device_browser_truncated">ئىزدەش چوڭقۇرلۇق، ۋاقىت ياكى ھۆججەت سانى چەكلىمىسىگە ئۇچرىدى، نەتىجە تولۇق بولماسلىقى مۇمكىن.</string>
+</resources>

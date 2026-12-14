@@ -129,7 +129,13 @@ class VoiceCatalogStore(
             val existing = current.models.any { it.sameIdentity(model.serviceId, model.id) }
             val models = if (existing) current.models.map { if (it.sameIdentity(model.serviceId, model.id)) model else it }
             else current.models + model
-            current.copy(services = services, models = models, selections = pruneSelections(current.selections, models))
+            val pruned = pruneSelections(current.selections, models)
+            // 装上一个本机声音:朗读还没选过、或还在用手机自带的,就改用它;用户自己选过别的不动
+            val speak = model.tts != null && (pruned.tts == null || pruned.tts == TtsSelectionController.SYSTEM_TTS_REF)
+            current.copy(
+                services = services, models = models,
+                selections = if (speak) pruned.copy(tts = OnDeviceCatalog.ref(entry)) else pruned,
+            )
         }
     }
 

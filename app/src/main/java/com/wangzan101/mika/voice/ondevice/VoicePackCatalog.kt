@@ -12,6 +12,8 @@ data class VoicePackFile(
     val size: Long,
     val sha256: String,
     val url: String? = null,
+    /** Byte offset of the model's per-token output bias (float32, little endian), when [CtcScript] may limit its letters. */
+    val vocabBias: Long? = null,
 )
 
 @Serializable
@@ -30,7 +32,16 @@ data class VoicePackEntry(
     val files: List<VoicePackFile>,
     val license: VoicePackLicense,
     val upstream: String,
+    /** [STT] (the default: speech recognition) or [TTS] (a voice that reads text aloud). */
+    val kind: String = STT,
 ) {
+    val speaks: Boolean get() = kind == TTS
+
+    companion object {
+        const val STT = "stt"
+        const val TTS = "tts"
+    }
+
     /** 所有文件加起来的字节数(下载量、占用空间)。 */
     val totalBytes: Long get() = files.sumOf { it.size }
 }
@@ -68,7 +79,7 @@ class VoicePackCatalog(val release: String, val packs: List<VoicePackEntry>) {
             val m = this.json.decodeFromString<Manifest>(json)
             check(m.schema == SCHEMA) { "voice-pack catalog schema ${m.schema}, expected $SCHEMA" }
             return VoicePackCatalog(m.release, m.packs.filter { p ->
-                supported(p.backend, p.family) && isSafeName(p.id) && p.files.all { isSafeName(it.name) }
+                (p.kind == VoicePackEntry.STT || p.kind == VoicePackEntry.TTS) && supported(p.backend, p.family) && isSafeName(p.id) && p.files.all { isSafeName(it.name) }
             })
         }
 

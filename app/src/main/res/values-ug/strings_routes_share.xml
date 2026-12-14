@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routes_import">يول ئەكىرىش</string>
+    <string name="routes_list">يوللار</string>
+    <string name="routes_share">يولنى ھەمبەھىرلەش</string>
+    <string name="routes_share_failed">ھەمبەھىرلىگىلى بولمىدى</string>
+    <string name="routes_step_count">%1$d قەدەم</string>
+    <string name="routes_step_target">%1$s «%2$s»</string>
+    <string name="routes_import_hint">باشقىلار سىزگە ھەمبەھىرلىگەن يولنى چاپلاڭ ياكى ھەمبەھىرلەنگەن ھۆججەتنى تاللاڭ.</string>
+    <string name="routes_import_read">ئوقۇش</string>
+    <string name="routes_import_paste">چاپلاش تاختىسىدىن چاپلاش</string>
+    <string name="routes_import_pick_file">ھۆججەت تاللاش</string>
+    <string name="routes_import_read_failed">بۇ ھۆججەتنى ئوقۇغىلى بولمىدى</string>
+    <string name="routes_import_clipboard_empty">چاپلاش تاختىسىدا تېكىست يوق</string>
+    <string name="routes_import_not_route">بۇ مۇكا ھەمبەھىرلىگەن مەشغۇلات يولى ئەمەس. ھەمبەھىرلەنگەن مەزمۇننى تولۇق چاپلاڭ ياكى ھەمبەھىرلەنگەن ھۆججەتنى تاللاڭ.</string>
+    <string name="routes_import_unsupported">بۇ يول مۇكانىڭ باشقا نەشرىدىن كەلگەن، نۆۋەتتىكى نەشر ئۇنى تونۇيالمايدۇ. مۇكانى يېڭىلىغاندىن كېيىن قايتا سىناڭ.</string>
+    <string name="routes_import_invalid">بۇ يول تولۇق ئەمەس ياكى ئۆزگەرتىلگەن، ئەكىرگىلى بولمايدۇ:\n%1$s</string>
+    <string name="routes_import_add">بۇ يولنى قوبۇل قىلىش</string>
+    <string name="routes_import_phrase">قاچان ئىشلىتىلىدۇ</string>
+    <string name="routes_import_apps">مۇناسىۋەتلىك ئەپلەر</string>
+    <string name="routes_import_privacy">يولدا پەقەت قايسى ئەپتە، قەيەرنى چېكىش خاتىرىلىنىدۇ. قوبۇل قىلغاندىن كېيىن، سىز ئوخشاش ئىشنى ئېيتقاندا مۇكا شۇ بويىچە ئىشلەيدۇ، ھەر بىر قەدەمدە يەنىلا ئېكراننى سېلىشتۇرۇپ تەكشۈرىدۇ.</string>
+    <string name="routes_import_duplicate_title">ئوخشاش يول مەۋجۇت</string>
+    <string name="routes_import_duplicate_body">«%1$s» يوللىرىڭىزدا ئاللىقاچان بار. ئۇنىڭ ئۈستىگە يېزىلامدۇ ياكى كۆپەيتىلمە قىلىپ ساقلىنامدۇ؟</string>
+    <string name="routes_import_overwrite">ئۈستىگە يېزىش</string>
+    <string name="routes_import_save_copy">كۆپەيتىلمە قىلىپ ساقلاش</string>
+    <string name="routes_imported">«%1$s» يولى قوبۇل قىلىندى</string>
+</resources>

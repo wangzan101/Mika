@@ -21,7 +21,7 @@
 
 <img src="../media/readme/hero.webp" width="100%" alt="انیمیشن معرفی Mika: با لوگوی Mika و جملهٔ «دستیار هوش مصنوعی‌ای که در گوشی شما زندگی می‌کند» شروع می‌شود؛ سپس می‌گویید «سه مغازهٔ چای‌شیر همین نزدیکی را مقایسه کن و یک جدول بساز» و همچنان در گوشی‌تان می‌گردید، در حالی که Mika یک برنامهٔ سفارش غذا را روی صفحهٔ پس‌زمینه‌اش باز می‌کند، مغازه‌ها را یکی‌یکی مقایسه می‌کند و یک جدول تحویل می‌دهد؛ سپس سه ضبط واقعی از صفحه: مقایسهٔ دو گوشی در وب به شکل جدول، ذخیرهٔ سه کافه‌ای که در Xiaohongshu دیده شده در Dianping، و رسم نمودار یک صورت‌حساب؛ و در پایان هشت نوع کاری که از پسش برمی‌آید" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · فارسی
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · فارسی · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>این نسخه از README انگلیسی ترجمه شده است؛ اگر جایی نامأنوس به نظر می‌رسد یا با متن اصلی نمی‌خواند، از PR شما استقبال می‌کنیم.</sub>
 

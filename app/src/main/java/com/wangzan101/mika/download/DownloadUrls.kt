@@ -20,6 +20,8 @@ object DownloadUrls {
     /** 上游主机和它的固定提交路径形式:`/<作者>/<仓库>/resolve/<提交>/…`、`/<作者>/<仓库>/<提交>/…`。 */
     private val upstream = mapOf(
         "huggingface.co" to Regex("/[^/]+/[^/]+/resolve/$commit/.+"),
+        // HuggingFace 的国内镜像,路径形式相同;内地连不上 huggingface.co 时清单可以把上游写成它
+        "hf-mirror.com" to Regex("/[^/]+/[^/]+/resolve/$commit/.+"),
         "raw.githubusercontent.com" to Regex("/[^/]+/[^/]+/$commit/.+"),
     )
 

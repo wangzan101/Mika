@@ -19,7 +19,7 @@
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mika の紹介アニメーション：まず Mika のアイコンと「スマホの中の AI アシスタント」。続いて「近くのミルクティー店を 3 軒比べて表にして」とひと言。あなたがスマホを使い続けている間に、Mika はバックグラウンド画面でデリバリーアプリを開いて 1 軒ずつ比べ、表にして会話に返します。続いて実機の画面録画 3 本：ウェブで 2 機種を比べて表にする、小紅書で見たカフェ 3 軒を大衆点評に保存する、明細から支出のグラフを描く。最後にできることを 8 種類紹介" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · 日本語 · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · 日本語 · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>この日本語版は中国語（簡体字）版からの翻訳です。不自然な表現や原文とのずれに気づいたら、ぜひ PR で直してください。</sub>
 

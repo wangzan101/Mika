@@ -21,7 +21,7 @@
 
 <img src="../media/readme/hero.webp" width="100%" alt="رسم متحرك تعريفي بـ Mika: يبدأ بشعار Mika وعبارة «مساعد الذكاء الاصطناعي الذي يعيش في هاتفك»؛ ثم تقول «قارن بين ثلاثة محلات شاي بالحليب قريبة وأعدّ جدولًا»، وتواصل تصفح هاتفك بينما يفتح Mika تطبيق توصيل طعام على شاشته الخلفية، ويقارن المحلات واحدًا تلو الآخر ويعيد إليك جدولًا؛ ثم ثلاثة تسجيلات شاشة حقيقية: مقارنة هاتفين على الويب في جدول، وحفظ ثلاثة مقاهٍ ظهرت على Xiaohongshu في Dianping، ورسم مخطط لفاتورة؛ وأخيرًا الأنواع الثمانية من الأشياء التي يستطيع فعلها" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · العربية · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · العربية · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>هذه النسخة مترجمة من ملف README الإنجليزي؛ إن بدا لك شيء غير مألوف في الصياغة أو غير مطابق للأصل، فطلبات الدمج (PR) مرحَّب بها.</sub>
 

@@ -125,12 +125,21 @@ class CallFarewellPolicyTest {
     @Test fun everyLocalesTimeLimitClosingLineIsRecognized() {
         val folders = File("src/main/res").listFiles { f -> f.isDirectory && File(f, "strings_calls.xml").isFile }!!
             .map { it.name }.sorted()
-        assertEquals(13, folders.size)
+        assertEquals(15, folders.size)
         folders.forEach { folder ->
             val line = ResFileTexts(folder, Locale.ROOT).strings.getValue("calls_closing_line")
             assertTrue("$folder: $line", CallFarewellPolicy.isAssistantClosing(line))
         }
         assertTrue(CallFarewellPolicy.isAssistantClosing("时间差不多了，那我们先这样吧"))
+    }
+
+    @Test fun uyghurFarewellsInBothScripts() {
+        listOf("بولىدۇ، رەھمەت، خەير خوش", "ماقۇل، خەير خوش", "Bolidu, rehmet, xeyr xosh", "Maqul, tëlëfonni qoyuwëtey").forEach {
+            assertTrue(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
+        }
+        listOf("توختاپ تۇر، خەير خوش", "تېلېفوننى قويۇۋەتمەڭ", "خەير خوش دېگەن نېمە؟", "بولىدۇ", "Xosh dëgen nëme?").forEach {
+            assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
+        }
     }
 
     @Test fun ambiguousForeignWordsAloneAreNotCallerFarewells() {

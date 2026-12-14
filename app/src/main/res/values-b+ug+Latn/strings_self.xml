@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_self_operate">Mukaning öz körünme yüzini meshghulat qilishigha yol qoyush</string>
+    <string name="settings_self_operate_sub">Torkörgü ulanmisini ëchishtin burun yenila aldi bilen sizdin soraydu.</string>
+    <string name="settings_pip_operate">Kichik körünüshni biwasite meshghulat qilish</string>
+    <string name="settings_external_schedule">Qolyazmilarning qerellik wezipe qurushigha yol qoyush</string>
+    <string name="settings_external_schedule_sub">Bashqa epler tarqitish (broadcast) arqiliq wezipe tapshuralaydu, chastotisi cheklinidu hemde menbesi belgilinidu.</string>
+    <string name="self_notify_channel">Mukaning meshghulatliri</string>
+    <string name="self_notify_channel_desc">Muka achqan yaki sizge körsetmekchi bolghan mezmunlar</string>
+    <string name="self_notify_open">Körüsh</string>
+    <string name="self_screen_notice">Muka sizge %1$s ni körsetmekchi</string>
+    <string name="self_file_notice">Mukaning sizge körsitidighan bir höjjiti bar</string>
+    <string name="self_file_failed">Bu höjjetni achqili bolmidi</string>
+    <string name="self_consent_open">Muka torkörgüngizde bu ulanmini achmaqchi. Yol qoyamsiz?\n%1$s</string>
+    <string name="self_consent_search">Muka torkörgüngizde «%1$s» ni izdimekchi. Yol qoyamsiz?</string>
+    <string name="self_consent_login">Muka %1$s ni ëchip, sizning kirishingizni sorimaqchi. Yol qoyamsiz?</string>
+    <string name="self_consent_replace">Bu siz hazir ëchiwatqan betni almashturuwëtidu.</string>
+    <string name="self_consent_allow">Ëchish</string>
+    <string name="self_consent_deny">Achmasliq</string>
+    <string name="self_browser_notice">Bir chëkip torkörgüde %1$s ni ëching</string>
+    <string name="self_browser_failed">Bu tor betni achqili bolmidi</string>
+</resources>

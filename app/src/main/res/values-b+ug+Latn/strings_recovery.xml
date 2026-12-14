@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rec_a11y">Qolayliq iqtidarini mëning ornumda ëchish</string>
+    <string name="rec_default_on">Köngüldiki halette ochuq</string>
+    <string name="rec_learn_what">Bu türlerning nëme qilidighanliqini bilish</string>
+    <string name="rec_a11y_body">Muka ëkrandiki xet we kunupkilarni oqush üchün «qolayliq iqtidari» ni ishlitidu. Ëchilghandin këyin, Muka sizning orningizda sistëmida özining qolayliq mulazimitini achidu, siz ëchip qoyghan bashqa qolayliq mulazimetliri tesirge uchrimaydu. Bu yerni taqisingiz, Muka özining qolayliq mulazimitini taqaydu.</string>
+    <string name="rec_battery">Tok tëjesh cheklimisige uchrimasliq</string>
+    <string name="rec_battery_body">Ëchilghandin këyin, Muka özini sistëmining «batarëye elalashturush» mustesna tizimlikige qoshidu, sistëma tok tëjigende uni arqa supida toxtitiwetmeydu, tëlëfon meshghulati asanliqche üzülmeydu; tok sel köprek serp bolushi mumkin. Bu yerni taqisingiz sistëmining köngüldiki tok tëjesh bashqurushi eslige këlidu.</string>
+    <string name="rec_boot">Qayta qozghatqandin këyin aptomatik eslige keltürüsh</string>
+    <string name="rec_boot_body">Tëlëfon qayta qozghitilghandin këyin «simsiz sazlash» özlükidin taqilidu. Ëchilghandin këyin, Muka tëlëfon qozghalghanda sizning orningizda simsiz sazlashni qayta ëchip aptomatik ulaydu. Buning üchün Mukagha «sistëma tengshikini özgertish» ijaziti kërek, u peqet simsiz sazlashni ëchishqila ishlitilidu. Peqet siz ishen\'gen Wi-Fi dila ünümlük. Bu yerni taqisingiz yaki jüpleshni bikar qilsingiz, Muka bu ijazetni qayturup bëridu.</string>
+    <string name="rec_auto_wireless">Simsiz sazlashni aptomatik ëchish</string>
+    <string name="rec_auto_wireless_body">Wi-Fi üzülgendin yaki tëlëfon qayta qozghitilghandin këyin, sistëma «simsiz sazlash» ni taqaydu. Tëlëfon meshghulati adette uninggha ëhtiyajliq emes, peqet qayta qozghalghanda (mesilen, Muka yëngilan\'ghandin këyin) uning ochuq bolushi kërek. Ëchilghandin këyin, mushundaq chaghda Wi-Fi ulan\'ghan bolsa, Muka sizning orningizda simsiz sazlashni ëchip aptomatik ulaydu, lëkin uni sizning orningizda taqimaydu. Bu «qayta qozghatqandin këyin aptomatik eslige keltürüsh» bilen oxshash bir «sistëma tengshikini özgertish» ijazitini ishlitidu, peqet siz ijazet bergen Wi-Fi dila ünümlük. Bu yerni taqisingiz, Muka emdi sizning orningizda achmaydu.</string>
+    <string name="rec_need_setup">Awwal tëlëfon meshghulati tengshikini tamamlash kërek</string>
+    <string name="rec_failed">Tamamlanmidi, tëlëfon meshghulatining teyyar bolghanliqini jezmlep qayta sinang</string>
+    <string name="rec_working">Bir terep qiliniwatidu…</string>
+    <string name="rec_restarted_at">Aldinqi qëtim %1$s da qolayliq mulazimiti aptomatik qayta qozghitilghan.</string>
+    <string name="rec_not_allowed_here">Bu Wi-Fi da simsiz sazlashqa tëxi ijazet bërilmigen, Muka uni achalmaydu. Öz qolingiz bilen bir qëtim ëching, sistëma sorighanda «bu torda hemishe ijazet bërish» ni tallang, shuningdin këyin Muka özi achalaydu.</string>
+    <string name="rec_refused">Bu tëlëfon Mukaning simsiz sazlashni ëchishigha yol qoymaydu. Kërek bolghanda qolda ëching, Muka özi ulinidu.</string>
+    <string name="rec_gave_up">Sizning orningizda simsiz sazlash bir qanche qëtim ëchildi, lëkin tëlëfon meshghulati yenila qozghalmidi, hazirche toxtitildi. Bashqa Wi-Fi gha almashtursingiz yaki tëlëfon meshghulatida «qayta sinash» ni cheksingiz, Muka qayta sinaydu.</string>
+    <string name="rec_permission_missing">Aldinqi qëtim tëlëfon qozghalghanda ijazet yoqap ketken bolghachqa, aptomatik eslige kelmidi. Bu almashturghuchni taqap qayta ëching.</string>
+    <string name="rec_setting_unavailable">Bu tëlëfon Mukaning tëlëfon qozghalghanda simsiz sazlashni ëchishigha yol qoymaydu. Qayta qozghatqandin këyin qolda ëching, Muka özi ulinidu.</string>
+    <string name="rec_not_recovered">Aldinqi qëtim tëlëfon qozghalghanda aptomatik ulinalmidi. Ishen\'gen Wi-Fi gha ulan\'ghanliqingizni we simsiz sazlashning ochuqluqini jezmlisingiz, Muka özi ulinidu.</string>
+    <string name="rec_needs_pairing">Awwal simsiz sazlash jüplen\'gen bolghandila ishletkili bolidu. Hazirqi yardemchi USB buyruqi bilen qozghitilghan, tëlëfon qayta qozghitilghandin këyin buyruqni yene bir qëtim ijra qiling.</string>
+    <string name="rec_shizuku_no_wireless">Shizuku tallan\'ghandin këyin simsiz sazlash ishlitilmeydu. Shizuku ijra bolghandin këyin, Muka Shizuku arqiliq qayta ulinidu.</string>
+    <string name="rec_exclude_recents">Yëqinqi wezipilerdin yoshurush</string>
+    <string name="rec_exclude_recents_sub">Sistëmining yëqinqi wezipiler tizimlikide Muka körsitilmeydu.</string>
+    <string name="rec_exclude_recents_failed">Yëqinqi wezipilerde körünüsh halitini özgertkili bolmidi, saqlan\'ghan tallash özgermidi, qayta sinang.</string>
+    <string name="rec_failed_reason">Sewebi: %1$s</string>
+    <string name="rec_restart_failed">Qolayliq mulazimitini aptomatik qayta qozghatqili bolmidi.</string>
+    <string name="rec_hint_oplus">OPPO, OnePlus, realme tëlëfonliri: ijadkar tallanmiliridin «ijazet nazaritini cheklesh» ni ëchip, andin qaytip këlip qayta sinang.</string>
+    <string name="rec_hint_xiaomi">Xiaomi, Redmi, POCO tëlëfonliri: ijadkar tallanmiliridin «USB sazlash (bixeterlik tengshiki)» ni ëchip, andin qaytip këlip qayta sinang.</string>
+    <string name="rec_hint_generic">Ijadkar tallanmiliridin USB sazlash we ijazet nazaritige munasiwetlik bixeterlik almashturghuchlirini (mesilen, «USB sazlash (bixeterlik tengshiki)», «ijazet nazaritini cheklesh») tëpip, sazlash ijazitige yol qoyidighan qilip özgertkendin këyin qayta sinang.</string>
+</resources>

@@ -21,7 +21,8 @@ import kotlinx.coroutines.withContext
 class SherpaOnnxBackend : OnDeviceSttBackend {
     override val id = ID
 
-    override fun supports(family: String) = family in FAMILIES
+    /** [OnDeviceVoices.VITS] is a voice, loaded by [OnDeviceVoices]; it counts here so its pack stays in the catalog. */
+    override fun supports(family: String) = family in FAMILIES || family == OnDeviceVoices.VITS
 
     override fun abiSupported() = ABI in Build.SUPPORTED_ABIS
 
@@ -33,14 +34,20 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
         }
         val config = OfflineRecognizerConfig(featConfig = FeatureConfig(sampleRate = Wav.RATE, featureDim = 80), modelConfig = model)
         // 原生侧拿不到模型时只返回空指针(require 抛 IllegalArgumentException),交给 OnDeviceEngines 记成文件损坏
-        return Engine(OfflineRecognizer(assetManager = null, config = config), config, pack.entry.family)
+        val bias = pack.entry.files.firstOrNull { it.vocabBias != null }
+        val script = bias?.let { Script(File(pack.dir, it.name), it.vocabBias!!, pack.file("tokens")) }
+        return Engine(OfflineRecognizer(assetManager = null, config = config), config, pack.entry.family, script)
     }
 
     /** 一个加载好的识别器。解码和释放互斥:不会在解码途中释放原生对象。 */
+    /** Where [CtcScript] limits this pack's model to one language's letters. */
+    private class Script(val model: File, val offset: Long, val tokens: File)
+
     private class Engine(
-        private val recognizer: OfflineRecognizer,
+        private var recognizer: OfflineRecognizer,
         private val config: OfflineRecognizerConfig,
         private val family: String,
+        private val script: Script?,
     ) : OnDeviceSttEngine {
         private val lock = Any()
         private var closed = false
@@ -57,6 +64,11 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
                     config.copy(modelConfig = config.modelConfig.copy(senseVoice = config.modelConfig.senseVoice.copy(language = language))),
                 )
                 senseVoiceLanguage = language
+            }
+            // a multilingual CTC model cannot be told the language; its letters are limited in the file, then it is reloaded
+            if (script != null && CtcScript.apply(script.model, script.offset, script.tokens, language)) {
+                recognizer.release()
+                recognizer = OfflineRecognizer(assetManager = null, config = config)
             }
             val stream = recognizer.createStream()
             try {

@@ -10,14 +10,17 @@ import com.wangzan101.mika.i18n.trPlural
 
 /** 对话页上按状态算出来的文字;不碰界面,单测直接测。 */
 object ChatCopy {
-    /** 空对话的问候,按时段。 */
-    fun greeting(hour: Int): String = when (hour) {
+    /** Which wording of a greeting this app launch shows, when a language gives several. */
+    private val turn = (System.currentTimeMillis() % 9973).toInt()
+
+    /** 空对话的问候,按时段。A translation may give several wordings separated by `|`; one is shown per app launch. */
+    fun greeting(hour: Int, turn: Int = this.turn): String = when (hour) {
         in 5..10 -> tr(R.string.chat_greeting_morning)
         in 11..12 -> tr(R.string.chat_greeting_noon)
         in 13..17 -> tr(R.string.chat_greeting_afternoon)
         in 18..22 -> tr(R.string.chat_greeting_evening)
         else -> tr(R.string.chat_greeting_night)
-    }
+    }.split('|').let { it[Math.floorMod(turn, it.size)] }
 
     val EMPTY_PROMPT get() = tr(R.string.chat_empty_prompt)
     /** 空对话里的一句价值主张:说明 Mika 能干嘛。 */
@@ -74,7 +77,7 @@ object ChatCopy {
     }
 
     /** 对话页顶栏的标题:固定是 App 名;副标题说此刻在做什么。 */
-    const val APP_TITLE = "Mika"
+    val APP_TITLE: String get() = tr(R.string.app_name)
 
     /** 对话的名字:第一句话(只取第一行,附件那几行不算;只发了屏幕时是「你此刻的屏幕」);空对话为空。侧栏里用它称呼对话。 */
     fun title(exchanges: List<Exchange>): String =

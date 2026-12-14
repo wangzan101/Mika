@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Sözlishish xaraktëri</string>
-    <string name="call_persona_off">Taqaq</string>
+    <string name="call_persona_none_sub">Mukaning adettiki sözlesh usuli ishlitilidu</string>
+    <string name="call_persona_none">Xaraktër ishletmeslik</string>
     <string name="call_persona_intro">Xenzuche tëlëfonlarda, Muka siz tallighan xaraktër boyiche sözliyeleydu hemde siz ijazet bergen shexsiy uchurlarni ishlitidu. Peqet xenzuche tëlëfonlarghila ishlitilidu, bashqa tillardiki tëlëfonlar tesirge uchrimaydu.</string>
     <string name="call_persona_honest">Mashina adem yaki emesliki estayidil soralghanda, Muka özining AI ikenlikini rastchilliq bilen ëytidu.</string>
-    <string name="call_persona_enable">Xaraktër boyiche sözlesh</string>
-    <string name="call_persona_scripted">Aldin teyyarlan\'ghan sözler</string>
-    <string name="call_persona_scripted_sub">Wezipilik sirtqa qilin\'ghan ölchemlik sözlishishte, nomur bësilghanda meqset we köp uchraydighan jawablar aldin yëzip qoyulidu, qarshi terep sözlep bolghanda qarar mulazimiti bir jümlini tallap biwasite qoyidu. Awwal qarar mulazimitini seplesh kërek.</string>
-    <string name="call_persona_focus">Ishning özigila diqqet qilish</string>
-    <string name="call_persona_focus_sub">Ölchemlik sözlishishte peqet Mukagha ëytilghanliqi ëniq hemde mushu ishqa munasiwetlik sözlergila jawab bërilidu, yënidikilerning sözi we tëlëwizor awazigha jawab bërilmeydu.</string>
     <string name="call_persona_owner_name">Sizni qandaq atash</string>
     <string name="call_persona_owner_name_empty">Toldurulmidi</string>
     <string name="call_persona_owner_name_note">Tëlëfonda siz tilgha ëlin\'ghanda qandaq atilidu, mesilen, familige ependi, xanim qoshulidu. Xaraktër kartisidiki {owner} shuninggha almashturulidu.</string>
     <string name="call_persona_cards">Xaraktër kartiliri</string>
-    <string name="call_persona_in_use">Ishlitiliwatidu</string>
-    <string name="call_persona_use">Buni ishlitish</string>
     <string name="call_persona_card_add">Yëngi xaraktër kartisi qurush</string>
     <string name="call_persona_card_edit">Xaraktër kartisini tehrirlesh</string>
     <string name="call_persona_card_delete">Öchürüsh</string>

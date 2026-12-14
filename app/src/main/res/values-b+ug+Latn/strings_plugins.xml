@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugins_title">Qisturmilar</string>
+    <string name="plugins_trust">Peqet özingiz ishinidighan qisturmilarnila qachilang.</string>
+    <string name="plugins_install_sub">Bir qisturma zip ni tallang</string>
+    <string name="plugins_installed">Qachilan\'ghan</string>
     <string name="plugins_install">Qisturma qachilash</string>
     <string name="plugins_installing">Qachiliniwatidu…</string>
-    <string name="plugins_empty">Tëxi qisturma yoq</string>
-    <string name="plugins_empty_sub">Qisturma zip ni qachilash arqiliq Mukagha u oquyalaydighan maharetlerni qoshqili bolidu. Peqet maharetla bar qisturmilar tëkisttinla ibaret, sanliq melumatingizni oquyalmaydu; qolyazma qorali bar yaki eskertme sözni özgertidighan qisturmilarning qolyazmisi Mukaning salahiyitide ijra bolidu, söhbet, eslime we modël achquchlirini oquyalaydu, Mukaning sanliq melumati we tengsheklirinimu özgerteleydu. Peqet özingiz ishinidighan qisturmilarnila qachilang.</string>
     <string name="plugins_enabled">Qozghitildi</string>
     <string name="plugins_skills">Maharetler</string>
     <string name="plugins_no_skills">Maharet yoq</string>
@@ -29,6 +30,7 @@
         <item quantity="other">%1$d qisturma</item>
     </plurals>
     <string name="env_vars_title">Muhit özgergüchiliri</string>
+    <string name="env_vars_sub">Qisturma qolyazmiliri üchün ishlitilidu</string>
     <string name="env_vars_add">Özgergüchi qoshush</string>
     <string name="env_vars_name">Nami</string>
     <string name="env_vars_value">Qimmiti</string>

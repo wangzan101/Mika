@@ -1,9 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="phone_data_group">تېلېفون سانلىق مەلۇماتى</string>
-    <string name="phone_data_grant">بىر كۇنۇپكا بىلەن ھەممىسىگە ئىجازەت بېرىش</string>
-    <string name="phone_data_grant_sub">%2$d گۇرۇپپا سانلىق مەلۇماتتىن %1$d گۇرۇپپىسى تەييار</string>
-    <string name="phone_data_grant_done">ھەممىسىگە ئىجازەت بېرىلدى</string>
-    <string name="phone_data_grant_missing">ئىجازەت بېرىلمىدى: %1$s</string>
-    <string name="phone_data_footer">مۇكانىڭ قىسقا ئۇچۇر، سۆزلىشىش خاتىرىسى، ئالاقىداشلار، كالېندار، ساغلاملىق، ھۆججەت، ئورۇن، ئىشلىتىش ۋاقتى ۋە سىستېما تەڭشىكىنى بىۋاسىتە ئوقۇپ-يېزىشىغا يول قويىدۇ. ئىجازەتنى ئىچكى ياردەمچى بىر قېتىمدىلا بېرىپ بولىدۇ؛ بۇ ئىجازەتلەر بولمىسىمۇ مۇكا يەنىلا ھەرقايسى ئەپلەرنىڭ كۆرۈنمە يۈزى ئارقىلىق ئىشنى بېجىرىدۇ.</string>
 </resources>

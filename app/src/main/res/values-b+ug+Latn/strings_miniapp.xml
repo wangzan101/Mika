@@ -2,7 +2,7 @@
 <resources>
     <string name="miniapp_flag_title">Kichik ep</string>
     <string name="dev_miniapp_selftest">Kichik ep ambirini özini tekshürüsh</string>
-    <string name="dev_miniapp_selftest_sub">Tëlëfondiki sandanni we körünme yüzning sinaq ijrasini tekshüridu</string>
+    <string name="dev_miniapp_selftest_sub">Sandan we körünme yüzni sinap ijra qilish</string>
     <string name="dev_miniapp_selftest_running">Tekshürülüwatidu…</string>
     <string name="dev_miniapp_selftest_passed">Hemmisi ötti</string>
     <string name="dev_miniapp_selftest_failed">%1$d tür ötmidi: %2$s</string>
@@ -40,11 +40,7 @@
     <string name="miniapp_suggestion">Mukaning teklipi: %1$s</string>
     <string name="miniapp_suggestion_yes">Maqul</string>
     <string name="miniapp_suggestion_no">Kërek emes</string>
-    <string name="miniapp_paused">Muka waqitliq toxtitildi: bu yerde adettikidek körgili we xatiriligili bolidu, Muka we AI gha tapshurulghan ishlar eslige kelgendin këyin qilinidu.</string>
     <string name="miniapp_unavailable">Bu kichik ep emdi mewjut emes</string>
-    <string name="dev_miniapp_samples">Ülge kichik eplerni qachilash</string>
-    <string name="dev_miniapp_samples_sub">Hësabat deptiri, baha közitish, yük ëlish kodi dëgen üch ülgini qachilap, andin hësabat deptirini achidu</string>
-    <string name="dev_miniapp_samples_failed">Qachilanmidi: %1$s</string>
     <string name="miniapp_new">Yëngidin qurush</string>
     <string name="miniapp_list_empty">Tëxi kichik ep yoq. Mukagha nëme lazimliqini ëytsingiz, u sizge birni yasap bëridu.</string>
     <string name="miniapp_new_draft">Manga bir kichik ep yasap bëring:</string>

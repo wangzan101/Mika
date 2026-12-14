@@ -108,7 +108,6 @@
     <string name="calls_msg_standby_start_on_calls_page">Arqa supida teyyar turushni tëlëfon bëtidin qozghiting</string>
     <string name="calls_msg_standby_starting">Arqa supida teyyar turush qozghiliwatidu</string>
     <string name="calls_msg_unobserved_call">Android sözlishiwatidu, lëkin Muka bu sözlishishning qayturma chaqiriqini tëxi tapshuruwalmidi</string>
-    <string name="calls_msg_verify_audio_first">Awwal nöwettiki haletning qosh yönilishlik sözlishish ünini jezmleng</string>
     <string name="calls_msg_auto_list_empty">Aptomatik tëlëfon ëlish tizimliki quruq</string>
     <string name="calls_msg_device_audio_not_ready">Üskünining sözlishish üni tëxi teyyar emes</string>
     <string name="calls_msg_configuring">AI tëlëfoni sepliniwatidu</string>
@@ -187,14 +186,11 @@
     <string name="calls_msg_delete_in_catalog">Heqiqiy waqitliq modëlni awaz modëli munderijisidin öchürüng</string>
     <string name="calls_msg_voice_profile_deleted">Heqiqiy waqitliq awaz seplimisi öchürüldi</string>
     <string name="calls_msg_voice_profile_unavailable_check">Heqiqiy waqitliq awaz seplimisini ishletkili bolmaydu, kimlik uchurini tekshürüng</string>
-    <string name="calls_msg_voice_connected">Heqiqiy waqitliq awaz mulazimitige ulinish muweppeqiyetlik boldi; tëlëfonning qosh yönilishlik ünini yenila sinaq tëlëfoni arqiliq delillesh kërek</string>
+    <string name="calls_msg_voice_connected">Heqiqiy waqitliq awaz mulazimitige ulinish muweppeqiyetlik boldi</string>
     <string name="calls_msg_voice_auth_invalid">Kimlik uchuri yaki mulazimet ijaziti inawetsiz</string>
     <string name="calls_msg_voice_rate_limited">Heqiqiy waqitliq awaz mulazimitige telep bek köp ewetildi</string>
     <string name="calls_msg_voice_timeout">Heqiqiy waqitliq awaz mulazimitige ulinish waqti ëship ketti</string>
     <string name="calls_msg_voice_connect_failed">Heqiqiy waqitliq awaz mulazimitige ulan\'ghili bolmidi</string>
-    <string name="calls_msg_pick_listen_model">Awwal sözlishishning anglap yëzish modëlini tallang</string>
-    <string name="calls_msg_audio_verified">Bu üskünining qosh yönilishlik ün delillishi xatirilendi</string>
-    <string name="calls_msg_audio_verify_canceled">Qosh yönilishlik ün delillishi bikar qilindi, aptomatik tëlëfon ëlish taqaldi</string>
     <string name="calls_msg_profiles_unreadable">Heqiqiy waqitliq awaz seplimisini oqughili bolmidi</string>
     <string name="calls_msg_credentials_incomplete">Heqiqiy waqitliq awaz kimlik uchuri toluq emes</string>
     <string name="calls_msg_new_profile_for_provider">Bashqa mulazimet teminligüchi üchün yëngi seplime qurung</string>

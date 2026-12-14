@@ -24,7 +24,12 @@
     <string name="desk_need_takeover_foot">Siz körünüshte chëkip bolghandin këyin, men dawamliq bëjirimen.</string>
     <string name="desk_need_stop">Bu ishni toxtitish</string>
     <string name="desk_tray_stop">Toxtitish</string>
-    <string name="desk_tray_detail">Tepsiliy jeryanni körüsh ›</string>
     <string name="chat_menu_tasks">Bu söhbetning wezipiliri</string>
     <string name="desk_tasks_empty">Bu söhbette tëxi ish tapshurulmidi.</string>
+    <string name="desk_card_earlier">Aldida yene %1$d qedem bar</string>
+    <string name="desk_card_steps">%1$d qedem</string>
+    <string name="desk_card_detail">Jeryanni körüsh ›</string>
+    <string name="desk_pill_many">%1$d ish bëjiriliwatidu</string>
+    <string name="desk_pill_waiting">· %1$d ish sizni kütüwatidu</string>
+    <string name="desk_card_preparing">Teyyarliniwatidu</string>
 </resources>

@@ -32,7 +32,6 @@
     <string name="skill_update_overwrites">Mushu üskünide özgertilgen jaylar almashturulup këtidu.</string>
     <string name="skill_update_done">Yëngilandi. «Aldinqi neshrge qayturush» arqiliq konisigha qayturghili bolidu.</string>
     <string name="skill_rewrite_prompt">Töwendiki maharetni Mukaning maharet formatigha qayta yëzip, yëngi bir shexsiy maharet qilip ayrim saqlang. Uning qedemliri we tekshürüshlirini saqlap qëling, eslidiki maharetke tegmeng.\n\n%1$s</string>
-    <string name="skill_share_zip">zip qilip hembehirlesh</string>
     <string name="skill_fix_line_endings">Qur almashturush belgiliri birlikke keltürüldi</string>
     <string name="skill_fix_skill_file_renamed">Asasiy höjjet SKILL.md dep qaraldi</string>
     <string name="skill_fix_name_from_path">Nami qisquch namidin ëlindi</string>

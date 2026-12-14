@@ -67,4 +67,6 @@
     <string name="region_capture_text_place">تېكىستنى قويۇش</string>
     <string name="region_capture_frozen">توڭلىتىلغان ئېكران</string>
     <string name="region_capture_rotated">ئېكران ئايلاندى، بۇ قېتىمقى رايون كېسىش بىكار قىلىندى</string>
+    <string name="capsule_look_group">كۆرۈنۈشى</string>
+    <string name="capsule_assistant_group">كاپسۇلسىزمۇ مۇكانى چاقىرغىلى بولىدۇ</string>
 </resources>

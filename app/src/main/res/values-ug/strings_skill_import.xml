@@ -32,7 +32,6 @@
     <string name="skill_update_overwrites">مۇشۇ ئۈسكۈنىدە ئۆزگەرتىلگەن جايلار ئالماشتۇرۇلۇپ كېتىدۇ.</string>
     <string name="skill_update_done">يېڭىلاندى. «ئالدىنقى نەشرگە قايتۇرۇش» ئارقىلىق كونىسىغا قايتۇرغىلى بولىدۇ.</string>
     <string name="skill_rewrite_prompt">تۆۋەندىكى ماھارەتنى مۇكانىڭ ماھارەت فورماتىغا قايتا يېزىپ، يېڭى بىر شەخسىي ماھارەت قىلىپ ئايرىم ساقلاڭ. ئۇنىڭ قەدەملىرى ۋە تەكشۈرۈشلىرىنى ساقلاپ قېلىڭ، ئەسلىدىكى ماھارەتكە تەگمەڭ.\n\n%1$s</string>
-    <string name="skill_share_zip">zip قىلىپ ھەمبەھىرلەش</string>
     <string name="skill_fix_line_endings">قۇر ئالماشتۇرۇش بەلگىلىرى بىرلىككە كەلتۈرۈلدى</string>
     <string name="skill_fix_skill_file_renamed">ئاساسىي ھۆججەت SKILL.md دەپ قارالدى</string>
     <string name="skill_fix_name_from_path">نامى قىسقۇچ نامىدىن ئېلىندى</string>

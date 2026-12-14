@@ -1,28 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dev_adaptive">Awwal ëlëmëntlarni oqush, zörür bolghanda resimge qarash</string>
-    <string name="dev_adaptive_sub">Kontrol uchuri yëterlik bolghanda resim modëlgha bërilmeydu, ëniq oqulmighanda andin resim qoshulidu</string>
-    <string name="dev_inline">Meshghulattin këyin ëkran özgirishini bille qayturush</string>
-    <string name="dev_inline_sub">Her qëtimliq meshghulattin këyin ëkran\'gha yol-yolakay bir qarilidu, ayrim ëkran oqush bir qëtim aziyidu</string>
-    <string name="dev_batch">Ishench bolghanda bir qanche qedemni uda qilish</string>
-    <string name="dev_batch_sub">Ëniq bolghan bir qanche qedem biraqla tamamlinidu, ariliqta toxtap modëldin soralmaydu</string>
     <string name="dev_deep_links">Baridighan betni biwasite ëchish</string>
-    <string name="dev_deep_links_sub">Ulanma arqiliq ep ichidiki betke biwasite yetkili bolsa, qewetmu-qewet chëkip kirilmeydu</string>
-    <string name="dev_light">Addiy qedemlerni yënik modëlgha tapshurush</string>
-    <string name="dev_light_sub">Asan qedemlerni tëximu tëz yënik modël qilidu, qiyinlirini yenila asasiy modël qilidu</string>
-    <string name="dev_replay">Aldinqi qëtimqi usul boyiche qilish</string>
-    <string name="dev_replay_sub">Qilip baqqan ishlar este saqlan\'ghan meshghulat yoli boyiche tëz qayta qilinidu, mas kelmise modëlgha qayturulidu</string>
-    <string name="dev_group">Ish qilish usuli</string>
-    <string name="dev_autonomy">Aptonom halet</string>
-    <string name="dev_autonomy_sub">Ëchilghanda pul töleshtimu sizdin awwal soralmaydu, Muka biwasite tamamlaydu; taqaq bolghanda peqet pul töleshtila awwal sorilidu</string>
-    <string name="dev_note">Bu almashturghuchlar Mukaning ish qilish usuli we sür\'itige tesir körsitidu, adette köngüldiki halitide qaldurulidu.</string>
+    <string name="dev_deep_links_sub">Ulanma arqiliq biwasite baridu, qewetmu qewet chëkish kërek emes</string>
     <string name="dev_grounding">Resimge qarap orun belgilesh delillendi</string>
     <string name="dev_grounding_sub">Resim körüsh modëli %1$s ning toghra ramkilaydighanliqi emeliy sinalghandin këyin ëching; taqaq bolghanda, u ramkilighan orun bashqa ispat bolghandila andin chëkilidu.</string>
-    <string name="dev_speed">Sür\'et</string>
     <string name="dev_experiments">Tejribe</string>
     <string name="dev_run_log">Ijra xatirisi</string>
-    <string name="dev_screen_tables">Yëngi ëkran ëlëmëntliri jedwili</string>
-    <string name="dev_screen_tables_sub">Ëkran tunji qëtim oqulghanda, tekrarlan\'ghan bölekler jedwel qilip yëzilidu; ëlëmënt neqili we toluq körünme yüz derixi saqlap qëlinidu.</string>
+    <string name="dev_tools">Qorallar</string>
     <string name="dev_device_files">Tëlëfon höjjetlirini ekirish</string>
-    <string name="dev_device_files_sub">Mukaning tëlëfonning ortaq saqlighuchidiki höjjetlerni xizmet rayonigha köchürüshige ijazet bërilidu. Özgertish yëngi wezipilerge küchke ige.</string>
 </resources>

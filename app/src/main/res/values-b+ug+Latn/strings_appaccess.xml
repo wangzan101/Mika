@@ -1,47 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="appaccess_title">Ep ziyariti</string>
-    <string name="appaccess_intro">Mukaning ölchemlik tëlëfon qoralliri arqiliq oqushigha we meshghulat qilishigha ijazet bërilidighan eplerni tallang. Shell buyruqliri, qum sanduqi we kompyutër ulinishi (MCP) bu tengshekning cheklimisige uchrimaydu.</string>
-    <string name="appaccess_privacy">Türge ayrishta ep nami we bolaq nami AI modëligha ewetilidu; «ep tizimlikini yëngilash» ni chekkende awwal sizning maqulluqingiz sorilidu.</string>
-    <string name="appaccess_unavailable">Ep ziyariti tengshikini oqughili bolmidi, ölchemlik tëlëfon ziyariti waqitliq toxtitildi. Eslige qayturush saqlan\'ghan ijazet we türlerni taziliwëtidu.</string>
+    <string name="appaccess_intro">Muka achalaydighan we meshghulat qilalaydighan eplerni tallang.</string>
+    <string name="appaccess_unavailable">Ep ziyariti tengshikini oqughili bolmidi, hazirche hemmisige ijazet bërildi. Eslige qayturghandin këyin qayta tengshigili bolidu.</string>
     <string name="appaccess_reset">Ep ziyaritini eslige qayturush</string>
-    <string name="appaccess_search">Nam yaki bolaq namini izdesh</string>
-    <string name="appaccess_refreshing">Türge ayriliwatidu…</string>
-    <string name="appaccess_refresh">Ep tizimlikini yëngilash</string>
-    <string name="appaccess_recommend">Cheklesh tewsiye qilinidu</string>
-    <string name="appaccess_allow_all">Hemmisige ijazet bërish</string>
-    <string name="appaccess_risk_note">Bu türdiki eplerni aptomatik meshghulat qilish hësabat cheklimisini keltürüp chiqirishi mumkin, ishletmisingiz cheklep qoyung.</string>
+    <string name="appaccess_search">Ep izdesh</string>
     <string name="appaccess_blocked">Cheklendi</string>
     <string name="appaccess_allowed">Ijazet bërildi</string>
     <string name="appaccess_revoke_share">%1$s ning ëkran hembehirlesh ijazitini bikar qilish</string>
 
-    <string name="appaccess_send_title">Ep tizimliki AI gha ewetilemdu?</string>
-    <string name="appaccess_send_body">Yëngilighanda qachilan\'ghan epler oqulidu hemde ep nami we bolaq nami xeter türini höküm qilish üchün siz sepligen AI modëligha ewetilidu. Ep ichidiki mezmunlar ewetilmeydu.</string>
-    <string name="appaccess_send_confirm">Dawamlashturup türge ayrish</string>
-    <string name="appaccess_cancel">Bikar qilish</string>
 
-    <string name="appaccess_recommend_title">Pul-mu\'amile soda eplirini cheklesh tewsiye qilinidu</string>
-    <string name="appaccess_recommend_body">Bu epler pul-mu\'amile soda türige tewe dep tonulidu, halbuki Muka hazir ularni yenila aptomatik meshghulat qilalaydu. Bir-birlep cheklisingiz yaki hemmisini biraqla cheklisingiz bolidu.</string>
-    <string name="appaccess_recommend_empty">Chekleshke tëgishlik ep yoq.</string>
-    <string name="appaccess_block">Cheklesh</string>
-    <string name="appaccess_block_all">Hemmisini cheklesh</string>
 
-    <string name="appaccess_edit_category">Türini özgertish</string>
-    <string name="appaccess_category_manual">Ishletküchi tallighan</string>
 
     <string name="appaccess_error_save">Saqlash meghlup boldi</string>
-    <string name="appaccess_error_no_model">Ishletkili bolidighan modël yoq, ep tizimliki yëngilandi, lëkin türge ayrighili bolmidi.</string>
-    <string name="appaccess_error_refresh">Yëngilash meghlup boldi</string>
     <string name="appaccess_error_load">Ep tizimlikini oqush meghlup boldi</string>
 
-    <string name="appaccess_category_finance">Pul-mu\'amile sodisi</string>
-    <string name="appaccess_category_social">Ijtima\'iy alaqe</string>
-    <string name="appaccess_category_game">Oyun</string>
-    <string name="appaccess_category_shopping">Mal sëtiwëlish we turmush</string>
-    <string name="appaccess_category_productivity">Ish bëjirish qoralliri</string>
-    <string name="appaccess_category_media">Sin-ün mezmunliri</string>
-    <string name="appaccess_category_other">Bashqa</string>
-    <string name="appaccess_category_unknown">Türge ayrilmighan</string>
 
     <string name="appaccess_share_title">%1$s ning ëkranini hembehirlesh</string>
     <string name="appaccess_share_body">Bu ep cheklen\'gen. Ëkran hembehirlesh ijaziti peqet siz teshebbuskarliq bilen hembehirligendila ishlitilidu, aptomatik oqush we meshghulat qilish yenila men\'i qilinidu.</string>
@@ -55,4 +28,6 @@
     <string name="appaccess_empty_search">Mas këlidighan ep yoq</string>
     <string name="appaccess_clear_search">Izdeshni tazilash</string>
     <string name="appaccess_empty_apps">Qozghatqili bolidighan ep tëpilmidi</string>
+    <string name="appaccess_all_apps">Barliq epler</string>
+    <string name="appaccess_blocked_count">%1$d ep cheklendi</string>
 </resources>

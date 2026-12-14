@@ -1,14 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="telegram_title">Telegram</string>
-    <string name="telegram_intro">Özingizning shexsiy mashina adimi arqiliq, her qandaq üskünidiki Telegram din Mukagha uchur eweting. Uchurlar hëchqandaq ortaq mulazimëtirdin ötmeydu.</string>
 
     <string name="telegram_status_connected">Ulandi</string>
     <string name="telegram_status_connecting">Uliniwatidu</string>
     <string name="telegram_status_paused">Waqitliq toxtitildi</string>
     <string name="telegram_status_failed">Ulinish normalsiz</string>
     <string name="telegram_status_rebind">Qayta jüplesh kërek</string>
-    <string name="telegram_status_disconnected">Jüplenmigen</string>
+    <string name="telegram_status_disconnected">Ulanmighan</string>
 
     <string name="telegram_state_connected">Telegram mashina adimi ijra boluwatidu</string>
     <string name="telegram_state_connecting">Telegram gha uliniwatidu…</string>
@@ -17,15 +16,14 @@
     <string name="telegram_state_paused_sub">«Telegram uchurlirini qobul qilish» ni achsingizla eslige këlidu</string>
     <string name="telegram_state_failed">Ulinishta xataliq körüldi</string>
     <string name="telegram_state_unbound">Tëxi jüplenmigen</string>
-    <string name="telegram_state_unbound_sub">@BotFather arqiliq mashina adem qurup, töwende jüpleshni tamamlang</string>
 
     <string name="telegram_setup_guide_label">Tëz tengshesh</string>
     <string name="telegram_setup_guide_note">Her bir ishletküchi özining xususiy Telegram mashina adimini ishlitidu, uchurlar resmiy ulanmigha biwasite ulinidu, hëchqandaq üchinchi terep mulazimëtiridin ötmeydu.</string>
     <string name="telegram_step1_title">1. @BotFather da mashina adem qurush</string>
-    <string name="telegram_step1_sub">Chëkip ëching (/newbot aptomatik köchürülidu), uni @BotFather gha eweting, awwal bir körsitish nami qoyung, andin _bot bilen axirlishidighan birdinbir ishletküchi nami qoyung (mesilen my_mika_bot).</string>
+    <string name="telegram_step1_sub">«Ëchish» ni chëkip, köchürülgen /newbot ni @BotFather gha eweting, körsetme boyiche nam qoyung.</string>
     <string name="telegram_open_botfather">Ëchish</string>
     <string name="telegram_step2_title">2. HTTP API belgisini (token) köchürüsh</string>
-    <string name="telegram_step2_sub">@BotFather jawab qayturghan API belgisini (token) köchürüp, töwen\'ge chaplap «delillep jüplesh» ni chëking.</string>
+    <string name="telegram_step2_sub">@BotFather jawab qayturghan belgini (token) töwen\'ge chaplang.</string>
 
     <string name="telegram_token_label">Mashina adem belgisi (token)</string>
     <string name="telegram_bot_token">API belgisi (token)</string>
@@ -37,7 +35,7 @@
     <string name="telegram_verify_failed">Mashina adem belgisini (token) delilligili bolmidi, tor we belge mezmunini tekshürüng.</string>
 
     <string name="telegram_pair_step2_label">Telegram hësabatingizni jüplesh</string>
-    <string name="telegram_pair_qr_hint">Töwendiki «Telegram da ëchish» ni chëking (yaki bashqa üsküne bilen kod sayileng), andin Start ni cheksingizla, mashina adem peqet sizla ishliteleydighan qilip quluplinidu.</string>
+    <string name="telegram_pair_qr_hint">«Telegram da ëchish» ni chëkip, andin Start ni chëking.</string>
     <string name="telegram_open_in_telegram">Telegram da ëchish</string>
     <string name="telegram_copy_pair_link">Ulanmini köchürüsh</string>
     <string name="telegram_pair_failed">Jüplesh meghlup boldi yaki waqti ötüp ketti, qayta sinang.</string>
@@ -73,7 +71,8 @@
     <string name="telegram_group_step1_title">1. Mashina ademni guruppigha qoshush</string>
     <string name="telegram_group_step1_sub">Telegram guruppisida guruppa namini chëkip → eza qoshush, mashina adimingizni izdep qoshung.</string>
     <string name="telegram_group_step2_title">2. Mashina ademning @ ni körelishige yol qoyush</string>
-    <string name="telegram_group_step2_sub">@BotFather gha /setprivacy ni ewetip, mashina adimingizni tallang, andin Disable ni tallang. Uning ornigha mashina ademni guruppa bashqurghuchisi qilip tengshisingizmu bolidu.</string>
+    <string name="telegram_group_step2_sub">@BotFather gha /setprivacy ni ewetip, mashina adimingizni tallang, andin Disable ni tallang.</string>
+    <string name="telegram_group_admin_alt">Mashina ademning guruppidiki @ ni körelishining yene bir usuli: uni guruppa bashqurghuchisi qilip belgilesh.</string>
     <string name="telegram_group_step3_title">3. Guruppida mashina ademni @ qilish</string>
-    <string name="telegram_group_step3_sub">«@mashina adimingiz + qilidighan ish» ni eweting yaki uning uchurigha biwasite jawab qayturung. Muka guruppida jawab bëridu.</string>
+    <string name="telegram_group_step3_sub">«@mashina adimingiz + bëjirilidighan ish» ni eweting.</string>
 </resources>

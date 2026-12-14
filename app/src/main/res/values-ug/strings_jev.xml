@@ -2,19 +2,20 @@
 <resources>
     <string name="jev_title">قارار مودېلى · Jev</string>
     <string name="jev_enabled">قارار مودېلىنى ئىشلىتىش</string>
-    <string name="jev_privacy">ئېچىلغاندىن كېيىن، تەلىپىڭىز، يېقىنقى سۆھبەت مەزمۇنى ۋە نامزات يوللار مەقسەتنى ھۆكۈم قىلىش ۋە يول تاللاش ئۈچۈن سەپلەنگەن مۇلازىمەت تەمىنلىگۈچىگە ئەۋەتىلىدۇ. چاقىرىش مەغلۇپ بولغاندا ئەسلىدىكى مودېلغا قايتىلىدۇ. ئاساسىي مودېل، رەسىم كۆرۈش مودېلى ۋە يېنىك مودېل يەنىلا مۇستەقىل سەپلىنىدۇ.</string>
+    <string name="jev_privacy">ئېچىلغاندىن كېيىن، تەلىپىڭىز ۋە يېقىنقى سۆھبەتلىرىڭىز بۇ مۇلازىمەت تەمىنلىگۈچىگە ئەۋەتىلىدۇ؛ خاتالىق كۆرۈلگەندە ئەسلىدىكى مودېلغا قايتىلىدۇ.</string>
     <string name="jev_provider">مۇلازىمەت تەمىنلىگۈچى</string>
     <string name="jev_endpoint">تولۇق ئۇلانما</string>
     <string name="jev_model">مودېل ID</string>
-    <string name="jev_endpoint_note">تولۇق SystemOne ئۇلانما URL نى تولدۇرۇڭ. يەرلىك HTTP مۇلازىمىتىدىن باشقىسىدا چوقۇم HTTPS ئىشلىتىش كېرەك. API Key مۇشۇ ئۈسكۈنىدە شىفىرلىنىپ ساقلىنىدۇ.</string>
+    <string name="jev_endpoint_note">تولۇق ئۇلانما URL نى تولدۇرۇڭ؛ مۇشۇ ئۈسكۈنىدىكى مۇلازىمەتتىن باشقىسىغا HTTPS ئىشلىتىش كېرەك.</string>
     <string name="jev_invalid">ئىناۋەتلىك ئۇلانما ۋە مودېل ID نى تولدۇرۇڭ. ئېچىش ياكى سىناش ئۈچۈن API Key مۇ كېرەك.</string>
-    <string name="jev_apply_note">ساقلىغاندىن كېيىن، ئالماشتۇرغۇچ ۋە ئۇلىنىش تەڭشىكى يېڭى ۋەزىپىدە كۈچكە ئىگە بولىدۇ.</string>
+    <string name="jev_apply_note">ساقلىغاندىن كېيىن يېڭى ۋەزىپىدىن باشلاپ كۈچكە ئىگە بولىدۇ.</string>
     <string name="jev_test">ئۇلىنىشنى سىناش</string>
-    <string name="jev_test_note">سىناقتا بۇ ئۇلانمىغا پەقەت مۇقىم سالام سۆزى ۋە ئىككى تاللانما ئەۋەتىلىدۇ، سۆھبىتىڭىز، ئېكرانىڭىز ياكى ئەسلىمىڭىز ئەۋەتىلمەيدۇ، ئۆزگەرتىشمۇ ساقلانمايدۇ، مۇلازىمەتمۇ ئېچىلمايدۇ.</string>
+    <string name="jev_test_note">پەقەت مۇقىم بىر جۈملە سالام ئەۋەتىلىدۇ، سۆھبىتىڭىز، ئېكرانىڭىز ياكى ئەسلىمىڭىز ئەۋەتىلمەيدۇ.</string>
+    <string name="jev_details">Google ئالدىن بەلگىلىمىسى Gemini Developer API (generativelanguage.googleapis.com) نى ئىشلىتىدۇ، مودېلى gemini-decision-1؛ ئەڭ كۆپ 1,000 سوئال، 256K كونتېكىست. API ئاچقۇچى بۇ تېلېفوندا شىفىرلىنىپ ساقلىنىدۇ. ئاساسىي مودېل، رەسىم كۆرۈش مودېلى ۋە يېنىك مودېل يەنىلا ئايرىم-ئايرىم سەپلىنىدۇ، بۇ يەرنىڭ تەسىرىگە ئۇچرىمايدۇ.</string>
     <string name="jev_test_success">ئۇلىنىش مۇۋەپپەقىيەتلىك بولدى، بىرىكمە سىناقتا توغرا تاللاندى.</string>
     <string name="jev_test_failed">سىناق مەغلۇپ بولدى، ئۇلانما، مودېل، API Key ۋە تورنى تەكشۈرۈڭ.</string>
     <string name="jev_saved">ساقلاندى، يېڭى ۋەزىپىلەر بۇ تەڭشەكلەرنى ئىشلىتىدۇ.</string>
     <string name="jev_save_failed">ساقلاش مەغلۇپ بولدى، ئىلگىرى ساقلانغان تەڭشەكلەر ئۆزگەرمىدى.</string>
-    <string name="jev_google_endpoint_note">Gemini Developer API (generativelanguage.googleapis.com) ئىشلىتىلىدۇ، مودېلى gemini-decision-1. ئۆزگەرتىلمىسە، «تەڭشەك › مودېل» دىكى مەۋجۇت Gemini API ئاچقۇچىڭىز داۋاملىق ئىشلىتىلىدۇ. ھەر 1 مىليون كىرگۈزۈش token ئۈچۈن 0.10 ئامېرىكا دوللىرى، چىقىرىش ھەقسىز، ئەڭ كۆپ 1,000 سوئال، 256K كونتېكىست. API ئاچقۇچى مۇشۇ ئۈسكۈنىدە شىفىرلىنىپ ساقلىنىدۇ.</string>
+    <string name="jev_google_endpoint_note">Key بوش قالدۇرۇلسا «مودېل» دىكى Gemini ئاچقۇچى ئىشلىتىلىدۇ. ھەر 1 مىليون كىرگۈزۈش token ئۈچۈن 0.10 ئامېرىكا دوللىرى، چىقىرىش ھەقسىز.</string>
     <string name="jev_aiplatform_unsupported">Google Cloud AI Platform ئۇلانمىسى (aiplatform.googleapis.com) قوللانمايدۇ. ئۇنىڭ ئورنىغا Gemini Developer API (generativelanguage.googleapis.com) ۋە Gemini API ئاچقۇچىنى ئىشلىتىڭ.</string>
 </resources>

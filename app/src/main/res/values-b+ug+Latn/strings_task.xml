@@ -7,9 +7,6 @@
     <string name="parallel_low_ram">Bu tëlëfonning ichki saqlighuchi kichikrek, bir qëtimda peqet birla ep meshghulat qilinidu</string>
     <string name="skill_suspended">Bu maharet yëqindin buyan ünüm bermigechke, waqitliq ishlitishtin toxtitildi: %1$s</string>
     <string name="skill_verified">Bu maharet bilen ish pütti, resmiy maharetke özgertildi: %1$s</string>
-    <string name="skill_learned">Muka bir maharetni öginiwaldi: %1$s</string>
-    <string name="skill_app_draft">Muka %1$s heqqide bir qanche bilimni xatirilidi, jezmlishingizni kütüwatidu</string>
-    <string name="skill_app_revised">Muka %1$s ning bilimlirini tüzetti, jezmlishingizni kütüwatidu</string>
     <string name="recovered_result">Eslige keltürülgen wezipe netijisi</string>
     <string name="recover_delivery_failed">Aldinqi wezipe tamamlandi, lëkin netije uqturushini yetküzüsh meghlup boldi; söhbettin körüng</string>
     <string name="recover_maybe_delivered">Aldinqi netije yetküzülüp bolghan bolushi mumkin, tekrar bir terep qilishtin saqlinish üchün awwal söhbettin körüng</string>
@@ -41,9 +38,8 @@
     <string name="task_no_a11y">Mukaning qolayliq mulazimiti ëchilmighan: sistëma tengshikidiki qolayliq iqtidaridin Mukani ëching.</string>
     <string name="task_a11y_not_running">Mukaning qolayliq mulazimiti ëchilghan, lëkin Android uninggha tëxi ulanmidi. Sistëma tengshikidiki qolayliq iqtidaridin Mukani taqap qayta ëching; eger Android ëchishni tossa, awwal Mukaning ep uchuridin cheklen\'gen tengsheklerge ijazet bëring.</string>
     <string name="task_error">Wezipide xataliq körüldi: %1$s</string>
-    <string name="task_app_blocked">«%1$s» cheklen\'gen qilip tengshelgen, Muka uni aptomatik oquyalmaydu yaki meshghulat qilalmaydu. Tengshek › ep ziyariti din ijazet bergendin këyin qayta sinang.</string>
+    <string name="task_app_blocked">«%1$s» cheklen\'gen qilip tengshelgen, Muka uni aptomatik oquyalmaydu yaki meshghulat qilalmaydu. Tengshek › tëlëfon meshghulati › ep ziyariti din ijazet bergendin këyin qayta sinang.</string>
     <string name="task_app_this_app">Bu ep</string>
-    <string name="task_app_access_unavailable">Ep ziyariti tengshikini oqughili bolmidi. Tengshek › ep ziyariti din eslige qayturghandin këyin qayta sinang.</string>
     <string name="task_app_protected">Bu körünme yüzni özingiz meshghulat qilishingiz kërek, Muka aptomatik bir terep qilalmaydu.</string>
     <string name="task_app_unverified">Nöwettiki epning qaysi ikenlikini jezmligili bolmidi, bu qëtim meshghulat dawamlashturulmidi. Qayta sinang yaki awwal nishan epni ëching.</string>
     <string name="task_condition_interrupted">Shert tekshürüshi üzülüp qaldi</string>
@@ -76,19 +72,10 @@
     <string name="task_stopped_body">Siz bu wezipini toxtattingiz</string>
     <string name="gate_user_on_page">Siz meshghulat qiliwatisiz, Muka waqitliq toxtidi</string>
     <string name="task_no_phone_helper_usb">Tëlëfon yardemchisi toxtap qaldi (köpinche tëlëfon qayta qozghitilghan): Mukani ëchip, USB qozghitish buyruqini yene bir qëtim ijra qiling, buyruqni «tëlëfon meshghulatini tengshesh» tin köchürgili bolidu. Tor bet we höjjet türidiki ishlar tesirge uchrimaydu.</string>
-    <string name="drawer_screens">Arqa supa ëkranliri</string>
-    <string name="screens_title">Arqa supa ëkranliri</string>
-    <string name="screens_empty">Hazir ijra boluwatqan wezipe yoq.</string>
-    <string name="screens_note">Ijra boluwatqan her bir wezipe özining arqa supa ëkranida meshghulat qilidu, ëkraningizni igilimeydu. Bir wezipini chëkip uning söhbitige qayting.</string>
-    <string name="screens_using_app">%1$s ni ishlitiwatidu</string>
-    <string name="screens_using_browser">Torkörgüni ishlitiwatidu</string>
-    <string name="screens_no_app">Tëxi ep ëchilmidi</string>
-    <string name="screens_app_unknown">Qaysi ep ishlitiliwatqanliqini waqtinche körgili bolmidi</string>
     <string name="screens_preview">Körünüshni körüsh</string>
     <string name="screens_hide_preview">Körünüshni yighish</string>
     <string name="screens_waiting">Kütüwatidu</string>
     <string name="screens_needs_you">Bir terep qilishingizni kütüwatidu</string>
-    <string name="screens_zoom">Bu ëkranni chongaytish</string>
     <string name="task_trigger_time_limit">Qerellik wezipining ijrasi %1$d minuttin ëship ketkechke toxtitildi.</string>
     <string name="trigger_failed_streak">Qerellik wezipe uda %1$d qëtim meghlup boldi</string>
     <string name="trigger_failed_streak_hint">Qerellik wezipe bëtidin bu pilanni waqitliq toxtatsingiz yaki özgertsingiz bolidu.</string>
@@ -96,4 +83,5 @@
     <string name="task_video_submitted">Sin wezipisi tapshuruldi</string>
     <string name="task_video_queued">Sin wezipisi öchrette</string>
     <string name="task_video_running">Sin hasil qiliniwatidu…</string>
+    <string name="skill_learned_trial">Muka bir maharetni ögendi, awwal sinap ishlitilidu: %1$s</string>
 </resources>

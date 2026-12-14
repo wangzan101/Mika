@@ -62,11 +62,11 @@
     <string name="voicecall_log_end_idle">سۆزلىشىش ئاخىرلاشتى · %1$s · ئۇزۇن ۋاقىت سۆز بولمىدى</string>
     <string name="voicecall_log_silent">ئاۋازلىق سۆزلىشىش · %1$s · سۆز بولمىدى</string>
     <string name="voicecall_log_live">سۆزلىشىۋاتىدۇ</string>
-    <string name="voicecall_records">سۆزلىشىش خاتىرىسى</string>
+    <string name="voicecall_records">ئاۋاز خاتىرىسى</string>
     <string name="voicecall_records_hint">بىرىنى چېكىپ، سۆھبەتتىن شۇ بۆلەكنى كۆرۈڭ</string>
-    <string name="voicecall_records_empty">بۇ سۆھبەتتە تېخى سۆزلىشىش خاتىرىسى يوق</string>
+    <string name="voicecall_records_empty">بۇ سۆھبەتتە تېخى ئاۋاز خاتىرىسى يوق</string>
     <string name="voicecall_records_silent">سۆز بولمىدى</string>
-    <string name="voicecall_settings">سۆزلىشىش تەڭشىكى</string>
+    <string name="voicecall_settings">ئاۋاز تەڭشىكى</string>
     <string name="voicecall_bar">سۆزلىشىۋاتىدۇ · سۆزلىشىشكە قايتىش</string>
     <string name="voicecall_last_call">ئالدىنقى قېتىمقى سۆزلىشىش · %1$s</string>
 </resources>

@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="calls_voice_service">Heqiqiy waqitliq awaz mulazimiti</string>
-    <string name="calls_voice_profiles_intro">Bir qanche yürüsh heqiqiy waqitliq awaz seplimisini saqlighili bolidu. Tëlëfon ëlish we tëlëfon qilishta köngüldiki halette oxshash bir yürüsh ishlitilidu, ayrim bir qëtimliq tëlëfon qilishta bashqisini tallighili bolidu. Mulazimet ulinishini sinash bilen tëlëfonda ikki yönilishlik awazni emeliy sinash ayrim ikki ish.</string>
-    <string name="calls_voice_profile_subtitle">%1$s · %2$s</string>
-    <string name="calls_voice_audio_verified">Tëlëfon awazi delillendi</string>
-    <string name="calls_voice_audio_unverified">Tëlëfon awazi delillenmidi</string>
+    <string name="calls_voice_profiles_intro">Bir qanche yürüsh heqiqiy waqitliq awaz seplimisini saqlighili bolidu. Tëlëfon ëlish we tëlëfon qilishta köngüldiki halette oxshash bir yürüsh ishlitilidu, ayrim bir qëtimliq tëlëfon qilishta bashqisini tallighili bolidu.</string>
     <string name="calls_voice_selected">Nöwettiki köngüldiki seplime</string>
     <string name="calls_voice_status_untested">Ulinish sinalmidi</string>
     <string name="calls_voice_status_tested">Ulinish sinaldi</string>
@@ -15,7 +12,6 @@
     <string name="calls_voice_testing">Siniliwatidu…</string>
     <string name="calls_voice_add">Heqiqiy waqitliq awaz seplimisi qoshush</string>
     <string name="calls_voice_edit">Heqiqiy waqitliq awaz seplimisini tehrirlesh</string>
-    <string name="calls_voice_test_note">Ulinishning muweppeqiyetlik bolushi alaqe tijaretchisining tëlëfon liniyeside ikki terepning awazni angliyalaydighanliqini bildürmeydu. Aptomatik tëlëfon ëlishni ëchishtin burun, bir qëtim heqiqiy sinaq tëlëfonini tamamlang.</string>
     <string name="calls_voice_name">Seplime nami</string>
     <string name="calls_voice_endpoint">Ulanma adrësi (wss)</string>
     <string name="calls_voice_model">Heqiqiy waqitliq söhbet modëli</string>

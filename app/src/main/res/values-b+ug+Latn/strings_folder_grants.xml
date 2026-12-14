@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="folder_grant_choose_readonly">Peqet oqushqila bolidighan qisquchni tallash</string>
-    <string name="folder_grant_choose">Oqup-yazghili bolidighan qisquchni tallash</string>
     <string name="folder_grant_writable">Oqughili we saqlighili bolidu</string>
-    <string name="folder_grant_readonly">Peqet oqughilila bolidu</string>
-    <string name="folder_grant_unavailable">Qisquchni ishletkili bolmaydu, qayta tallang</string>
-    <string name="folder_grant_revoke">Ijazetni bikar qilish</string>
-    <string name="folder_grant_loading">Qisquchni oquwatidu…</string>
     <string name="folder_grant_error">Qisquchqa kirgili bolmidi, oqughili bolidighan qisquchni qayta tallang.</string>
     <string name="tool_list_folder_files">Ijazet bërilgen qisquchni körüsh</string>
 </resources>

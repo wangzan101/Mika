@@ -45,4 +45,5 @@
     <string name="file_library_type_audio">ئۈن</string>
     <string name="file_library_type_video">سىن</string>
     <string name="file_library_type_other">باشقا ھۆججەتلەر</string>
+    <string name="file_library_none">تېخى ھۆججەت يوق</string>
 </resources>

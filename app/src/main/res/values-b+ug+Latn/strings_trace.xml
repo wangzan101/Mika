@@ -1,8 +1,8 @@
 <resources>
     <string name="trace_switch">Tepsiliy Trace xatirilesh</string>
-    <string name="trace_switch_detail">Këyinki qëtimliq ijradin bashlap xatirilinidu, telep tëkistide shexsiy uchur bolushi mumkin. Taqalsa xatirilesh derhal toxtaydu.</string>
+    <string name="trace_switch_detail">Telep tëkistini öz ichige alidu, shexsiy mexpiyetlik bolushi mumkin</string>
     <string name="trace_storage_limit">Trace saqlash chëki</string>
-    <string name="trace_storage_hint">Boshluq yëtishmigende eng burun axirlashqan xatiriler aptomatik tazilinidu.</string>
+    <string name="trace_storage_hint">Toshqanda awwal eng burunqiliri öchürülidu</string>
     <string name="trace_storage_value">%1$d MiB</string>
     <string name="trace_title">Tepsiliy Trace</string>
     <string name="trace_partial">Qismen xatire</string>

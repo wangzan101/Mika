@@ -2,7 +2,6 @@
 <resources>
     <string name="slack_title">Slack</string>
     <string name="slack_entry_subtitle">Socket Mode arqiliq Slack shexsiy söhbitide Mukagha buyruq bërish</string>
-    <string name="slack_intro">Özingizning Slack epi arqiliq shexsiy söhbette Muka bilen sözlishing. Hëchqandaq ammiwi tor mulazimëtiri kërek emes.</string>
     <string name="slack_entry_unbound">Ulanmighan</string>
     <string name="slack_entry_paused">Waqitliq toxtitildi</string>
     <string name="slack_entry_connected">Ulandi</string>
@@ -43,7 +42,6 @@
     <string name="slack_workspace_label">Xizmet rayoni</string>
     <string name="slack_owner_label">Baghlan\'ghan igisi</string>
     <string name="slack_receive_title">Slack uchurlirini qobul qilish</string>
-    <string name="slack_receive_subtitle">Shexsiy söhbet uchurliringizni qobul qilish üchün arqa supida Slack ulinishini saqlap turush</string>
     <string name="slack_unlock_title">Yiraqtin ëkranni yorutush we qulup ëchish</string>
     <string name="slack_unlock_subtitle">Köngüldiki halette taqaq. Ëchilghandin këyin, Slack shexsiy söhbitide uchur ewetkiningizde tëlëfon ëkrani quluplan\'ghan bolsa, Mukaning saqlan\'ghan parol bilen ëkran qulupini ëchishigha ijazet bërilidu.</string>
     <string name="slack_actions_section">Meshghulat</string>
@@ -67,9 +65,8 @@
     <string name="slack_notif_turn_off">Taqash</string>
     <string name="slack_open_short">Ëchish</string>
     <string name="slack_step1_item1_title">1. Ep seplimisini köchürüsh</string>
-    <string name="slack_step1_item1_sub">Aldin teyyarlan\'ghan Slack ep seplimisini bir chëkipla köchürüng, her bir ijazetni qolda tallash kërek emes.</string>
     <string name="slack_step1_item2_title">2. Slack epini qurush we qachilash</string>
-    <string name="slack_step1_item2_sub">Chëkip ëching → Create New App → From a manifest, xizmet rayonini tallap, seplimini chaplap Install to Workspace ni chëking.</string>
+    <string name="slack_step1_item2_sub">«Ëchish» ni chëking → Create New App → From a manifest, seplimini chaplap, Install to Workspace ni chëking.</string>
     <string name="slack_step1_item3_title">3. Ikki belgini (token) chaplash</string>
     <string name="slack_step1_item3_sub">Basic Information → App-Level Tokens din connections:write ijaziti bar xapp- belgisini hasil qiling; OAuth &amp; Permissions din xoxb- belgisini köchürüng.</string>
     <string name="slack_tokens_label">Ep we mashina adem belgiliri (token)</string>
@@ -84,7 +81,8 @@
     <string name="slack_supported">Qollaydu</string>
     <string name="slack_footer">Shexsiy söhbet: peqet siz jüpligen Slack hësabatila bu yerde Muka bilen sözlisheleydu. «Mulazimëtir we guruppa söhbiti» ni achmighan bolsingiz, xizmet rayoni qanalliri we bashqa kishilerning hemmisi nezerdin saqit qilinidu. Belgiler (token) mushu üskünide bixeter saqlinidu.</string>
     <string name="slack_group_step1_title">1. Epning @ ni tapshuruwalalishigha yol qoyush</string>
-    <string name="slack_group_step1_sub">Muka teminligen seplime bilen yëngidin qurulghan epte bu teyyar. Kona ep: Slack ep bashqurush supisidiki OAuth &amp; Permissions gha app_mentions:read ni, Event Subscriptions gha app_mention ni qoshup, andin Reinstall to Workspace ni chëking.</string>
+    <string name="slack_group_step1_sub">Muka bergen seplime bilen yëngi qurulghan epni özgertish kërek emes; kona epni özgertish usuli tepsilatta.</string>
+    <string name="slack_group_old_app">Kona ep @ ni tapshuruwëlishi üchün: OAuth &amp; Permissions gha app_mentions:read ni, Event Subscriptions gha app_mention ni qoshup, andin Reinstall to Workspace ni chëking.</string>
     <string name="slack_group_step2_title">2. Epni qanalgha teklip qilish</string>
     <string name="slack_group_step2_sub">Qanalda /invite @Mika ni eweting (özingizning ep namigha almashturung).</string>
     <string name="slack_group_step3_title">3. Epni @ qilish</string>

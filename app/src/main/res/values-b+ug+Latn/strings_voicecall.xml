@@ -62,11 +62,11 @@
     <string name="voicecall_log_end_idle">Sözlishish axirlashti · %1$s · uzun waqit söz bolmidi</string>
     <string name="voicecall_log_silent">Awazliq sözlishish · %1$s · söz bolmidi</string>
     <string name="voicecall_log_live">Sözlishiwatidu</string>
-    <string name="voicecall_records">Sözlishish xatirisi</string>
+    <string name="voicecall_records">Awaz xatirisi</string>
     <string name="voicecall_records_hint">Birini chëkip, söhbettin shu bölekni körüng</string>
-    <string name="voicecall_records_empty">Bu söhbette tëxi sözlishish xatirisi yoq</string>
+    <string name="voicecall_records_empty">Bu söhbette tëxi awaz xatirisi yoq</string>
     <string name="voicecall_records_silent">Söz bolmidi</string>
-    <string name="voicecall_settings">Sözlishish tengshiki</string>
+    <string name="voicecall_settings">Awaz tengshiki</string>
     <string name="voicecall_bar">Sözlishiwatidu · sözlishishke qaytish</string>
     <string name="voicecall_last_call">Aldinqi qëtimqi sözlishish · %1$s</string>
 </resources>

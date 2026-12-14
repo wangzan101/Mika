@@ -108,7 +108,6 @@
     <string name="calls_msg_standby_start_on_calls_page">ئارقا سۇپىدا تەييار تۇرۇشنى تېلېفون بېتىدىن قوزغىتىڭ</string>
     <string name="calls_msg_standby_starting">ئارقا سۇپىدا تەييار تۇرۇش قوزغىلىۋاتىدۇ</string>
     <string name="calls_msg_unobserved_call">Android سۆزلىشىۋاتىدۇ، لېكىن مۇكا بۇ سۆزلىشىشنىڭ قايتۇرما چاقىرىقىنى تېخى تاپشۇرۇۋالمىدى</string>
-    <string name="calls_msg_verify_audio_first">ئاۋۋال نۆۋەتتىكى ھالەتنىڭ قوش يۆنىلىشلىك سۆزلىشىش ئۈنىنى جەزملەڭ</string>
     <string name="calls_msg_auto_list_empty">ئاپتوماتىك تېلېفون ئېلىش تىزىملىكى قۇرۇق</string>
     <string name="calls_msg_device_audio_not_ready">ئۈسكۈنىنىڭ سۆزلىشىش ئۈنى تېخى تەييار ئەمەس</string>
     <string name="calls_msg_configuring">AI تېلېفونى سەپلىنىۋاتىدۇ</string>
@@ -187,14 +186,11 @@
     <string name="calls_msg_delete_in_catalog">ھەقىقىي ۋاقىتلىق مودېلنى ئاۋاز مودېلى مۇندەرىجىسىدىن ئۆچۈرۈڭ</string>
     <string name="calls_msg_voice_profile_deleted">ھەقىقىي ۋاقىتلىق ئاۋاز سەپلىمىسى ئۆچۈرۈلدى</string>
     <string name="calls_msg_voice_profile_unavailable_check">ھەقىقىي ۋاقىتلىق ئاۋاز سەپلىمىسىنى ئىشلەتكىلى بولمايدۇ، كىملىك ئۇچۇرىنى تەكشۈرۈڭ</string>
-    <string name="calls_msg_voice_connected">ھەقىقىي ۋاقىتلىق ئاۋاز مۇلازىمىتىگە ئۇلىنىش مۇۋەپپەقىيەتلىك بولدى؛ تېلېفوننىڭ قوش يۆنىلىشلىك ئۈنىنى يەنىلا سىناق تېلېفونى ئارقىلىق دەلىللەش كېرەك</string>
+    <string name="calls_msg_voice_connected">ھەقىقىي ۋاقىتلىق ئاۋاز مۇلازىمىتىگە ئۇلىنىش مۇۋەپپەقىيەتلىك بولدى</string>
     <string name="calls_msg_voice_auth_invalid">كىملىك ئۇچۇرى ياكى مۇلازىمەت ئىجازىتى ئىناۋەتسىز</string>
     <string name="calls_msg_voice_rate_limited">ھەقىقىي ۋاقىتلىق ئاۋاز مۇلازىمىتىگە تەلەپ بەك كۆپ ئەۋەتىلدى</string>
     <string name="calls_msg_voice_timeout">ھەقىقىي ۋاقىتلىق ئاۋاز مۇلازىمىتىگە ئۇلىنىش ۋاقتى ئېشىپ كەتتى</string>
     <string name="calls_msg_voice_connect_failed">ھەقىقىي ۋاقىتلىق ئاۋاز مۇلازىمىتىگە ئۇلانغىلى بولمىدى</string>
-    <string name="calls_msg_pick_listen_model">ئاۋۋال سۆزلىشىشنىڭ ئاڭلاپ يېزىش مودېلىنى تاللاڭ</string>
-    <string name="calls_msg_audio_verified">بۇ ئۈسكۈنىنىڭ قوش يۆنىلىشلىك ئۈن دەلىللىشى خاتىرىلەندى</string>
-    <string name="calls_msg_audio_verify_canceled">قوش يۆنىلىشلىك ئۈن دەلىللىشى بىكار قىلىندى، ئاپتوماتىك تېلېفون ئېلىش تاقالدى</string>
     <string name="calls_msg_profiles_unreadable">ھەقىقىي ۋاقىتلىق ئاۋاز سەپلىمىسىنى ئوقۇغىلى بولمىدى</string>
     <string name="calls_msg_credentials_incomplete">ھەقىقىي ۋاقىتلىق ئاۋاز كىملىك ئۇچۇرى تولۇق ئەمەس</string>
     <string name="calls_msg_new_profile_for_provider">باشقا مۇلازىمەت تەمىنلىگۈچى ئۈچۈن يېڭى سەپلىمە قۇرۇڭ</string>

@@ -13,23 +13,13 @@
     <string name="state_off">Ëchilmighan</string>
     <string name="state_not_running">Ijra bolmighan</string>
     <string name="stop_summarizing">Qilin\'ghan ishlar retliniwatidu…</string>
-    <string name="notifications_title">Uqturush</string>
     <string name="channel_progress">Wezipe ilgirilishi</string>
     <string name="channel_computer">Kompyutër ulinishi</string>
-    <string name="notif_normal">Normal</string>
     <plurals name="notif_lowered">
         <item quantity="one">%1$d tür sekrep chiqmaydu</item>
         <item quantity="other">%1$d tür sekrep chiqmaydu</item>
     </plurals>
     <string name="state_turned_off">Taqalghan</string>
-    <string name="notif_heads_up">Sekrep chiqidu</string>
-    <string name="notif_quiet">Peqet uqturush baldiqighila kiridu</string>
-    <string name="notif_app_on">Mukaning uqturush ewetishige ijazet bërilgen</string>
-    <string name="notif_app_off">Hazir Mukaning uqturush ewetishige ijazet bërilmigen, ilgirilesh we eskertishlerning hëchqaysisi körünmeydu</string>
-    <string name="notif_attention_when">Siz ötküzüwëlishingiz, jezmlishingiz yaki jawab bërishingiz kërek bolghanda</string>
-    <string name="notif_result_when">Wezipe pütkende</string>
-    <string name="notif_progress_when">Wezipe dawamlishiwatqanda, uqturush baldiqida izchil körsitilidu</string>
-    <string name="notif_footer">Her bir türdiki uqturushning sekrep chiqish-chiqmasliqi, awaz chiqirish-chiqarmasliqini Android ning belgilimisi boyiche peqet sizla sistëma tengshikidin özgerteleysiz. Yuqiridiki xalighan bir türni cheksingiz uning sistëma tengshek bëti biwasite ëchilidu. Yol: sistëma tengshiki › epler › Muka › uqturush</string>
     <string name="channel_result">Wezipe netijisi</string>
     <string name="heads_up_action">Ëchishqa bërish</string>
     <string name="heads_up_title">«%1$s» ning uqturushi sekrep chiqmaydu</string>

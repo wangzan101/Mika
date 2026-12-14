@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugins_title">قىستۇرمىلار</string>
+    <string name="plugins_trust">پەقەت ئۆزىڭىز ئىشىنىدىغان قىستۇرمىلارنىلا قاچىلاڭ.</string>
+    <string name="plugins_install_sub">بىر قىستۇرما zip نى تاللاڭ</string>
+    <string name="plugins_installed">قاچىلانغان</string>
     <string name="plugins_install">قىستۇرما قاچىلاش</string>
     <string name="plugins_installing">قاچىلىنىۋاتىدۇ…</string>
-    <string name="plugins_empty">تېخى قىستۇرما يوق</string>
-    <string name="plugins_empty_sub">قىستۇرما zip نى قاچىلاش ئارقىلىق مۇكاغا ئۇ ئوقۇيالايدىغان ماھارەتلەرنى قوشقىلى بولىدۇ. پەقەت ماھارەتلا بار قىستۇرمىلار تېكىستتىنلا ئىبارەت، سانلىق مەلۇماتىڭىزنى ئوقۇيالمايدۇ؛ قوليازما قورالى بار ياكى ئەسكەرتمە سۆزنى ئۆزگەرتىدىغان قىستۇرمىلارنىڭ قوليازمىسى مۇكانىڭ سالاھىيىتىدە ئىجرا بولىدۇ، سۆھبەت، ئەسلىمە ۋە مودېل ئاچقۇچلىرىنى ئوقۇيالايدۇ، مۇكانىڭ سانلىق مەلۇماتى ۋە تەڭشەكلىرىنىمۇ ئۆزگەرتەلەيدۇ. پەقەت ئۆزىڭىز ئىشىنىدىغان قىستۇرمىلارنىلا قاچىلاڭ.</string>
     <string name="plugins_enabled">قوزغىتىلدى</string>
     <string name="plugins_skills">ماھارەتلەر</string>
     <string name="plugins_no_skills">ماھارەت يوق</string>
@@ -29,6 +30,7 @@
         <item quantity="other">%1$d قىستۇرما</item>
     </plurals>
     <string name="env_vars_title">مۇھىت ئۆزگەرگۈچىلىرى</string>
+    <string name="env_vars_sub">قىستۇرما قوليازمىلىرى ئۈچۈن ئىشلىتىلىدۇ</string>
     <string name="env_vars_add">ئۆزگەرگۈچى قوشۇش</string>
     <string name="env_vars_name">نامى</string>
     <string name="env_vars_value">قىممىتى</string>

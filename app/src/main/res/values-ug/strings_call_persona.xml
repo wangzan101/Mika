@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">سۆزلىشىش خاراكتېرى</string>
-    <string name="call_persona_off">تاقاق</string>
+    <string name="call_persona_none_sub">مۇكانىڭ ئادەتتىكى سۆزلەش ئۇسۇلى ئىشلىتىلىدۇ</string>
+    <string name="call_persona_none">خاراكتېر ئىشلەتمەسلىك</string>
     <string name="call_persona_intro">خەنزۇچە تېلېفونلاردا، مۇكا سىز تاللىغان خاراكتېر بويىچە سۆزلىيەلەيدۇ ھەمدە سىز ئىجازەت بەرگەن شەخسىي ئۇچۇرلارنى ئىشلىتىدۇ. پەقەت خەنزۇچە تېلېفونلارغىلا ئىشلىتىلىدۇ، باشقا تىللاردىكى تېلېفونلار تەسىرگە ئۇچرىمايدۇ.</string>
     <string name="call_persona_honest">ماشىنا ئادەم ياكى ئەمەسلىكى ئەستايىدىل سورالغاندا، مۇكا ئۆزىنىڭ AI ئىكەنلىكىنى راستچىللىق بىلەن ئېيتىدۇ.</string>
-    <string name="call_persona_enable">خاراكتېر بويىچە سۆزلەش</string>
-    <string name="call_persona_scripted">ئالدىن تەييارلانغان سۆزلەر</string>
-    <string name="call_persona_scripted_sub">ۋەزىپىلىك سىرتقا قىلىنغان ئۆلچەملىك سۆزلىشىشتە، نومۇر بېسىلغاندا مەقسەت ۋە كۆپ ئۇچرايدىغان جاۋابلار ئالدىن يېزىپ قويۇلىدۇ، قارشى تەرەپ سۆزلەپ بولغاندا قارار مۇلازىمىتى بىر جۈملىنى تاللاپ بىۋاسىتە قويىدۇ. ئاۋۋال قارار مۇلازىمىتىنى سەپلەش كېرەك.</string>
-    <string name="call_persona_focus">ئىشنىڭ ئۆزىگىلا دىققەت قىلىش</string>
-    <string name="call_persona_focus_sub">ئۆلچەملىك سۆزلىشىشتە پەقەت مۇكاغا ئېيتىلغانلىقى ئېنىق ھەمدە مۇشۇ ئىشقا مۇناسىۋەتلىك سۆزلەرگىلا جاۋاب بېرىلىدۇ، يېنىدىكىلەرنىڭ سۆزى ۋە تېلېۋىزور ئاۋازىغا جاۋاب بېرىلمەيدۇ.</string>
     <string name="call_persona_owner_name">سىزنى قانداق ئاتاش</string>
     <string name="call_persona_owner_name_empty">تولدۇرۇلمىدى</string>
     <string name="call_persona_owner_name_note">تېلېفوندا سىز تىلغا ئېلىنغاندا قانداق ئاتىلىدۇ، مەسىلەن، فامىلىگە ئەپەندى، خانىم قوشۇلىدۇ. خاراكتېر كارتىسىدىكى {owner} شۇنىڭغا ئالماشتۇرۇلىدۇ.</string>
     <string name="call_persona_cards">خاراكتېر كارتىلىرى</string>
-    <string name="call_persona_in_use">ئىشلىتىلىۋاتىدۇ</string>
-    <string name="call_persona_use">بۇنى ئىشلىتىش</string>
     <string name="call_persona_card_add">يېڭى خاراكتېر كارتىسى قۇرۇش</string>
     <string name="call_persona_card_edit">خاراكتېر كارتىسىنى تەھرىرلەش</string>
     <string name="call_persona_card_delete">ئۆچۈرۈش</string>

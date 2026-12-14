@@ -2,7 +2,6 @@
 <resources>
     <string name="discord_title">Discord</string>
     <string name="discord_entry_subtitle">Özingizning mashina adimi arqiliq shexsiy söhbette Mukagha buyruq bërish</string>
-    <string name="discord_intro">Özingizning Discord mashina adimi arqiliq Muka bilen shexsiy söhbette wezipe we resim eweting. Uchurlar hëchqandaq ortaq mulazimëtirdin ötmeydu.</string>
     <string name="discord_entry_unbound">Ulanmighan</string>
     <string name="discord_entry_paused">Waqitliq toxtitildi</string>
     <string name="discord_entry_connected">Ulandi</string>
@@ -38,7 +37,6 @@
     <string name="discord_bot_label">Mashina adem</string>
     <string name="discord_owner_label">Baghlan\'ghan igisi</string>
     <string name="discord_receive_title">Discord uchurlirini qobul qilish</string>
-    <string name="discord_receive_subtitle">Shexsiy söhbet uchurliringizni qobul qilish üchün arqa supida Discord ulinishini saqlap turush</string>
     <string name="discord_unlock_title">Yiraqtin ëkranni yorutush we qulup ëchish</string>
     <string name="discord_unlock_subtitle">Köngüldiki halette taqaq. Ëchilghandin këyin, Discord shexsiy söhbitide uchur ewetkiningizde tëlëfon ëkrani quluplan\'ghan bolsa, Mukaning saqlan\'ghan parol bilen ëkran qulupini ëchishigha ijazet bërilidu.</string>
     <string name="discord_actions_section">Meshghulat</string>
@@ -60,11 +58,12 @@
     <string name="discord_notif_turn_off">Taqash</string>
     <string name="discord_open_short">Ëchish</string>
     <string name="discord_step1_item1_title">1. Discord epi we mashina adem qurush</string>
-    <string name="discord_step1_item1_sub">Chëkip ëchip kiring, New Application ni chëkip bir nam qoyung, Bot bëtige kirip, Reset Token ni chëkip belgini (token) köchürüng.</string>
+    <string name="discord_step1_item1_sub">Achqandin këyin: New Application → Bot → Reset Token, belgini (token) köchürüng.</string>
     <string name="discord_step1_item3_title">2. Mashina adem belgisini (token) chaplash</string>
-    <string name="discord_step1_item3_sub">Belgini (token) töwen\'ge chaplap delilleshni chëking (shexsiy söhbet üchün hëchqandaq mulazimëtir ijazitini tallash kërek emes).</string>
+    <string name="discord_step1_item3_sub">Hëchqandaq mulazimëtir ijazitini tallash kërek emes.</string>
     <string name="discord_pair_step1_title">1. Awwal mashina ademni shexsiy mulazimëtirgha qoshush</string>
-    <string name="discord_pair_step1_sub">Discord ta oxshash bir mulazimëtirda bille bolghanda yaki awwal epke ijazet bergendila andin shexsiy söhbetke yol qoyulidu. «Mashina adem qoshush» ni chëkip, bir shexsiy mulazimëtirni tallap Authorize ni chëking.</string>
+    <string name="discord_pair_step1_sub">«Mashina adem qoshush» ni chëkip, özingizning bir mulazimëtirini tallang, andin Authorize ni chëking.</string>
+    <string name="discord_pair_why">Discord peqet siz bilen bir mulazimëtirda bolghan (yaki aldin ijazet bërilgen) mashina adem bilenla shexsiy söhbetke yol qoyidu, shunga uni awwal özingizning bir mulazimëtirigha qoshush kërek.</string>
     <string name="discord_add_bot_short">Mashina adem qoshush</string>
     <string name="discord_pair_step2_title">2. Jüplesh buyruqini köchürüsh</string>
     <string name="discord_pair_step3_title">3. Shexsiy söhbetni ëchip ewetish</string>
@@ -79,7 +78,7 @@
     <string name="discord_group_step1_title">1. Mashina ademni mulazimëtirgha qoshush</string>
     <string name="discord_group_step1_sub">Tëxi qoshmighan bolsingiz, jüpligen chaghdiki «mashina adem qoshush» ulanmisini ishlitip, bu mulazimëtirni tallang.</string>
     <string name="discord_group_step2_title">2. Uning bu qanalni körelishi we uchur ewetelishige yol qoyush</string>
-    <string name="discord_group_step2_sub">Mashina adem bu qanalni körelishi we uningda uchur ewetelishi kërek (qanal tengshiki → ijazet). Köpinche mulazimëtirlarda köngüldiki halettila bolidu.</string>
+    <string name="discord_group_step2_sub">Köp qisim mulazimëtirlarda köngüldiki halettila bolidu; bolmisa qanal tengshiki → ijazet tin özgerting.</string>
     <string name="discord_group_step3_title">3. Qanalda mashina ademni @ qilish</string>
     <string name="discord_group_step3_sub">Shu qanalda «@mashina adimingiz + qilidighan ish» ni eweting. Muka qanalda jawab bëridu.</string>
 </resources>

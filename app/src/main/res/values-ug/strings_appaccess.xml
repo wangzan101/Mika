@@ -1,47 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="appaccess_title">ئەپ زىيارىتى</string>
-    <string name="appaccess_intro">مۇكانىڭ ئۆلچەملىك تېلېفون قوراللىرى ئارقىلىق ئوقۇشىغا ۋە مەشغۇلات قىلىشىغا ئىجازەت بېرىلىدىغان ئەپلەرنى تاللاڭ. Shell بۇيرۇقلىرى، قۇم ساندۇقى ۋە كومپيۇتېر ئۇلىنىشى (MCP) بۇ تەڭشەكنىڭ چەكلىمىسىگە ئۇچرىمايدۇ.</string>
-    <string name="appaccess_privacy">تۈرگە ئايرىشتا ئەپ نامى ۋە بولاق نامى AI مودېلىغا ئەۋەتىلىدۇ؛ «ئەپ تىزىملىكىنى يېڭىلاش» نى چەككەندە ئاۋۋال سىزنىڭ ماقۇللۇقىڭىز سورىلىدۇ.</string>
-    <string name="appaccess_unavailable">ئەپ زىيارىتى تەڭشىكىنى ئوقۇغىلى بولمىدى، ئۆلچەملىك تېلېفون زىيارىتى ۋاقىتلىق توختىتىلدى. ئەسلىگە قايتۇرۇش ساقلانغان ئىجازەت ۋە تۈرلەرنى تازىلىۋېتىدۇ.</string>
+    <string name="appaccess_intro">مۇكا ئاچالايدىغان ۋە مەشغۇلات قىلالايدىغان ئەپلەرنى تاللاڭ.</string>
+    <string name="appaccess_unavailable">ئەپ زىيارىتى تەڭشىكىنى ئوقۇغىلى بولمىدى، ھازىرچە ھەممىسىگە ئىجازەت بېرىلدى. ئەسلىگە قايتۇرغاندىن كېيىن قايتا تەڭشىگىلى بولىدۇ.</string>
     <string name="appaccess_reset">ئەپ زىيارىتىنى ئەسلىگە قايتۇرۇش</string>
-    <string name="appaccess_search">نام ياكى بولاق نامىنى ئىزدەش</string>
-    <string name="appaccess_refreshing">تۈرگە ئايرىلىۋاتىدۇ…</string>
-    <string name="appaccess_refresh">ئەپ تىزىملىكىنى يېڭىلاش</string>
-    <string name="appaccess_recommend">چەكلەش تەۋسىيە قىلىنىدۇ</string>
-    <string name="appaccess_allow_all">ھەممىسىگە ئىجازەت بېرىش</string>
-    <string name="appaccess_risk_note">بۇ تۈردىكى ئەپلەرنى ئاپتوماتىك مەشغۇلات قىلىش ھېسابات چەكلىمىسىنى كەلتۈرۈپ چىقىرىشى مۇمكىن، ئىشلەتمىسىڭىز چەكلەپ قويۇڭ.</string>
+    <string name="appaccess_search">ئەپ ئىزدەش</string>
     <string name="appaccess_blocked">چەكلەندى</string>
     <string name="appaccess_allowed">ئىجازەت بېرىلدى</string>
     <string name="appaccess_revoke_share">%1$s نىڭ ئېكران ھەمبەھىرلەش ئىجازىتىنى بىكار قىلىش</string>
 
-    <string name="appaccess_send_title">ئەپ تىزىملىكى AI غا ئەۋەتىلەمدۇ؟</string>
-    <string name="appaccess_send_body">يېڭىلىغاندا قاچىلانغان ئەپلەر ئوقۇلىدۇ ھەمدە ئەپ نامى ۋە بولاق نامى خەتەر تۈرىنى ھۆكۈم قىلىش ئۈچۈن سىز سەپلىگەن AI مودېلىغا ئەۋەتىلىدۇ. ئەپ ئىچىدىكى مەزمۇنلار ئەۋەتىلمەيدۇ.</string>
-    <string name="appaccess_send_confirm">داۋاملاشتۇرۇپ تۈرگە ئايرىش</string>
-    <string name="appaccess_cancel">بىكار قىلىش</string>
 
-    <string name="appaccess_recommend_title">پۇل-مۇئامىلە سودا ئەپلىرىنى چەكلەش تەۋسىيە قىلىنىدۇ</string>
-    <string name="appaccess_recommend_body">بۇ ئەپلەر پۇل-مۇئامىلە سودا تۈرىگە تەۋە دەپ تونۇلىدۇ، ھالبۇكى مۇكا ھازىر ئۇلارنى يەنىلا ئاپتوماتىك مەشغۇلات قىلالايدۇ. بىر-بىرلەپ چەكلىسىڭىز ياكى ھەممىسىنى بىراقلا چەكلىسىڭىز بولىدۇ.</string>
-    <string name="appaccess_recommend_empty">چەكلەشكە تېگىشلىك ئەپ يوق.</string>
-    <string name="appaccess_block">چەكلەش</string>
-    <string name="appaccess_block_all">ھەممىسىنى چەكلەش</string>
 
-    <string name="appaccess_edit_category">تۈرىنى ئۆزگەرتىش</string>
-    <string name="appaccess_category_manual">ئىشلەتكۈچى تاللىغان</string>
 
     <string name="appaccess_error_save">ساقلاش مەغلۇپ بولدى</string>
-    <string name="appaccess_error_no_model">ئىشلەتكىلى بولىدىغان مودېل يوق، ئەپ تىزىملىكى يېڭىلاندى، لېكىن تۈرگە ئايرىغىلى بولمىدى.</string>
-    <string name="appaccess_error_refresh">يېڭىلاش مەغلۇپ بولدى</string>
     <string name="appaccess_error_load">ئەپ تىزىملىكىنى ئوقۇش مەغلۇپ بولدى</string>
 
-    <string name="appaccess_category_finance">پۇل-مۇئامىلە سودىسى</string>
-    <string name="appaccess_category_social">ئىجتىمائىي ئالاقە</string>
-    <string name="appaccess_category_game">ئويۇن</string>
-    <string name="appaccess_category_shopping">مال سېتىۋېلىش ۋە تۇرمۇش</string>
-    <string name="appaccess_category_productivity">ئىش بېجىرىش قوراللىرى</string>
-    <string name="appaccess_category_media">سىن-ئۈن مەزمۇنلىرى</string>
-    <string name="appaccess_category_other">باشقا</string>
-    <string name="appaccess_category_unknown">تۈرگە ئايرىلمىغان</string>
 
     <string name="appaccess_share_title">%1$s نىڭ ئېكرانىنى ھەمبەھىرلەش</string>
     <string name="appaccess_share_body">بۇ ئەپ چەكلەنگەن. ئېكران ھەمبەھىرلەش ئىجازىتى پەقەت سىز تەشەببۇسكارلىق بىلەن ھەمبەھىرلىگەندىلا ئىشلىتىلىدۇ، ئاپتوماتىك ئوقۇش ۋە مەشغۇلات قىلىش يەنىلا مەنئى قىلىنىدۇ.</string>
@@ -55,4 +28,6 @@
     <string name="appaccess_empty_search">ماس كېلىدىغان ئەپ يوق</string>
     <string name="appaccess_clear_search">ئىزدەشنى تازىلاش</string>
     <string name="appaccess_empty_apps">قوزغاتقىلى بولىدىغان ئەپ تېپىلمىدى</string>
+    <string name="appaccess_all_apps">بارلىق ئەپلەر</string>
+    <string name="appaccess_blocked_count">%1$d ئەپ چەكلەندى</string>
 </resources>

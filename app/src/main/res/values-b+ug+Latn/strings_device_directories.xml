@@ -1,30 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">Tëlëfon munderijiliri</string>
-    <string name="device_dirs_explanation">Munderije yip uchi Mukaning höjjet izdishige yardem bëridu. Yip uchi qoshush kirish ijaziti bermeydu; saqlan\'ghan munderijige ayrim ijazet bëring.</string>
-    <string name="device_dirs_authorize">Bu munderijini oqushqa yol qoyush</string>
+    <string name="device_dirs_title">Qisquch ziyariti</string>
+    <string name="device_dirs_group">Muka oquyalaydighan qisquchlar</string>
+    <string name="device_dirs_entry">Qisquch ziyariti</string>
+    <string name="device_dirs_add">Qisquch qoshush</string>
     <string name="device_dirs_recursive">Tarmaq munderijilerni öz ichige alidu</string>
-    <string name="device_dirs_not_synced">Ijazet tëxi mas qedemlenmidi</string>
-    <string name="device_dirs_synced">Ijazet mas qedemlendi</string>
-    <string name="device_dirs_retry_sync">Mas qedemleshni qayta sinash</string>
-    <string name="device_dirs_edit_path">Munderije yolini tehrirlep qayta sinang.</string>
-    <string name="device_dirs_not_authorized">Tëxi ijazet bërilmidi</string>
-    <string name="device_dirs_write_failed">Munderije tengshikini saqlighili bolmidi, epni qayta qozghitip qayta sinang.</string>
-    <string name="device_dirs_add">Munderije yip uchi qoshush</string>
-    <string name="device_dirs_edit">Munderije yip uchi</string>
-    <string name="device_dirs_name">Nami</string>
-    <string name="device_dirs_path">Tëlëfon munderije yoli</string>
-    <string name="device_dirs_description">Qisqiche tonushturush</string>
-    <string name="device_dirs_invalid">Namini we tekrarlanmaydighan tëlëfon ortaq saqlighuch yolini toldurung.</string>
-    <string name="device_dirs_delete">Yip uchini öchürüsh</string>
+    <string name="device_dirs_available">Oqughili bolidu</string>
+    <string name="device_dirs_unreadable">Oqughili bolmaydu</string>
+    <string name="device_dirs_repick">Qayta tallash</string>
+    <string name="device_dirs_remove">Chiqiriwëtish</string>
+    <string name="device_dirs_manual">Yolni qolda toldurush</string>
+    <string name="device_dirs_path_invalid">Tëlëfonning ortaq saqlighuchidiki munderijini toldurung, mesilen /sdcard/Download</string>
     <string name="device_dirs_save">Saqlash</string>
     <string name="device_dirs_cancel">Bikar qilish</string>
-    <string name="device_dirs_available">Peqet oqughili we ekirgilila bolidu</string>
-    <string name="device_dirs_missing">Munderije mewjut emes</string>
-    <string name="device_dirs_denied">Kirish ijaziti yoq</string>
-    <string name="device_dirs_unknown">Halitini hazirche bilgili bolmaydu</string>
-    <string name="device_dirs_entry">Tëlëfon munderije yip uchi</string>
-    <string name="device_dirs_source_preset">Sistëma aldin belgiligen</string>
-    <string name="device_dirs_source_user">Ishletküchi toldurghan</string>
-    <string name="device_dirs_source_mika">Muka yëngilighan</string>
+    <string name="device_dirs_footer">Tallan\'ghan qisquchlarni Muka oquyalaydu; yëzishqa ijazet bërilgenlirige tëkistnimu saqliyalaydu.</string>
+    <string name="device_dirs_write_failed">Munderije tengshikini saqlighili bolmidi, epni qayta qozghitip qayta sinang.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="one">%1$d qisquch</item>
+        <item quantity="other">%1$d qisquch</item>
+    </plurals>
 </resources>

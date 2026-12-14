@@ -1,14 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="telegram_title">Telegram</string>
-    <string name="telegram_intro">ئۆزىڭىزنىڭ شەخسىي ماشىنا ئادىمى ئارقىلىق، ھەر قانداق ئۈسكۈنىدىكى Telegram دىن مۇكاغا ئۇچۇر ئەۋەتىڭ. ئۇچۇرلار ھېچقانداق ئورتاق مۇلازىمېتىردىن ئۆتمەيدۇ.</string>
 
     <string name="telegram_status_connected">ئۇلاندى</string>
     <string name="telegram_status_connecting">ئۇلىنىۋاتىدۇ</string>
     <string name="telegram_status_paused">ۋاقىتلىق توختىتىلدى</string>
     <string name="telegram_status_failed">ئۇلىنىش نورمالسىز</string>
     <string name="telegram_status_rebind">قايتا جۈپلەش كېرەك</string>
-    <string name="telegram_status_disconnected">جۈپلەنمىگەن</string>
+    <string name="telegram_status_disconnected">ئۇلانمىغان</string>
 
     <string name="telegram_state_connected">Telegram ماشىنا ئادىمى ئىجرا بولۇۋاتىدۇ</string>
     <string name="telegram_state_connecting">Telegram غا ئۇلىنىۋاتىدۇ…</string>
@@ -17,15 +16,14 @@
     <string name="telegram_state_paused_sub">«Telegram ئۇچۇرلىرىنى قوبۇل قىلىش» نى ئاچسىڭىزلا ئەسلىگە كېلىدۇ</string>
     <string name="telegram_state_failed">ئۇلىنىشتا خاتالىق كۆرۈلدى</string>
     <string name="telegram_state_unbound">تېخى جۈپلەنمىگەن</string>
-    <string name="telegram_state_unbound_sub">@BotFather ئارقىلىق ماشىنا ئادەم قۇرۇپ، تۆۋەندە جۈپلەشنى تاماملاڭ</string>
 
     <string name="telegram_setup_guide_label">تېز تەڭشەش</string>
     <string name="telegram_setup_guide_note">ھەر بىر ئىشلەتكۈچى ئۆزىنىڭ خۇسۇسىي Telegram ماشىنا ئادىمىنى ئىشلىتىدۇ، ئۇچۇرلار رەسمىي ئۇلانمىغا بىۋاسىتە ئۇلىنىدۇ، ھېچقانداق ئۈچىنچى تەرەپ مۇلازىمېتىرىدىن ئۆتمەيدۇ.</string>
     <string name="telegram_step1_title">1. @BotFather دا ماشىنا ئادەم قۇرۇش</string>
-    <string name="telegram_step1_sub">چېكىپ ئېچىڭ (/newbot ئاپتوماتىك كۆچۈرۈلىدۇ)، ئۇنى @BotFather غا ئەۋەتىڭ، ئاۋۋال بىر كۆرسىتىش نامى قويۇڭ، ئاندىن _bot بىلەن ئاخىرلىشىدىغان بىردىنبىر ئىشلەتكۈچى نامى قويۇڭ (مەسىلەن my_mika_bot).</string>
+    <string name="telegram_step1_sub">«ئېچىش» نى چېكىپ، كۆچۈرۈلگەن /newbot نى @BotFather غا ئەۋەتىڭ، كۆرسەتمە بويىچە نام قويۇڭ.</string>
     <string name="telegram_open_botfather">ئېچىش</string>
     <string name="telegram_step2_title">2. HTTP API بەلگىسىنى (token) كۆچۈرۈش</string>
-    <string name="telegram_step2_sub">@BotFather جاۋاب قايتۇرغان API بەلگىسىنى (token) كۆچۈرۈپ، تۆۋەنگە چاپلاپ «دەلىللەپ جۈپلەش» نى چېكىڭ.</string>
+    <string name="telegram_step2_sub">@BotFather جاۋاب قايتۇرغان بەلگىنى (token) تۆۋەنگە چاپلاڭ.</string>
 
     <string name="telegram_token_label">ماشىنا ئادەم بەلگىسى (token)</string>
     <string name="telegram_bot_token">API بەلگىسى (token)</string>
@@ -37,7 +35,7 @@
     <string name="telegram_verify_failed">ماشىنا ئادەم بەلگىسىنى (token) دەلىللىگىلى بولمىدى، تور ۋە بەلگە مەزمۇنىنى تەكشۈرۈڭ.</string>
 
     <string name="telegram_pair_step2_label">Telegram ھېساباتىڭىزنى جۈپلەش</string>
-    <string name="telegram_pair_qr_hint">تۆۋەندىكى «Telegram دا ئېچىش» نى چېكىڭ (ياكى باشقا ئۈسكۈنە بىلەن كود سايىلەڭ)، ئاندىن Start نى چەكسىڭىزلا، ماشىنا ئادەم پەقەت سىزلا ئىشلىتەلەيدىغان قىلىپ قۇلۇپلىنىدۇ.</string>
+    <string name="telegram_pair_qr_hint">«Telegram دا ئېچىش» نى چېكىپ، ئاندىن Start نى چېكىڭ.</string>
     <string name="telegram_open_in_telegram">Telegram دا ئېچىش</string>
     <string name="telegram_copy_pair_link">ئۇلانمىنى كۆچۈرۈش</string>
     <string name="telegram_pair_failed">جۈپلەش مەغلۇپ بولدى ياكى ۋاقتى ئۆتۈپ كەتتى، قايتا سىناڭ.</string>
@@ -73,7 +71,8 @@
     <string name="telegram_group_step1_title">1. ماشىنا ئادەمنى گۇرۇپپىغا قوشۇش</string>
     <string name="telegram_group_step1_sub">Telegram گۇرۇپپىسىدا گۇرۇپپا نامىنى چېكىپ → ئەزا قوشۇش، ماشىنا ئادىمىڭىزنى ئىزدەپ قوشۇڭ.</string>
     <string name="telegram_group_step2_title">2. ماشىنا ئادەمنىڭ @ نى كۆرەلىشىگە يول قويۇش</string>
-    <string name="telegram_group_step2_sub">@BotFather غا /setprivacy نى ئەۋەتىپ، ماشىنا ئادىمىڭىزنى تاللاڭ، ئاندىن Disable نى تاللاڭ. ئۇنىڭ ئورنىغا ماشىنا ئادەمنى گۇرۇپپا باشقۇرغۇچىسى قىلىپ تەڭشىسىڭىزمۇ بولىدۇ.</string>
+    <string name="telegram_group_step2_sub">@BotFather غا /setprivacy نى ئەۋەتىپ، ماشىنا ئادىمىڭىزنى تاللاڭ، ئاندىن Disable نى تاللاڭ.</string>
+    <string name="telegram_group_admin_alt">ماشىنا ئادەمنىڭ گۇرۇپپىدىكى @ نى كۆرەلىشىنىڭ يەنە بىر ئۇسۇلى: ئۇنى گۇرۇپپا باشقۇرغۇچىسى قىلىپ بەلگىلەش.</string>
     <string name="telegram_group_step3_title">3. گۇرۇپپىدا ماشىنا ئادەمنى @ قىلىش</string>
-    <string name="telegram_group_step3_sub">«@ماشىنا ئادىمىڭىز + قىلىدىغان ئىش» نى ئەۋەتىڭ ياكى ئۇنىڭ ئۇچۇرىغا بىۋاسىتە جاۋاب قايتۇرۇڭ. مۇكا گۇرۇپپىدا جاۋاب بېرىدۇ.</string>
+    <string name="telegram_group_step3_sub">«@ماشىنا ئادىمىڭىز + بېجىرىلىدىغان ئىش» نى ئەۋەتىڭ.</string>
 </resources>

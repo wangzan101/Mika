@@ -1,8 +1,8 @@
 <resources>
     <string name="trace_switch">تەپسىلىي Trace خاتىرىلەش</string>
-    <string name="trace_switch_detail">كېيىنكى قېتىملىق ئىجرادىن باشلاپ خاتىرىلىنىدۇ، تەلەپ تېكىستىدە شەخسىي ئۇچۇر بولۇشى مۇمكىن. تاقالسا خاتىرىلەش دەرھال توختايدۇ.</string>
+    <string name="trace_switch_detail">تەلەپ تېكىستىنى ئۆز ئىچىگە ئالىدۇ، شەخسىي مەخپىيەتلىك بولۇشى مۇمكىن</string>
     <string name="trace_storage_limit">Trace ساقلاش چېكى</string>
-    <string name="trace_storage_hint">بوشلۇق يېتىشمىگەندە ئەڭ بۇرۇن ئاخىرلاشقان خاتىرىلەر ئاپتوماتىك تازىلىنىدۇ.</string>
+    <string name="trace_storage_hint">توشقاندا ئاۋۋال ئەڭ بۇرۇنقىلىرى ئۆچۈرۈلىدۇ</string>
     <string name="trace_storage_value">%1$d MiB</string>
     <string name="trace_title">تەپسىلىي Trace</string>
     <string name="trace_partial">قىسمەن خاتىرە</string>

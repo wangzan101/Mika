@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_title">AI تېلېفون ئېلىش ۋە قىلىش</string>
+    <string name="calls_title">AI تېلېفونى</string>
     <string name="calls_action_failed">مەشغۇلات تاماملانمىدى، تەييارلىق ھالىتىنى تەكشۈرۈپ قايتا سىناڭ</string>
     <string name="calls_ai_active">AI سۆزلىشىۋاتىدۇ</string>
     <string name="calls_answer_pending">ئاپتوماتىك ئېلىنىش ئالدىدا</string>
@@ -12,12 +12,11 @@
     <string name="calls_sim">تېلېفون قىلىدىغان SIM كارتا</string>
     <string name="calls_default">كۆڭۈلدىكى</string>
     <string name="calls_key_missing">تېخى سەپلەنمىگەن</string>
-    <string name="calls_profile">سۆزلىشىش سەپلىمىسى</string>
     <string name="calls_auto_answer">كەلگەن چاقىرىقنى ئاپتوماتىك ئېلىش</string>
     <string name="calls_all_incoming">بارلىق كەلگەن چاقىرىقلارنى ئېلىش</string>
     <string name="calls_all_note">تىزىملىكتە يوق نومۇرلار ۋە يوشۇرۇن نومۇرلارنى ئۆز ئىچىگە ئالىدۇ</string>
     <string name="calls_allowlist">ئاپتوماتىك ئېلىشقا يول قويۇلغان نومۇرلار</string>
-    <string name="calls_privacy_note">پەقەت AI ئۆتكۈزۈۋالغان مەزگىلدىلا تاللانغان ئاۋاز مۇلازىمىتىگە سۆزلىشىش ئۈنى ئەۋەتىلىدۇ، كۆڭۈلدىكى ھالەتتە ئۈن خاتىرىسى ساقلانمايدۇ، تېلېفون تەڭشىكىدىن ئاچقىلى بولىدۇ. تېكىست خاتىرىسى مۇشۇ ئۈسكۈنىدە شىفىرلىنىپ ساقلىنىدۇ، خالىغان ۋاقىتتا ئۆزىڭىز ئۆتكۈزۈۋالالايسىز.</string>
+    <string name="calls_privacy_note">سۆزلىشىش ئۈنى پەقەت AI تېلېفون ئالغاندىلا ئاۋاز مۇلازىمىتىگە ئەۋەتىلىدۇ، كۆڭۈلدىكى ھالەتتە ئۈن ئېلىنمايدۇ.</string>
     <string name="calls_history_empty">AI سۆزلىشىش خاتىرىسى يوق</string>
     <string name="calls_collapse">يىغىش</string>
     <string name="calls_transcript">تېكىست خاتىرىسىنى يېيىش</string>
@@ -33,12 +32,9 @@
     <string name="calls_save">ساقلاش</string>
     <string name="calls_cancel">بىكار قىلىش</string>
     <string name="calls_greeting">باشلىنىش سۆزى</string>
-    <string name="calls_instructions">سۆزلىشىش مەقسىتى ۋە چۈشەندۈرۈشى</string>
-    <string name="calls_duration">AI نىڭ ئەڭ ئۇزۇن سېكۇنت سانى (0 چەكسىز، 15–600)</string>
+    <string name="calls_greeting_empty">باشلىنىش سۆزى دېيىلمەيدۇ، قارشى تەرەپنىڭ ئاۋۋال سۆزلىشى كۈتۈلىدۇ</string>
     <string name="calls_speaker">ئاۋاز تەمبرى نومۇرى</string>
     <string name="calls_audio_route">سۆزلىشىش ئۈن يولى</string>
-    <string name="calls_audio_verified">بۇ ئۈسكۈنىدە سۆزلىشىشنىڭ ئىككى تەرىپىنىڭمۇ ئاۋازنى ئاڭلىيالايدىغانلىقى ئەمەلىي سىنالدى</string>
-    <string name="calls_verify_note">ئاۋۋال قولدا بىر سىناق تېلېفونى قىلىڭ ياكى ئېلىڭ، ئىككى تەرەپنىڭ ئاۋازى نورمال ئىكەنلىكىنى جەزملىگەندىن كېيىن، ئاندىن ئاپتوماتىك تېلېفون ئېلىشنى قوزغىتىڭ.</string>
     <string name="calls_tool_state">سۆزلىشىش ھالىتى</string>
     <string name="calls_tool_dial">تېلېفون قىلىش</string>
     <string name="calls_tool_hangup">تېلېفوننى قويۇش</string>
@@ -63,7 +59,6 @@
     <string name="calls_no_transcript">بۇ تېلېفوننىڭ تېكىست خاتىرىسى ساقلانمىغان.</string>
     <string name="calls_only_list">پەقەت تىزىملىكتىكى نومۇرلارنىلا ئېلىش</string>
     <string name="calls_original_transcript">سۆزلىشىش تېكىستىنىڭ ئەسلى نۇسخىسى</string>
-    <string name="calls_rules">ئاپتوماتىك تېلېفون ئېلىش قائىدىسى</string>
     <string name="calls_setup_shell">ئاۋۋال مۇكانىڭ ئىچكى ياردەمچىسىگە ئۇلاڭ.</string>
     <string name="calls_sim_preferred">كۆڭۈلدىكى نومۇر بېسىش SIM كارتىسى: %1$s</string>
     <string name="calls_sim_unavailable">كۆڭۈلدىكى SIM نى ئىشلەتكىلى بولمايدۇ، قايتا تاللاڭ.</string>
@@ -91,6 +86,9 @@
     <string name="calls_history_search">نومۇر، نەتىجە ياكى ئەسلى تېكىستنى ئىزدەش</string>
     <string name="calls_history_write_failed">مۇشۇ ئۈسكۈنىدىكى سۆزلىشىش خاتىرىسىنى ساقلاش مەغلۇپ بولدى، يېقىنقى ئۆزگىرىشلەر ساقلانماسلىقى مۇمكىن.</string>
     <string name="calls_instructions_entry">AI غا تاپشۇرۇق بېرىش</string>
+    <string name="calls_notes_moved_situation">بارلىق تېلېفونلار</string>
+    <string name="calls_notes_moved_title">سۆزلىشىش چۈشەندۈرۈشى</string>
+    <string name="calls_instructions_count">%1$d تال</string>
     <string name="calls_live_transcript">ھەقىقىي ۋاقىتلىق تېكىست</string>
     <string name="calls_live_waiting">سۆھبەت كۈتۈلۈۋاتىدۇ…</string>
     <string name="calls_cancel_ai_answer">AI نىڭ تېلېفون ئېلىشىنى بىكار قىلىش</string>
@@ -136,7 +134,7 @@
     <string name="calls_default_greeting">ياخشىمۇسىز، مەن مۇكا AI تېلېفون ياردەمچىسى. يەتكۈزۈپ قويىدىغان نېمە گېپىڭىز بار؟</string>
     <string name="calls_task_greeting">ياخشىمۇسىز، مەن مۇكا AI تېلېفون ياردەمچىسى. ھازىر سۆزلىشىشكە قولايلىقمۇ؟</string>
     <string name="calls_closing_line">ۋاقىتمۇ بىر يەرگە باردى، بۈگۈنچە مۇشۇنچىلىك بولسۇن. خەير خوش.</string>
-    <string name="calls_audio_probe_ready">ئۈن يولى ئىجرا شەرتىنى ھازىرلىدى، يەنىلا ئەمەلىي ئۈسكۈنىدە قوش يۆنىلىشلىك دەلىللەش كېرەك</string>
+    <string name="calls_audio_probe_ready">ئۈن يولى ئىجرا شەرتىنى ھازىرلىدى</string>
     <string name="calls_audio_probe_unavailable">ئىچكى ياردەمچى تېلېفون ئۈنىنى تەكشۈرەلمەيدۇ</string>
     <string name="calls_history_summary_updated">قىسقىچە مەزمۇن يېڭىلاندى</string>
     <string name="calls_voice_briefing_left_foreground">ئالدى سۇپىدىن ئايرىلدى، نومۇر بېسىلمىدى</string>
@@ -152,9 +150,15 @@
     <string name="calls_result_handed_off_to_dialer">AI توختىتىلدى، سۆزلىشىش سىستېما نومۇر باسقۇچىغا تاپشۇرۇلدى</string>
     <string name="calls_result_answer_canceled">بۇ قېتىمقى AI تېلېفون ئېلىشى بىكار قىلىندى</string>
     <string name="calls_label_value">%1$s: %2$s</string>
-    <string name="calls_prepare_done">تېلېفون ھەمراھى سەپلەندى؛ بۇ تىپتىكى ئۈسكۈنىنىڭ سۆزلىشىش ئۈن ئىقتىدارىنى يەنىلا ئايرىم دەلىللەش كېرەك</string>
+    <string name="calls_prepare_done">تېلېفون ھەمراھى سەپلەندى</string>
     <string name="calls_turned_off_dialer_works">AI تېلېفونى تاقالدى، سىستېما نومۇر باسقۇچى ئادەتتىكىدەك ئىشلەيدۇ</string>
     <string name="calls_audio_conflict_hint">سۆزلىشىۋاتقاندا پەقەت بىر تەرەپلا ئاڭلىيالىسا، تېلېفوندىكى باشقا ئىقتىدار سۆزلىشىش ئۈنىنى ئىگىلىۋالغان بولۇشى مۇمكىن، مەسىلەن سۆزلىشىشنى ئاپتوماتىك ئۈنگە ئېلىش، AI سۆزلىشىش ياردەمچىسى. تاقاپ ئاندىن قايتا سىناڭ.</string>
     <string name="calls_audio_conflict_hint_xiaomi">Xiaomi، Redmi، POCO تېلېفونلىرى: سىستېما «تېلېفون» تەڭشىكىدىن «سۆزلىشىشنى ئۈنگە ئېلىش» تىكى ئاپتوماتىك ئۈنگە ئېلىشنى، شۇنداقلا «小爱通话» (AI سۆزلىشىش ياردەمچىسى) نى تاقاڭ.</string>
     <string name="calls_voice_openai_key">OpenAI API Key</string>
+    <string name="calls_audio_check_title">ئىككى تەرەپنىڭ ئاۋازى نورمالمۇ؟</string>
+    <string name="calls_audio_check_text">بايىقى AI تېلېفونىدا مۇكا بىلەن قارشى تەرەپ بىر-بىرىنى ئاڭلىيالىدىمۇ؟ جەزملىيەلمىسىڭىز بۇ تېلېفوننىڭ خاتىرىسىگە قاراپ باقسىڭىز بولىدۇ.</string>
+    <string name="calls_audio_check_ok">نورمال</string>
+    <string name="calls_audio_check_bad">نورمال ئەمەس</string>
+    <string name="calls_audio_check_off">ئاپتوماتىك تېلېفون ئېلىش تاقالدى. «%1$s» دىن باشقا ئۇسۇلغا ئالماشتۇرغاندىن كېيىن قايتا ئاچسىڭىز بولىدۇ.</string>
+    <string name="calls_audio_check_note">AI تۇنجى قېتىم تېلېفون ئېلىپ بولغاندىن كېيىن، ئىككى تەرەپنىڭ ئاۋازى نورمال ياكى ئەمەسلىكىنى سىزدىن بىر قېتىم سورايدۇ؛ نورمال بولمىسا ئاپتوماتىك تاقىلىدۇ.</string>
 </resources>

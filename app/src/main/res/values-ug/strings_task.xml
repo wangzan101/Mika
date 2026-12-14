@@ -7,9 +7,6 @@
     <string name="parallel_low_ram">بۇ تېلېفوننىڭ ئىچكى ساقلىغۇچى كىچىكرەك، بىر قېتىمدا پەقەت بىرلا ئەپ مەشغۇلات قىلىنىدۇ</string>
     <string name="skill_suspended">بۇ ماھارەت يېقىندىن بۇيان ئۈنۈم بەرمىگەچكە، ۋاقىتلىق ئىشلىتىشتىن توختىتىلدى: %1$s</string>
     <string name="skill_verified">بۇ ماھارەت بىلەن ئىش پۈتتى، رەسمىي ماھارەتكە ئۆزگەرتىلدى: %1$s</string>
-    <string name="skill_learned">مۇكا بىر ماھارەتنى ئۆگىنىۋالدى: %1$s</string>
-    <string name="skill_app_draft">مۇكا %1$s ھەققىدە بىر قانچە بىلىمنى خاتىرىلىدى، جەزملىشىڭىزنى كۈتۈۋاتىدۇ</string>
-    <string name="skill_app_revised">مۇكا %1$s نىڭ بىلىملىرىنى تۈزەتتى، جەزملىشىڭىزنى كۈتۈۋاتىدۇ</string>
     <string name="recovered_result">ئەسلىگە كەلتۈرۈلگەن ۋەزىپە نەتىجىسى</string>
     <string name="recover_delivery_failed">ئالدىنقى ۋەزىپە تاماملاندى، لېكىن نەتىجە ئۇقتۇرۇشىنى يەتكۈزۈش مەغلۇپ بولدى؛ سۆھبەتتىن كۆرۈڭ</string>
     <string name="recover_maybe_delivered">ئالدىنقى نەتىجە يەتكۈزۈلۈپ بولغان بولۇشى مۇمكىن، تەكرار بىر تەرەپ قىلىشتىن ساقلىنىش ئۈچۈن ئاۋۋال سۆھبەتتىن كۆرۈڭ</string>
@@ -41,9 +38,8 @@
     <string name="task_no_a11y">مۇكانىڭ قولايلىق مۇلازىمىتى ئېچىلمىغان: سىستېما تەڭشىكىدىكى قولايلىق ئىقتىدارىدىن مۇكانى ئېچىڭ.</string>
     <string name="task_a11y_not_running">مۇكانىڭ قولايلىق مۇلازىمىتى ئېچىلغان، لېكىن Android ئۇنىڭغا تېخى ئۇلانمىدى. سىستېما تەڭشىكىدىكى قولايلىق ئىقتىدارىدىن مۇكانى تاقاپ قايتا ئېچىڭ؛ ئەگەر Android ئېچىشنى توسسا، ئاۋۋال مۇكانىڭ ئەپ ئۇچۇرىدىن چەكلەنگەن تەڭشەكلەرگە ئىجازەت بېرىڭ.</string>
     <string name="task_error">ۋەزىپىدە خاتالىق كۆرۈلدى: %1$s</string>
-    <string name="task_app_blocked">«%1$s» چەكلەنگەن قىلىپ تەڭشەلگەن، مۇكا ئۇنى ئاپتوماتىك ئوقۇيالمايدۇ ياكى مەشغۇلات قىلالمايدۇ. تەڭشەك › ئەپ زىيارىتى دىن ئىجازەت بەرگەندىن كېيىن قايتا سىناڭ.</string>
+    <string name="task_app_blocked">«%1$s» چەكلەنگەن قىلىپ تەڭشەلگەن، مۇكا ئۇنى ئاپتوماتىك ئوقۇيالمايدۇ ياكى مەشغۇلات قىلالمايدۇ. تەڭشەك › تېلېفون مەشغۇلاتى › ئەپ زىيارىتى دىن ئىجازەت بەرگەندىن كېيىن قايتا سىناڭ.</string>
     <string name="task_app_this_app">بۇ ئەپ</string>
-    <string name="task_app_access_unavailable">ئەپ زىيارىتى تەڭشىكىنى ئوقۇغىلى بولمىدى. تەڭشەك › ئەپ زىيارىتى دىن ئەسلىگە قايتۇرغاندىن كېيىن قايتا سىناڭ.</string>
     <string name="task_app_protected">بۇ كۆرۈنمە يۈزنى ئۆزىڭىز مەشغۇلات قىلىشىڭىز كېرەك، مۇكا ئاپتوماتىك بىر تەرەپ قىلالمايدۇ.</string>
     <string name="task_app_unverified">نۆۋەتتىكى ئەپنىڭ قايسى ئىكەنلىكىنى جەزملىگىلى بولمىدى، بۇ قېتىم مەشغۇلات داۋاملاشتۇرۇلمىدى. قايتا سىناڭ ياكى ئاۋۋال نىشان ئەپنى ئېچىڭ.</string>
     <string name="task_condition_interrupted">شەرت تەكشۈرۈشى ئۈزۈلۈپ قالدى</string>
@@ -76,19 +72,10 @@
     <string name="task_stopped_body">سىز بۇ ۋەزىپىنى توختاتتىڭىز</string>
     <string name="gate_user_on_page">سىز مەشغۇلات قىلىۋاتىسىز، مۇكا ۋاقىتلىق توختىدى</string>
     <string name="task_no_phone_helper_usb">تېلېفون ياردەمچىسى توختاپ قالدى (كۆپىنچە تېلېفون قايتا قوزغىتىلغان): مۇكانى ئېچىپ، USB قوزغىتىش بۇيرۇقىنى يەنە بىر قېتىم ئىجرا قىلىڭ، بۇيرۇقنى «تېلېفون مەشغۇلاتىنى تەڭشەش» تىن كۆچۈرگىلى بولىدۇ. تور بەت ۋە ھۆججەت تۈرىدىكى ئىشلار تەسىرگە ئۇچرىمايدۇ.</string>
-    <string name="drawer_screens">ئارقا سۇپا ئېكرانلىرى</string>
-    <string name="screens_title">ئارقا سۇپا ئېكرانلىرى</string>
-    <string name="screens_empty">ھازىر ئىجرا بولۇۋاتقان ۋەزىپە يوق.</string>
-    <string name="screens_note">ئىجرا بولۇۋاتقان ھەر بىر ۋەزىپە ئۆزىنىڭ ئارقا سۇپا ئېكرانىدا مەشغۇلات قىلىدۇ، ئېكرانىڭىزنى ئىگىلىمەيدۇ. بىر ۋەزىپىنى چېكىپ ئۇنىڭ سۆھبىتىگە قايتىڭ.</string>
-    <string name="screens_using_app">%1$s نى ئىشلىتىۋاتىدۇ</string>
-    <string name="screens_using_browser">توركۆرگۈنى ئىشلىتىۋاتىدۇ</string>
-    <string name="screens_no_app">تېخى ئەپ ئېچىلمىدى</string>
-    <string name="screens_app_unknown">قايسى ئەپ ئىشلىتىلىۋاتقانلىقىنى ۋاقتىنچە كۆرگىلى بولمىدى</string>
     <string name="screens_preview">كۆرۈنۈشنى كۆرۈش</string>
     <string name="screens_hide_preview">كۆرۈنۈشنى يىغىش</string>
     <string name="screens_waiting">كۈتۈۋاتىدۇ</string>
     <string name="screens_needs_you">بىر تەرەپ قىلىشىڭىزنى كۈتۈۋاتىدۇ</string>
-    <string name="screens_zoom">بۇ ئېكراننى چوڭايتىش</string>
     <string name="task_trigger_time_limit">قەرەللىك ۋەزىپىنىڭ ئىجراسى %1$d مىنۇتتىن ئېشىپ كەتكەچكە توختىتىلدى.</string>
     <string name="trigger_failed_streak">قەرەللىك ۋەزىپە ئۇدا %1$d قېتىم مەغلۇپ بولدى</string>
     <string name="trigger_failed_streak_hint">قەرەللىك ۋەزىپە بېتىدىن بۇ پىلاننى ۋاقىتلىق توختاتسىڭىز ياكى ئۆزگەرتسىڭىز بولىدۇ.</string>
@@ -96,4 +83,5 @@
     <string name="task_video_submitted">سىن ۋەزىپىسى تاپشۇرۇلدى</string>
     <string name="task_video_queued">سىن ۋەزىپىسى ئۆچرەتتە</string>
     <string name="task_video_running">سىن ھاسىل قىلىنىۋاتىدۇ…</string>
+    <string name="skill_learned_trial">مۇكا بىر ماھارەتنى ئۆگەندى، ئاۋۋال سىناپ ئىشلىتىلىدۇ: %1$s</string>
 </resources>

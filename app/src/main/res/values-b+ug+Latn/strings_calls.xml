@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_title">AI tëlëfon ëlish we qilish</string>
+    <string name="calls_title">AI tëlëfoni</string>
     <string name="calls_action_failed">Meshghulat tamamlanmidi, teyyarliq halitini tekshürüp qayta sinang</string>
     <string name="calls_ai_active">AI sözlishiwatidu</string>
     <string name="calls_answer_pending">Aptomatik ëlinish aldida</string>
@@ -12,12 +12,11 @@
     <string name="calls_sim">Tëlëfon qilidighan SIM karta</string>
     <string name="calls_default">Köngüldiki</string>
     <string name="calls_key_missing">Tëxi seplenmigen</string>
-    <string name="calls_profile">Sözlishish seplimisi</string>
     <string name="calls_auto_answer">Kelgen chaqiriqni aptomatik ëlish</string>
     <string name="calls_all_incoming">Barliq kelgen chaqiriqlarni ëlish</string>
     <string name="calls_all_note">Tizimlikte yoq nomurlar we yoshurun nomurlarni öz ichige alidu</string>
     <string name="calls_allowlist">Aptomatik ëlishqa yol qoyulghan nomurlar</string>
-    <string name="calls_privacy_note">Peqet AI ötküzüwalghan mezgildila tallan\'ghan awaz mulazimitige sözlishish üni ewetilidu, köngüldiki halette ün xatirisi saqlanmaydu, tëlëfon tengshikidin achqili bolidu. Tëkist xatirisi mushu üskünide shifirlinip saqlinidu, xalighan waqitta özingiz ötküzüwalalaysiz.</string>
+    <string name="calls_privacy_note">Sözlishish üni peqet AI tëlëfon alghandila awaz mulazimitige ewetilidu, köngüldiki halette ün ëlinmaydu.</string>
     <string name="calls_history_empty">AI sözlishish xatirisi yoq</string>
     <string name="calls_collapse">Yighish</string>
     <string name="calls_transcript">Tëkist xatirisini yëyish</string>
@@ -33,12 +32,9 @@
     <string name="calls_save">Saqlash</string>
     <string name="calls_cancel">Bikar qilish</string>
     <string name="calls_greeting">Bashlinish sözi</string>
-    <string name="calls_instructions">Sözlishish meqsiti we chüshendürüshi</string>
-    <string name="calls_duration">AI ning eng uzun sëkunt sani (0 cheksiz, 15–600)</string>
+    <string name="calls_greeting_empty">Bashlinish sözi dëyilmeydu, qarshi terepning awwal sözlishi kütülidu</string>
     <string name="calls_speaker">Awaz tembri nomuri</string>
     <string name="calls_audio_route">Sözlishish ün yoli</string>
-    <string name="calls_audio_verified">Bu üskünide sözlishishning ikki teripiningmu awazni angliyalaydighanliqi emeliy sinaldi</string>
-    <string name="calls_verify_note">Awwal qolda bir sinaq tëlëfoni qiling yaki ëling, ikki terepning awazi normal ikenlikini jezmligendin këyin, andin aptomatik tëlëfon ëlishni qozghiting.</string>
     <string name="calls_tool_state">Sözlishish haliti</string>
     <string name="calls_tool_dial">Tëlëfon qilish</string>
     <string name="calls_tool_hangup">Tëlëfonni qoyush</string>
@@ -63,7 +59,6 @@
     <string name="calls_no_transcript">Bu tëlëfonning tëkist xatirisi saqlanmighan.</string>
     <string name="calls_only_list">Peqet tizimliktiki nomurlarnila ëlish</string>
     <string name="calls_original_transcript">Sözlishish tëkistining esli nusxisi</string>
-    <string name="calls_rules">Aptomatik tëlëfon ëlish qa\'idisi</string>
     <string name="calls_setup_shell">Awwal Mukaning ichki yardemchisige ulang.</string>
     <string name="calls_sim_preferred">Köngüldiki nomur bësish SIM kartisi: %1$s</string>
     <string name="calls_sim_unavailable">Köngüldiki SIM ni ishletkili bolmaydu, qayta tallang.</string>
@@ -91,6 +86,9 @@
     <string name="calls_history_search">Nomur, netije yaki esli tëkistni izdesh</string>
     <string name="calls_history_write_failed">Mushu üskünidiki sözlishish xatirisini saqlash meghlup boldi, yëqinqi özgirishler saqlanmasliqi mumkin.</string>
     <string name="calls_instructions_entry">AI gha tapshuruq bërish</string>
+    <string name="calls_notes_moved_situation">Barliq tëlëfonlar</string>
+    <string name="calls_notes_moved_title">Sözlishish chüshendürüshi</string>
+    <string name="calls_instructions_count">%1$d tal</string>
     <string name="calls_live_transcript">Heqiqiy waqitliq tëkist</string>
     <string name="calls_live_waiting">Söhbet kütülüwatidu…</string>
     <string name="calls_cancel_ai_answer">AI ning tëlëfon ëlishini bikar qilish</string>
@@ -136,7 +134,7 @@
     <string name="calls_default_greeting">Yaxshimusiz, men Muka AI tëlëfon yardemchisi. Yetküzüp qoyidighan nëme gëpingiz bar?</string>
     <string name="calls_task_greeting">Yaxshimusiz, men Muka AI tëlëfon yardemchisi. Hazir sözlishishke qolayliqmu?</string>
     <string name="calls_closing_line">Waqitmu bir yerge bardi, bügünche mushunchilik bolsun. Xeyr xosh.</string>
-    <string name="calls_audio_probe_ready">Ün yoli ijra shertini hazirlidi, yenila emeliy üskünide qosh yönilishlik delillesh kërek</string>
+    <string name="calls_audio_probe_ready">Ün yoli ijra shertini hazirlidi</string>
     <string name="calls_audio_probe_unavailable">Ichki yardemchi tëlëfon ünini tekshürelmeydu</string>
     <string name="calls_history_summary_updated">Qisqiche mezmun yëngilandi</string>
     <string name="calls_voice_briefing_left_foreground">Aldi supidin ayrildi, nomur bësilmidi</string>
@@ -152,9 +150,15 @@
     <string name="calls_result_handed_off_to_dialer">AI toxtitildi, sözlishish sistëma nomur basquchigha tapshuruldi</string>
     <string name="calls_result_answer_canceled">Bu qëtimqi AI tëlëfon ëlishi bikar qilindi</string>
     <string name="calls_label_value">%1$s: %2$s</string>
-    <string name="calls_prepare_done">Tëlëfon hemrahi seplendi; bu tiptiki üskünining sözlishish ün iqtidarini yenila ayrim delillesh kërek</string>
+    <string name="calls_prepare_done">Tëlëfon hemrahi seplendi</string>
     <string name="calls_turned_off_dialer_works">AI tëlëfoni taqaldi, sistëma nomur basquchi adettikidek ishleydu</string>
     <string name="calls_audio_conflict_hint">Sözlishiwatqanda peqet bir terepla angliyalisa, tëlëfondiki bashqa iqtidar sözlishish ünini igiliwalghan bolushi mumkin, mesilen sözlishishni aptomatik ün\'ge ëlish, AI sözlishish yardemchisi. Taqap andin qayta sinang.</string>
     <string name="calls_audio_conflict_hint_xiaomi">Xiaomi, Redmi, POCO tëlëfonliri: sistëma «tëlëfon» tengshikidin «sözlishishni ün\'ge ëlish» tiki aptomatik ün\'ge ëlishni, shundaqla «小爱通话» (AI sözlishish yardemchisi) ni taqang.</string>
     <string name="calls_voice_openai_key">OpenAI API Key</string>
+    <string name="calls_audio_check_title">Ikki terepning awazi normalmu?</string>
+    <string name="calls_audio_check_text">Bayiqi AI tëlëfonida Muka bilen qarshi terep bir-birini angliyalidimu? Jezmliyelmisingiz bu tëlëfonning xatirisige qarap baqsingiz bolidu.</string>
+    <string name="calls_audio_check_ok">Normal</string>
+    <string name="calls_audio_check_bad">Normal emes</string>
+    <string name="calls_audio_check_off">Aptomatik tëlëfon ëlish taqaldi. «%1$s» din bashqa usulgha almashturghandin këyin qayta achsingiz bolidu.</string>
+    <string name="calls_audio_check_note">AI tunji qëtim tëlëfon ëlip bolghandin këyin, ikki terepning awazi normal yaki emeslikini sizdin bir qëtim soraydu; normal bolmisa aptomatik taqilidu.</string>
 </resources>

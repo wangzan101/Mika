@@ -5,7 +5,7 @@
     <string name="calls_nav_receive">تېلېفون ئېلىش</string>
     <string name="calls_nav_task">تېلېفون قىلىش</string>
     <string name="calls_rule_delay_summary">تېلېفون ئېلىشنى كۈتۈش: %1$d سېكۇنت</string>
-    <string name="calls_rule_scope">تېلېفون ئېلىش دائىرىسى</string>
+    <string name="calls_rule_scope">قايسى كەلگەن چاقىرىقلار ئېلىنىدۇ</string>
     <string name="calls_sim_ask_each_time">كۆڭۈلدىكى SIM بەلگىلەنمەيدۇ</string>
     <string name="calls_task_back_to_edit">قايتىپ ئۆزگەرتىش</string>
     <string name="calls_task_confirm_dial">جەزملەپ تېلېفون قىلىش</string>

@@ -3,7 +3,7 @@
     <string name="voice_hub_call_mode">Sözlishish usuli</string>
     <string name="voice_call_mode_standard_line">Ölchemlik · anglash → oylash → sözlesh</string>
     <string name="voice_call_mode_realtime_line">Heqiqiy waqitliq · %1$s</string>
-    <string name="call_mode_lead">Awazliq sözlishish we AI ning tëlëfon ëlish-qilishida qaysi usul ishlitilidighanliqi.</string>
+    <string name="call_mode_lead">Awazliq sözlishish we AI tëlëfonida qaysi usul ishlitilidu.</string>
     <string name="call_mode_standard">Ölchemlik</string>
     <string name="call_mode_standard_sub">Anglash → oylash → sözlesh, tallan\'ghan tonush modëli, söhbet modëli we biriktürüsh modëli ishlitilidu. Her bir jümlige bir qanche sëkunt kütüsh kërek.</string>
     <string name="call_mode_recommended">Tewsiye</string>

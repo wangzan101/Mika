@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 2adcd8fca6ae -->
+<!-- translated-from: README.md @ 94596e6b75a3 -->
 
 <div align="center">
 
@@ -10,11 +10,12 @@
 
 Eplerni meshghulat qilish, tor körüsh, kod ijra qilish, resim we sin hasil qilish, tëlëfon qobul qilish we tëlëfon qilish, tëlëfon sanliq melumatlirini oqush we yëzish qatarliqlarning hemmisini qilalaydu. U körünmeydighan arqa supa ëkranida ishleydu, siz tëlëfoningizni adettikidek ishlitiwërisiz.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/APK%20chüshürüsh-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="APK chüshürüsh" /></a> <a href="#üch-qedemde-bashlash"><img src="https://img.shields.io/badge/Üch%20qedemde%20bashlash-↓-555?style=for-the-badge" alt="Üch qedemde bashlash" /></a> <a href="../README.md"><img src="https://img.shields.io/badge/Höjjetler-qollanma-555?style=for-the-badge" alt="Höjjetler" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ug-Latn.dark.svg" /><img src="../media/readme/download.ug-Latn.light.svg" height="102" alt="APK chüshürüsh" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ug-Latn.dark.svg" /><img src="../media/readme/star.ug-Latn.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>Android 10+ · Ochuq kodluq we heqsiz · Mulazimëtir yoq · Root kërek emes</sub><br/>
+<sub><a href="#üch-qedemde-bashlash">Üch qedemde bashlash ↓</a> · <a href="../README.md">Höjjetler</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="Chüshürülüsh sani" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="Neshr" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift" /></a>
-
-<sub>Ochuq kodluq we heqsiz · mulazimëtir yoq · Root kërek emes</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mukani tonushturush kartoni: awwal Muka belgisi we «Tëlëfoningizda yashaydighan AI yardemchi» dëgen xet chiqidu; andin «Etraptiki üch sütlük chay dukinini sëlishturup jedwel qilip ber» dep bir ëghiz dëyilidu, siz tëlëfoningizni adettikidek körüwërisiz, Muka arqa supa ëkranida tamaq yetküzüsh epini ëchip dukanlarning bahasini bir-birlep sëlishturup, jedwel qilip söhbetke qayturidu; uningdin këyin heqiqiy tëlëfonda ëlin'ghan üch ëkran sini: torda ikki tëlëfonni sëlishturup jedwel qilish, 小红书 tiki tizimlikke qarap 大众点评 te üch dukanni saqliwëlish, hësabat talonigha qarap chiqim di'agrammisi sizish; axirida u qilalaydighan sekkiz türlük ish" />
 
@@ -72,11 +73,11 @@ Mundaqmu dësingiz bolidu:
 - **Ep meshghulati**: «Guruppida bügün nëmiler dëyilgenlikini yighinchaqlap ber»; köngüldiki reqemlik yardemchi qilip tengshigendin këyin, tok kunupkisini uzun bësipmu nöwettiki ëkran bilen bille chaqirghili bolidu<sub> (herqandaq epni ishliteleydu, Root kërek emes, bir-birlep maslashturush kërek emes; kirish, delillesh kodi we pul tölesh sizge qaldurulidu)</sub>
 - **Tor körüsh**: «Bu tingshighuchqa köpchilikning bergen bahasini izdep, artuqchiliqi we kemchilikini yighinchaqlap ber», «Bu ilmiy maqalining PDF höjjitini chüshürüp, uyghurchigha terjime qilip ber»<sub> (ichige kompyutër nusxiliq torkörgü ornitilghan, kirgen tor bëketler kirgen pëti turidu, chüshürüsh we yollashqa bolidu)</sub>
 - **Höjjet**: «Bu ünni tëkistke aylandurup, yighin xatirisi qilip retlep ber», «Bu bir qanche ëkran kesmisidiki jedwellerni bir Excel gha yighip ber»<sub> (her bir söhbetning öz Linux qum sanduqi bar, Python, Node we shell ijra qilalaydu)</sub>
-- **Hasil qilish**: bir resim ewetip «Teglikini dëngiz boyigha almashtur» deysiz; «Bu resim bilen 5 sëkuntluq sin yasap ber»<sub> (resim sizishqa OpenAI yaki Gemini, sin yasashqa Volcengine Ark (火山方舟) ning Seedance modëli ishlitilidu, hemmisige özingizning Key ishlitilidu)</sub>
+- **Hasil qilish**: bir resim ewetip «Teglikini dëngiz boyigha almashtur» deysiz; «Bu resim bilen 5 sëkuntluq sin yasap ber»<sub> (resim sizishqa OpenAI yaki Gemini, sin yasashqa Volcengine Ark (火山方舟) ning Seedance modëli yaki OpenAI ishlitilidu, hemmisige özingizning Key ishlitilidu)</sub>
 - **Tëlëfon**: «Ustamgha tëlëfon qilip, ete sa'et qanchide këlip hawa tengshigüchni rëmont qilalaydighanliqini sorap baq»; tëlëfonni qobul qilip bolghandin këyin, ishni dawamlashturidighan bir ündidar uchurinimu teyyarlap bëridu<sub> (ölchemlik halet: awaz tonush → sizning söhbet modëlingiz → awaz biriktürüsh, herqandaq modël bolidu; heqiqiy waqitliq haletnimu ishletkili bolidu: OpenAI Realtime yaki Volcengine Ark (火山方舟) ning Doubao (豆包) modëli)</sub>
-- **Tëlëfon sanliq melumati**: «Etiki yighinni sa'et 4 ke özgertip, qatnishidighanlargha qisqa uchur bilen uqtur», «Bayiqi delillesh kodi qanche idi», «Aware qilmasliq halitini ach, ete etigen sa'et 7 de taqa»<sub> (öchürüsh we qisqa uchur ewetishtin burun awwal sizdin soraydu)</sub>
+- **Tëlëfon sanliq melumati**: «Etiki yighinni sa'et 4 ke özgertip, qatnishidighanlargha qisqa uchur bilen uqtur», «Bayiqi delillesh kodi qanche idi», «Aware qilmasliq halitini ach, ete etigen sa'et 7 de taqa»
 - **Aptomatlashturush**: «淘宝, 京东 we 支付宝 ning kündilik yoqlimisini qilip qoy, buningdin këyin her küni sa'et 8 de aptomatik qil», «Bu malning bahasi 50 yüendin köp chüshse manga dep qoy»
-- **Kichik ep**: «Manga su ichish xatirisi yasap ber», «Bu hepte qanchilik su ichtim?»<sub> (muka söhbet ichide yasaydighan kichik qorallar, her birining öz sanliq melumati we körünme yüzi bar; qerellik wezipe we eskertishlermu uninggha xatiriliyeleydu)</sub>
+- **Kichik ep**: «Manga su ichish xatirisi yasap ber», «Bu hepte qanchilik su ichtim?»<sub> (Muka söhbet ichide yasaydighan kichik qorallar, her birining öz sanliq melumati we körünme yüzi bar; qerellik wezipe we eskertishlermu uninggha xatiriliyeleydu)</sub>
 
 ## Uni herqandaq yerdin chaqirghili bolidu
 
@@ -121,7 +122,7 @@ Andin mundaq dep bëqing: «Ete etigen 9:40 we 10:00 ge qongghuraqliq sa'et togh
 - **Këngeytish**: MCP mulazimetliri (Notion, GitHub qatarliqlarni yëtekchi boyiche ulighili bolidu) we qisturmilar; Feishu mashina adimi ([Feishu](../feishu.md)).
 - **Jeryanni tekshürgili bolidu**: her bir qedemde nëme chëkilgenliki we nëme kirgüzülgenlikini qayta körgili bolidu; Token ishlitish miqdari kün we mulazimet teminligüchi boyiche statistika qilinidu.
 
-Köngüldiki halet **sorash haliti**: peqet pul xejleydighan ishlardila (zakaz chüshürüsh, pul tölesh) awwal sizdin soraydu, bashqa ishlarni biwasite püttüridu. **aptonom halet**ke almashtursingizmu bolidu ([sorash we aptonom halet](../modes.md)). Her bir türning tepsilatini [iqtidarlarning tepsiliy chüshendürüshi](../features.md) din körüng.
+Peqet pul xejleydighan ishlardila (zakaz chüshürüsh, pul tölesh) awwal sizdin soraydu, bashqa ishlarni biwasite püttüridu ([qaysi ishlarda awwal sizdin soraydu](../modes.md)). Her bir türning tepsilatini [iqtidarlarning tepsiliy chüshendürüshi](../features.md) din körüng.
 
 <details>
 <summary>Ishlitish bilimi yëzilghan ep we tor bëketler (yëzilmighanlirinimu oxshashla ishletkili bolidu)</summary>
@@ -139,7 +140,7 @@ Aldin tengshelgen mulazimet teminligüchilerning toluq tizimliki we «Özi belgi
 
 ## Qaysi tëlëfonlarda ishletkili bolidu
 
-Android 10 din bashlap söhbetlishish, tor körüsh we höjjet bir terep qilishqa bolidu; eplerni meshghulat qilish üchün Android 12 kërek, **Android 14+ tewsiye qilinidu**. Tëlëfoningizning mas këlidighan-kelmeydighanliqini bilmemsiz? Tengshek › aliy › eslige keltürüsh we ongshash › **maslishishchanliqni özini tekshürüsh** ni ijra qiling, bir minuttek waqitta tügeydu, netijini bir chëkipla [bizge inkas qilsingiz](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) bolidu.
+Android 10 din bashlap söhbetlishish, tor körüsh we höjjet bir terep qilishqa bolidu; eplerni meshghulat qilish üchün Android 12 kërek, **Android 14+ tewsiye qilinidu**. Tëlëfoningizning mas këlidighan-kelmeydighanliqini bilmemsiz? Tengshek › tëlëfon meshghulati › **maslishishchanliqni özini tekshürüsh** ni ijra qiling, bir minuttek waqitta tügeydu, netijini bir chëkipla [bizge inkas qilsingiz](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) bolidu.
 
 <details>
 <summary>Tepsiliy telepler</summary>
@@ -155,9 +156,9 @@ Android 10 din bashlap söhbetlishish, tor körüsh we höjjet bir terep qilishq
 
 ## Shexsiy mexpiyetlik we bixeterlik
 
-- **Mukaning mulazimëtiri yoq**: dëgen gepliringiz we ëkran mezmuni peqet özingiz tengshigen modël mulazimet teminligüchisigila ewetilidu; API Key we eslime shifirlinip tëlëfonda saqlinidu, söhbet we ijra xatiriliri peqet mushu üskünidila saqlinidu, yëngilashni tekshürgende peqet GitHub we «Heqqide» bëtide körsitilgen yëngilash teswir bëketlirila ziyaret qilinidu (köngüldiki ehwalda ochuq, qoshush, öchürüsh yaki taqashqa bolidu).
-- Eslimige peqet siz ëniq dëgen mayilliq we usullarla xatirilinidu, körüsh, özgertish we öchürüshke bolidu; parol, delillesh kodi we karta nomuri xatirilenmeydu.
-- Üchinchi terep epliri we tor bëketlirini aptomatik meshghulat qilish ularning ishletküchi këlishimige xilap bolushi mumkin, özingiz höküm qiling. Muhim ishlarda sorash halitini ishliting hemde netijini tekshürüng ([mes'uliyetni kechürüm qilish bayanati](../disclaimer.md)). Ündidar qatarliq eplerning öz xeter kontrolluqi bar, aptomatik meshghulat qilin'ghanda bixeterlik xewpi eskertilishi yaki kirish cheklinishi mumkin: meshghulat qëtim sanini kontrol qiling, muhim hësabatlarda ëhtiyat bilen ishliting.
+- **Mukaning mulazimëtiri yoq**: dëgen gepliringiz we ëkran mezmuni peqet özingiz tengshigen modël mulazimet teminligüchisigila ewetilidu; API Key shifirlinip tëlëfonda saqlinidu, eslime, söhbet we ijra xatiriliri peqet mushu üskünidila saqlinidu (tëlëfon almashturghanda Android ning zapaslishi we üsküne köchürüshi bilen bille köchidu, Key köchmeydu), yëngilashni tekshürgende peqet GitHub we «Heqqide» bëtide körsitilgen yëngilash teswir bëketlirila ziyaret qilinidu (köngüldiki ehwalda ochuq, qoshush, öchürüsh yaki taqashqa bolidu).
+- Eslimige peqet siz ëniq dëgen mayilliq we usullarla xatirilinidu, körüsh, özgertish we öchürüshke bolidu; parol, delillesh kodi we karta nomuri peqet siz xatirileshni ëytqandila xatirilinidu.
+- Üchinchi terep epliri we tor bëketlirini aptomatik meshghulat qilish ularning ishletküchi këlishimige xilap bolushi mumkin, özingiz höküm qiling. Muhim ishlarda netijini tekshürüng ([mes'uliyetni kechürüm qilish bayanati](../disclaimer.md)). Ündidar qatarliq eplerning öz xeter kontrolluqi bar, aptomatik meshghulat qilin'ghanda bixeterlik xewpi eskertilishi yaki kirish cheklinishi mumkin: meshghulat qëtim sanini kontrol qiling, muhim hësabatlarda ëhtiyat bilen ishliting.
 
 <details>
 <summary><b>Köp uchraydighan so'allar</b></summary>
@@ -200,7 +201,7 @@ Flowchart LR
 - **Mesile inkas qilish**: [Issue yollang](https://github.com/wangzan101/Mika/issues/new/choose), eptiki «Heqqide › mesile inkas qilish» te di'agnoz uchurini qoshup ewetkili bolidu
 - **Töhpe qoshush**: eng asini melum bir ep yaki tor bëketke ishlitish bilimi toluqlap bërish (sap tëkist, kod yëzish kërek emes); kod töhpisimu qarshi ëlinidu, [töhpe qoshush qollanmisi](../../.github/CONTRIBUTING.zh-CN.md) gha qarang
 
-<p align="center">⭐ eger Muka waqtingizni tëjep bergen bolsa, bir Star bësip qoyung, tëximu köp kishi uni tapalisun.</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.ug-Latn.dark.svg" /><img src="../media/readme/star-card.ug-Latn.light.svg" width="640" alt="Eger Muka waqtingizni tëjep bergen bolsa, bir Star bësip qoyung, tëximu köp kishi uni tapalisun." /></picture></a></p>
 
 ## Star History
 

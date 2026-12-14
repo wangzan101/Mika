@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_title">Teshebbuskarliq iqtidari</string>
+    <string name="proactive_title">Uqturushlarni oqush</string>
     <string name="proactive_switch">Ëchish</string>
     <string name="proactive_listener">Anglash: %1$s</string>
     <string name="proactive_state_connected">Ulandi</string>
@@ -11,17 +11,7 @@
     <string name="proactive_inbox">Yëqinqi uqturushlar</string>
     <string name="proactive_inbox_empty">Tëxi yoq</string>
     <string name="proactive_history_more">Tëximu burunqiliridin yene %1$d bar</string>
-    <string name="proactive_apps">Bu eplerni oqush (%1$d tallandi)</string>
-    <string name="proactive_helper_grant">Muka yardemchisi arqiliq ijazet bërish</string>
-    <string name="proactive_helper_grant_body">Mukaning tëlëfon yardemchisi sistëma tengshikide Muka üchün «uqturushlarni ziyaret qilish ijaziti» ni achidu.\n\nBu bir sezgür ijazet, tëxnika jehettin barliq uqturushlarni oquyalaydu; Muka peqet siz bu bette tallighan eplernila oquydu. Uni xalighan waqitta sistëma tengshikidin qayturuwalalaysiz.</string>
-    <string name="proactive_helper_grant_confirm">Ijazet bërish</string>
-    <string name="proactive_helper_unavailable">Tëlëfon meshghulati tëxi teyyar emes. Awwal tengsheshni tamamlisingiz yaki yuqiridiki «ijazet bërishke bërish» ni ishletsingiz bolidu.</string>
-    <string name="proactive_helper_failed">Bu usulda ijazet bergili bolmidi, yuqiridiki «ijazet bërishke bërish» ni ishliting.</string>
-    <string name="proactive_off_note">Almashturghuch taqalsa: emdi oqulmaydu, ewetilmeydu; bir terep qilinip bolmighan uqturushlar we saqlan\'ghan uqturush esli tëkistliri öchürülidu. Yighinchaqlap chiqilghan tëmilar, alaqidashlar we her derijilik yighinchaqlar saqlap qëlinidu, öchürmekchi bolsingiz «Muka nëmilerni bildi» din öchürüng. Sistëmidiki uqturushlarni ziyaret qilish ijazitini sistëma tengshikidin özingiz qayturuwalghandila andin bikar bolidu.</string>
     <string name="proactive_triage_no_model">Tëxi modël seplenmigen, awwal tengshek › modël din tallang.</string>
-    <string name="proactive_triage_consent_title">Uqturushlar modëlgha ewetilemdu?</string>
-    <string name="proactive_triage_reconfirm">Mulazimet teminligüchi yaki modël özgerdi, waqitliq toxtitildi, qayta jezmlishingizni kütüwatidu.</string>
-    <string name="proactive_triage_reconfirm_action">Jezmlesh</string>
     <string name="proactive_triage_counts">Höküm kütüwatqini %1$d · höküm qilin\'ghini %2$d · meghlup bolghini %3$d · sowutuluwatqini %4$d</string>
     <string name="proactive_triage_sending">Bir türküm ewetiliwatidu</string>
     <string name="proactive_triage_state_tokens">Bügünki höküm qilish Token chëki tügidi, ete dawamliq höküm qilinidu.</string>
@@ -30,8 +20,6 @@
     <string name="proactive_triage_state_unreachable">Höküm qilishqa ishlitilidighan modëlgha ulan\'ghili bolmidi, bir azdin këyin aptomatik qayta sinaydu.</string>
     <string name="proactive_triage_retry">Höküm qilish meghlup bolghanlirini qayta sinash</string>
     <string name="proactive_triage_budget">Bügün %1$s ishlitildi / chëki %2$s Token, %3$d / %4$d qëtim telep</string>
-    <string name="proactive_triage_budget_title">Teshebbuskarliq iqtidarining künlük Token chëki</string>
-    <string name="proactive_triage_budget_sub">Bu chekke yetkendin yaki shu künlük telep %1$d qëtimgha toshqandin këyin, teshebbuskarliq iqtidari shu küni modëlni qayta chaqirmaydu. Höküm qilish her bir türning eng köp bolghanda %2$d%% ni ishlitidu, qalghini teshebbuskarliq iqtidarining bashqa ishlirigha qaldurulidu.</string>
     <string name="proactive_triage_ignore">Nezerdin saqit qilish</string>
     <string name="proactive_triage_remember">Xatirilesh</string>
     <string name="proactive_triage_surface">Eskertishke erziydu</string>
@@ -49,20 +37,26 @@
     <string name="notice_talk_intro">Uqturushlar ichidin %1$d ni tallap chiqtim, bir körüp bëqishingiz kërek bolushi mumkin:</string>
     <string name="notice_talk_more">Yene %1$d uqturush tizilmidi, eskertishni yene bir cheksingiz dawamini köreleysiz.</string>
     <string name="notice_talk_outro">Qaysisini bir terep qilishimni xalisingiz, biwasite jawab yazsingizla bolidu.</string>
-    <string name="proactive_status_consent">Uqturushlarning qaysi modëlgha ewetilidighanliqi tëxi jezmlenmidi</string>
     <string name="proactive_status_working">Ishlewatidu · bügün %1$d uqturush tapshuruwëlindi</string>
-    <string name="proactive_status_access">«Ep ziyariti» tengshikini oqughili bolmidi, teshebbuskarliq iqtidari waqitliq toxtap turidu: uqturush oqulmaydu, modëlghimu ewetilmeydu; yighilip bolghanlirigha tëgilmeydu. «Ep ziyariti» bëtide eslige qayturghandin këyin eslige këlidu.</string>
     <string name="proactive_apps_unreadable">Qaysi eplerni oqush tizimlikini oqughili bolmidi, hazir hëchqaysisi oqulmaydu. Qaytidin bir tallap chiqsingizla bolidu; ilgiri yighinchaqlan\'ghan mezmunlar tesirge uchrimaydu.</string>
     <string name="proactive_apps_unsaved">Bayiqi özgertishni saqlighili bolmidi (saqlash boshluqi toshqan bolushi mumkin). Yene bir qëtim tallang. Eger «oqumasliq» ni tallighan bolsingiz, bu ep alliqachan oqulmaydighan boldi.</string>
-    <string name="proactive_apps_more">Tëximu köp ep tallash</string>
-    <string name="proactive_apps_sub">Her bir ep mundaq bolalaydu: oqumasliq, töwen (peqet höküm qilish we eskertish), ottura (uningdin yighinchaqlashmu qilinidu), yuqiri (yighinchaqlan\'ghan nersilerni wezipige ëlip kirgili bolidu). Aktipliq derijisi «aktip» qa tengshelgende, «ottura» dikilermu wezipige ëlip kirilidu. Söhbet epliridikisi bashqilarning ëytqan sözliri, uni wezipige ëlip kirishke yol qoyushtin burun obdan oylining.</string>
-    <string name="proactive_known_sub">Tëma %1$d · alaqidash %2$d</string>
-    <string name="proactive_diag">Di\'agnoz</string>
-    <string name="proactive_footer_send">Modëlgha ewetilidighini: siz tallighan eplerning uqturush mawzusi, asasiy tëkisti we yëqinqi uchurliri, bir qëtimda peqet bir epningkila ewetilidu, siz jezmligen shu modëlgha ewetilidu; buningdin bashqa ep bolaq nami, guruppa söhbiti yaki shexsiy söhbet ikenliki, her bir uqturushni achqan yaki siyrip tashlighanliqingiz, shundaqla eng köp bolghanda 30 mewjut tëmining nami bille ewetilidu. Künlük, heptilik, ayliq yighinchaqlashta peqet yëzilip bolghan jümlilerla ishlitilidu, uqturushning esli tëkisti qayta ewetilmeydu. Shu künlük yighinchaqqa söhbetning namimu qoshulidu.</string>
-    <string name="proactive_footer_store">Bu tëlëfonda shifirlinip saqlinidighini: qisqa tëmilar; siz bilen söhbetleshken kishiler we guruppilarning nami, perez qilin\'ghan munasiwet. Höküm netijisi peqet ichki saqlighuchtila turidu. Siz eskertishni achqanda, shu bir qanche uqturush bir söhbetke yëzilip, bashqa söhbetlerge oxshash saqlinidu; uning ichide dawamliq sözlisingiz, bu tëkistler ish qilidighan modëlgha ewetilidu. Almashturghuchni taqash yaki «Muka nëmilerni bildi» diki mezmunlarni öchürüsh, tazilash bu söhbetni öchürmeydu.</string>
-    <string name="proactive_footer_digest">«Shu künlük uchur yighinchiqi» ochuq, shunga yene bularmu saqlinidu: uqturushning esli tëkisti (eng köp bolghanda 2 kün), yighinchaqlan\'ghan jümliler (8 kün), künlük yighinchaq (35 kün), heptilik yighinchaq (26 hepte) we ayliq yighinchaq (2 yil).</string>
-    <string name="proactive_footer_no_text">Siz achqan eskertishlerdin bashqa, uqturushning esli tëkisti saqlanmaydu: peqet bir terep qilinip bolghuche ichki saqlighuchtila turidu.</string>
-    <string name="proactive_app_off">Oqumasliq</string>
-    <string name="proactive_app_off_sub">Uning uqturushliri oqulmaydu. Uning saqlan\'ghan uqturush esli tëkistliri we yighinchaqtiki uningdin kelgen jümliler öchürülidu; tëmilar we alaqidashlar saqlap qëlinidu.</string>
-    <string name="proactive_consent_body">Siz tallighan eplerning uqturush tëkisti (mawzu, asasiy tëkist we yëqinqi uchurlar) %1$s ning %2$s modëligha ewetilidu, bu qaysilirining eskertishke erziydighanliqini höküm qilish hemde ulardin qisqa tëmilarni, shundaqla siz bilen söhbetleshken kishiler we guruppilarning nami, perez qilin\'ghan munasiwitini yighinchaqlash üchün ishlitilidu. Yighinchaqlan\'ghan mezmunlar bu tëlëfonda shifirlinip saqlinidu.\n\nKëyin mulazimet teminligüchi yaki modël özgerse waqitliq toxtitilip, qayta jezmlishingizni kütidu. Omumiy almashturghuchni taqisingiz emdi ewetilmeydu.</string>
+    <string name="proactive_apps_auto_note">Achqanda da\'im uchur ewetidighan epler aldin tallap qoyuldi, özgertsingiz bolidu.</string>
+    <string name="proactive_footer">Uqturush tëkisti siz tallighan modëlgha ewetilidu; esli tëkist tëlëfonda shifirlinip eng köp 2 kün saqlinidu.</string>
+    <string name="proactive_apps_title">Qaysi epler oqulidu</string>
+    <string name="proactive_apps_search">Ep izdesh</string>
+    <string name="proactive_apps_reading">Oquluwatidu · %1$d</string>
+    <string name="proactive_apps_others">Bashqa epler · %1$d</string>
+    <string name="proactive_apps_none">Hemmisini bikar qilish</string>
+    <string name="proactive_apps_none_body">Ularning uqturushliridin ögen\'gen tëmilar we alaqidashlarmu bille öchürülidu.</string>
+    <plurals name="proactive_apps_count">
+        <item quantity="one">%1$d ep</item>
+        <item quantity="other">%1$d ep</item>
+    </plurals>
+    <plurals name="proactive_apps_none_q">
+        <item quantity="one">Bu %1$d ep emdi oqulmisunmu?</item>
+        <item quantity="other">Bu %1$d ep emdi oqulmisunmu?</item>
+    </plurals>
+    <string name="proactive_unauthorized">Uqturushlarni oqush ijaziti tëxi yoq</string>
+    <string name="proactive_grant">Ijazet bërish</string>
+    <string name="proactive_diag_title">Uqturush oqush diyagnozi</string>
 </resources>

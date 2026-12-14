@@ -44,7 +44,6 @@
     <string name="err_double_click">Qosh chëkishni qollimaydu</string>
     <string name="err_app_blocked">Ep cheklen\'gen</string>
     <string name="err_app_unverified">Qaysi ep ikenlikini jezmligili bolmidi</string>
-    <string name="err_app_unavailable">Ep ziyariti tengshikini ishletkili bolmaydu</string>
     <string name="err_app_protected">Qoghdalghan epni aptomatik meshghulat qilghili bolmaydu</string>
     <string name="verify_passed">Tekshürüshtin ötti</string>
     <string name="verify_unverified">Delilligili bolmidi</string>
@@ -95,6 +94,4 @@
     <string name="timeline_running">Dawamlishiwatidu</string>
     <string name="timeline_step_limit">Qedem sani</string>
     <string name="timeline_step_limit_value">%1$d / %2$d</string>
-    <string name="timeline_token_budget">Token xam choti</string>
-    <string name="timeline_token_budget_value">%1$s / %2$s</string>
 </resources>

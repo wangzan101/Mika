@@ -67,4 +67,6 @@
     <string name="region_capture_text_place">Tëkistni qoyush</string>
     <string name="region_capture_frozen">Tonglitilghan ëkran</string>
     <string name="region_capture_rotated">Ëkran aylandi, bu qëtimqi rayon kësish bikar qilindi</string>
+    <string name="capsule_look_group">Körünüshi</string>
+    <string name="capsule_assistant_group">Kapsulsizmu Mukani chaqirghili bolidu</string>
 </resources>

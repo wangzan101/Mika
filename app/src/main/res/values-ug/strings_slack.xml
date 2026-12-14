@@ -2,7 +2,6 @@
 <resources>
     <string name="slack_title">Slack</string>
     <string name="slack_entry_subtitle">Socket Mode ئارقىلىق Slack شەخسىي سۆھبىتىدە مۇكاغا بۇيرۇق بېرىش</string>
-    <string name="slack_intro">ئۆزىڭىزنىڭ Slack ئەپى ئارقىلىق شەخسىي سۆھبەتتە مۇكا بىلەن سۆزلىشىڭ. ھېچقانداق ئاممىۋى تور مۇلازىمېتىرى كېرەك ئەمەس.</string>
     <string name="slack_entry_unbound">ئۇلانمىغان</string>
     <string name="slack_entry_paused">ۋاقىتلىق توختىتىلدى</string>
     <string name="slack_entry_connected">ئۇلاندى</string>
@@ -43,7 +42,6 @@
     <string name="slack_workspace_label">خىزمەت رايونى</string>
     <string name="slack_owner_label">باغلانغان ئىگىسى</string>
     <string name="slack_receive_title">Slack ئۇچۇرلىرىنى قوبۇل قىلىش</string>
-    <string name="slack_receive_subtitle">شەخسىي سۆھبەت ئۇچۇرلىرىڭىزنى قوبۇل قىلىش ئۈچۈن ئارقا سۇپىدا Slack ئۇلىنىشىنى ساقلاپ تۇرۇش</string>
     <string name="slack_unlock_title">يىراقتىن ئېكراننى يورۇتۇش ۋە قۇلۇپ ئېچىش</string>
     <string name="slack_unlock_subtitle">كۆڭۈلدىكى ھالەتتە تاقاق. ئېچىلغاندىن كېيىن، Slack شەخسىي سۆھبىتىدە ئۇچۇر ئەۋەتكىنىڭىزدە تېلېفون ئېكرانى قۇلۇپلانغان بولسا، مۇكانىڭ ساقلانغان پارول بىلەن ئېكران قۇلۇپىنى ئېچىشىغا ئىجازەت بېرىلىدۇ.</string>
     <string name="slack_actions_section">مەشغۇلات</string>
@@ -67,9 +65,8 @@
     <string name="slack_notif_turn_off">تاقاش</string>
     <string name="slack_open_short">ئېچىش</string>
     <string name="slack_step1_item1_title">1. ئەپ سەپلىمىسىنى كۆچۈرۈش</string>
-    <string name="slack_step1_item1_sub">ئالدىن تەييارلانغان Slack ئەپ سەپلىمىسىنى بىر چېكىپلا كۆچۈرۈڭ، ھەر بىر ئىجازەتنى قولدا تاللاش كېرەك ئەمەس.</string>
     <string name="slack_step1_item2_title">2. Slack ئەپىنى قۇرۇش ۋە قاچىلاش</string>
-    <string name="slack_step1_item2_sub">چېكىپ ئېچىڭ → Create New App → From a manifest، خىزمەت رايونىنى تاللاپ، سەپلىمىنى چاپلاپ Install to Workspace نى چېكىڭ.</string>
+    <string name="slack_step1_item2_sub">«ئېچىش» نى چېكىڭ → Create New App → From a manifest، سەپلىمىنى چاپلاپ، Install to Workspace نى چېكىڭ.</string>
     <string name="slack_step1_item3_title">3. ئىككى بەلگىنى (token) چاپلاش</string>
     <string name="slack_step1_item3_sub">Basic Information → App-Level Tokens دىن connections:write ئىجازىتى بار xapp- بەلگىسىنى ھاسىل قىلىڭ؛ OAuth &amp; Permissions دىن xoxb- بەلگىسىنى كۆچۈرۈڭ.</string>
     <string name="slack_tokens_label">ئەپ ۋە ماشىنا ئادەم بەلگىلىرى (token)</string>
@@ -84,7 +81,8 @@
     <string name="slack_supported">قوللايدۇ</string>
     <string name="slack_footer">شەخسىي سۆھبەت: پەقەت سىز جۈپلىگەن Slack ھېساباتىلا بۇ يەردە مۇكا بىلەن سۆزلىشەلەيدۇ. «مۇلازىمېتىر ۋە گۇرۇپپا سۆھبىتى» نى ئاچمىغان بولسىڭىز، خىزمەت رايونى قاناللىرى ۋە باشقا كىشىلەرنىڭ ھەممىسى نەزەردىن ساقىت قىلىنىدۇ. بەلگىلەر (token) مۇشۇ ئۈسكۈنىدە بىخەتەر ساقلىنىدۇ.</string>
     <string name="slack_group_step1_title">1. ئەپنىڭ @ نى تاپشۇرۇۋالالىشىغا يول قويۇش</string>
-    <string name="slack_group_step1_sub">مۇكا تەمىنلىگەن سەپلىمە بىلەن يېڭىدىن قۇرۇلغان ئەپتە بۇ تەييار. كونا ئەپ: Slack ئەپ باشقۇرۇش سۇپىسىدىكى OAuth &amp; Permissions غا app_mentions:read نى، Event Subscriptions غا app_mention نى قوشۇپ، ئاندىن Reinstall to Workspace نى چېكىڭ.</string>
+    <string name="slack_group_step1_sub">مۇكا بەرگەن سەپلىمە بىلەن يېڭى قۇرۇلغان ئەپنى ئۆزگەرتىش كېرەك ئەمەس؛ كونا ئەپنى ئۆزگەرتىش ئۇسۇلى تەپسىلاتتا.</string>
+    <string name="slack_group_old_app">كونا ئەپ @ نى تاپشۇرۇۋېلىشى ئۈچۈن: OAuth &amp; Permissions غا app_mentions:read نى، Event Subscriptions غا app_mention نى قوشۇپ، ئاندىن Reinstall to Workspace نى چېكىڭ.</string>
     <string name="slack_group_step2_title">2. ئەپنى قانالغا تەكلىپ قىلىش</string>
     <string name="slack_group_step2_sub">قانالدا /invite @Mika نى ئەۋەتىڭ (ئۆزىڭىزنىڭ ئەپ نامىغا ئالماشتۇرۇڭ).</string>
     <string name="slack_group_step3_title">3. ئەپنى @ قىلىش</string>

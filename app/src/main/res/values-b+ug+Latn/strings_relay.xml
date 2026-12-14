@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relay_transport">Yiraqtin</string>
     <string name="relay_pair_title">Yiraqtiki tor ötkilini jüplesh</string>
     <string name="relay_pair_sub">Tor ötkilining tor bëtide jüplesh kodi hasil qilip, andin töwendiki uchurlarni toldurung.</string>
     <string name="relay_gateway">Tor ötkili adrësi</string>
@@ -28,4 +27,5 @@
     <string name="relay_intro">Tor ötkili eslide Wi-Fi / yerlik tor arqiliq ewetilidighan CLI we MCP teleplirini tëlëfon\'gha yollap bërip, yiraqtin ziyaret qilishni emelge ashuridu. Ishlitishtin burun, tor ötkilini özingizning ammiwi tor mulazimëtirigha orunlashturushingiz kërek.</string>
     <string name="relay_device_access">Tor ötkili arqiliq oyghitish we qulup ëchishqa ijazet bërish</string>
     <string name="relay_device_access_sub">Köngüldiki halette taqaq. Yene mushu bettiki «yiraqtin ëkranni yorutush we qulup ëchishqa ijazet bërish» nimu ëchish kërek; ikkilisi ëchilghanda, ziyaret belgisige (token) ige kishi intërnët arqiliq bu tëlëfonni oyghitalaydu we qulupini achalaydu.</string>
+    <string name="relay_unpaired">Jüplenmigen</string>
 </resources>

@@ -17,13 +17,12 @@
     <string name="chat_example_replace_action">Deslepki nusxini almashturush</string>
     <string name="recommendations_title">Köp ishlitilidighan wezipiler</string>
     <string name="recommendations_drag">Sörep tertipini tengshesh</string>
-    <string name="recommendations_drag_hint">Ong tereptiki tutquchni sörep körsitish tertipini tengsheng.</string>
+    <string name="recommendations_drag_hint">Ong tereptiki tutquchni sörep tertipni tengsheng, sol tereptiki ëlish belgisini chëkip öchürüng.</string>
     <string name="recommendations_move_up">Yuqirigha yötkesh</string>
     <string name="recommendations_move_down">Töwen\'ge yötkesh</string>
     <string name="recommendations_add">Köp ishlitilidighan wezipe qoshush</string>
     <string name="recommendations_edit">Köp ishlitilidighan wezipini tehrirlesh</string>
     <string name="recommendations_empty">Tëxi köp ishlitilidighan wezipe yoq</string>
-    <string name="recommendations_empty_sub">Qoshulghandin këyin yëngi söhbetning bash bëtide körünidu</string>
     <string name="recommendations_title_label">Mawzu</string>
     <string name="recommendations_prompt_label">Wezipe mezmuni</string>
     <string name="recommendations_delete">Öchürüsh</string>
@@ -37,7 +36,7 @@
     <string name="recommendations_unreadable">Saqlan\'ghan köp ishlitilidighan wezipilerni oqughili bolmidi, waqtinche özgertkili bolmaydu.</string>
     <string name="recommendations_reset">Tazilap qaytidin bashlash</string>
     <string name="recommendations_reset_body">Oqughili bolmighan höjjet bir quruq tizimlik bilen almashturulidu.</string>
-    <string name="recommendations_footer">Yëngi söhbetning bash bëtide bir wezipini cheksingiz, eskertme söz kirgüzüsh ramkisigha toldurulidu, aptomatik ewetilmeydu.</string>
+    <string name="recommendations_footer">Birni cheksingiz, yëngi söhbet ëchilip, u kirgüzüsh ramkisigha toldurulidu, körüp bolup andin eweting. Özgertish, öchürüsh yaki tertipni tengshesh üchün ong üstidiki «tehrirlesh» ni chëking.</string>
     <string name="share_draft_replace_body">Hembehirlen\'gen mezmun nöwettiki deslepki nusxining ornini alidu.</string>
     <string name="chat_working_on">%1$s ni meshghulat qiliwatidu</string>
     <string name="chat_working">Bir terep qiliwatidu</string>
@@ -58,7 +57,7 @@
     <string name="chat_missing">Yene kem: %1$s</string>
     <string name="chat_go_settings">Tengsheshke bërish</string>
     <string name="chat_menu">Tizimlik</string>
-    <string name="drawer_personal">Shexsiy yardemchi</string>
+    <string name="personal_history_title">Shexsiy yardemchi</string>
     <string name="chat_new">Yëngi söhbet</string>
     <string name="chat_expand_steps">Qedemlerni yëyish</string>
     <string name="chat_view_process">Jeryanni körüsh</string>
@@ -83,8 +82,14 @@
     <string name="drawer_phone_not_ready">Tëlëfon meshghulati tëxi teyyar emes</string>
     <string name="all_ready">Hemme teyyar</string>
     <string name="drawer_plans">Qerellik wezipe</string>
-    <string name="memory_and_skills">Este saqlash we maharet</string>
     <string name="drawer_browser">Torkörgü</string>
+    <string name="drawer_all_features">Tëximu köp</string>
+    <string name="drawer_nav_pinned_hint">Yan baldaqta körsitilidu</string>
+    <string name="drawer_nav_more_hint">«Tëximu köp» ke yighilidu</string>
+    <string name="drawer_nav_move_up">Yuqirigha yötkesh</string>
+    <string name="drawer_nav_move_down">Töwen\'ge yötkesh</string>
+    <string name="drawer_nav_pin">Yan baldaqqa qoyush</string>
+    <string name="drawer_nav_unpin">Yan baldaqtin ëliwëtish</string>
     <string name="drawer_recent">Yëqinqi</string>
     <string name="drawer_delete_title">Bu söhbetni öchüremsiz?</string>
     <string name="drawer_delete_body">«%1$s» we uning ichidiki höjjetlerning hemmisi öchürülidu.</string>
@@ -264,7 +269,6 @@
     <string name="chat_usage_view_details">Token ishlitish miqdarini körüsh</string>
     <string name="chat_task_cost_estimate">Texminen %1$s</string>
     <string name="chat_task_cost_partial">%1$s (bir qismi)</string>
-    <string name="chat_task_cost_unavailable">Chiqimni waqtinche mölcherligili bolmaydu</string>
     <string name="follow_up_steer">Yëteklesh</string>
     <string name="follow_up_queue">Öchiret</string>
     <string name="follow_up_queue_hint">Nöwettiki wezipe axirlashqandin këyin aptomatik bashlinidu</string>
@@ -294,7 +298,8 @@
     <string name="chat_example_schedule">Her küni etigen sa\'et 8 de bügünki hawarayini tekshürüshni eskerting</string>
     <string name="chat_empty_value">Bir ëghiz söz qilsingizla, Muka ishingizni püttürüp bëridu</string>
     <string name="saved_task_save">Köp ishlitilidighan wezipe qilip saqlash</string>
-    <string name="task_field_add">Toldurush türi qoshush</string>
+    <string name="task_field_add">Her qëtim toldurulidighan bosh orun</string>
+    <string name="task_field_hint">Mesilen «sheher»: bu wezipini her qëtim ishletkende, awwal nëme tolduridighanliqingiz sorilidu.</string>
     <string name="task_field_name">Toldurush türining nami</string>
     <string name="task_field_name_invalid">Nam 1–40 herp bilen cheklinidu, chong tirnaq yaki qur almashturushni öz ichige alsa bolmaydu.</string>
     <string name="task_field_insert">Qisturush</string>
@@ -308,9 +313,6 @@
     <string name="plus_skills_empty">Tëxi shexsiy maharet yoq. Muka muweppeqiyetlik tamamlan\'ghan wezipilerdin ögen\'gen maharetler bu yerde körünidu.</string>
     <string name="plus_clipboard_empty">Chaplash taxtisida chaplighili bolidighan tëkist yoq</string>
     <string name="plus_skill_directive">«%1$s» maharitini ishlitip:</string>
-    <string name="plus_reuse">Köp ishlitilidighan</string>
-    <string name="plus_reuse_hint">Ibare · tizimlik · jeryan</string>
-    <string name="plus_reuse_phrases">Köp ishlitilidighan ibariler</string>
     <string name="drawer_calls">AI tëlëfoni</string>
     <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">Eng yëqin qehwexanigha yol bashlang</string>
@@ -342,4 +344,8 @@
     <string name="chat_edited_resend">Qayta ewetish</string>
     <string name="chat_resend_edited_title">Tehrirlen\'gen uchurni qayta ewetish</string>
     <string name="chat_hide_edits">Tehrirleshni yighish</string>
+    <string name="recommendations_edit_list">Tehrirlesh</string>
+    <string name="drawer_nav_drag_hint">Uzun bësip sörep tertipleng</string>
+    <string name="drawer_update">Yëngilash</string>
+    <string name="plus_no_attach">Bu tëlëfonda resim we höjjet ewetkili bolmaydu (Mukaning höjjet bir terep qilidighan ijra muhiti peqet 64 bitliq ARM tëlëfonlirinila qollaydu).</string>
 </resources>

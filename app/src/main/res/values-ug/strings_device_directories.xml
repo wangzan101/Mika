@@ -1,30 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">تېلېفون مۇندەرىجىلىرى</string>
-    <string name="device_dirs_explanation">مۇندەرىجە يىپ ئۇچى مۇكانىڭ ھۆججەت ئىزدىشىگە ياردەم بېرىدۇ. يىپ ئۇچى قوشۇش كىرىش ئىجازىتى بەرمەيدۇ؛ ساقلانغان مۇندەرىجىگە ئايرىم ئىجازەت بېرىڭ.</string>
-    <string name="device_dirs_authorize">بۇ مۇندەرىجىنى ئوقۇشقا يول قويۇش</string>
+    <string name="device_dirs_title">قىسقۇچ زىيارىتى</string>
+    <string name="device_dirs_group">مۇكا ئوقۇيالايدىغان قىسقۇچلار</string>
+    <string name="device_dirs_entry">قىسقۇچ زىيارىتى</string>
+    <string name="device_dirs_add">قىسقۇچ قوشۇش</string>
     <string name="device_dirs_recursive">تارماق مۇندەرىجىلەرنى ئۆز ئىچىگە ئالىدۇ</string>
-    <string name="device_dirs_not_synced">ئىجازەت تېخى ماس قەدەملەنمىدى</string>
-    <string name="device_dirs_synced">ئىجازەت ماس قەدەملەندى</string>
-    <string name="device_dirs_retry_sync">ماس قەدەملەشنى قايتا سىناش</string>
-    <string name="device_dirs_edit_path">مۇندەرىجە يولىنى تەھرىرلەپ قايتا سىناڭ.</string>
-    <string name="device_dirs_not_authorized">تېخى ئىجازەت بېرىلمىدى</string>
-    <string name="device_dirs_write_failed">مۇندەرىجە تەڭشىكىنى ساقلىغىلى بولمىدى، ئەپنى قايتا قوزغىتىپ قايتا سىناڭ.</string>
-    <string name="device_dirs_add">مۇندەرىجە يىپ ئۇچى قوشۇش</string>
-    <string name="device_dirs_edit">مۇندەرىجە يىپ ئۇچى</string>
-    <string name="device_dirs_name">نامى</string>
-    <string name="device_dirs_path">تېلېفون مۇندەرىجە يولى</string>
-    <string name="device_dirs_description">قىسقىچە تونۇشتۇرۇش</string>
-    <string name="device_dirs_invalid">نامىنى ۋە تەكرارلانمايدىغان تېلېفون ئورتاق ساقلىغۇچ يولىنى تولدۇرۇڭ.</string>
-    <string name="device_dirs_delete">يىپ ئۇچىنى ئۆچۈرۈش</string>
+    <string name="device_dirs_available">ئوقۇغىلى بولىدۇ</string>
+    <string name="device_dirs_unreadable">ئوقۇغىلى بولمايدۇ</string>
+    <string name="device_dirs_repick">قايتا تاللاش</string>
+    <string name="device_dirs_remove">چىقىرىۋېتىش</string>
+    <string name="device_dirs_manual">يولنى قولدا تولدۇرۇش</string>
+    <string name="device_dirs_path_invalid">تېلېفوننىڭ ئورتاق ساقلىغۇچىدىكى مۇندەرىجىنى تولدۇرۇڭ، مەسىلەن /sdcard/Download</string>
     <string name="device_dirs_save">ساقلاش</string>
     <string name="device_dirs_cancel">بىكار قىلىش</string>
-    <string name="device_dirs_available">پەقەت ئوقۇغىلى ۋە ئەكىرگىلىلا بولىدۇ</string>
-    <string name="device_dirs_missing">مۇندەرىجە مەۋجۇت ئەمەس</string>
-    <string name="device_dirs_denied">كىرىش ئىجازىتى يوق</string>
-    <string name="device_dirs_unknown">ھالىتىنى ھازىرچە بىلگىلى بولمايدۇ</string>
-    <string name="device_dirs_entry">تېلېفون مۇندەرىجە يىپ ئۇچى</string>
-    <string name="device_dirs_source_preset">سىستېما ئالدىن بەلگىلىگەن</string>
-    <string name="device_dirs_source_user">ئىشلەتكۈچى تولدۇرغان</string>
-    <string name="device_dirs_source_mika">مۇكا يېڭىلىغان</string>
+    <string name="device_dirs_footer">تاللانغان قىسقۇچلارنى مۇكا ئوقۇيالايدۇ؛ يېزىشقا ئىجازەت بېرىلگەنلىرىگە تېكىستنىمۇ ساقلىيالايدۇ.</string>
+    <string name="device_dirs_write_failed">مۇندەرىجە تەڭشىكىنى ساقلىغىلى بولمىدى، ئەپنى قايتا قوزغىتىپ قايتا سىناڭ.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="one">%1$d قىسقۇچ</item>
+        <item quantity="other">%1$d قىسقۇچ</item>
+    </plurals>
 </resources>

@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="folder_grant_choose_readonly">پەقەت ئوقۇشقىلا بولىدىغان قىسقۇچنى تاللاش</string>
-    <string name="folder_grant_choose">ئوقۇپ-يازغىلى بولىدىغان قىسقۇچنى تاللاش</string>
     <string name="folder_grant_writable">ئوقۇغىلى ۋە ساقلىغىلى بولىدۇ</string>
-    <string name="folder_grant_readonly">پەقەت ئوقۇغىلىلا بولىدۇ</string>
-    <string name="folder_grant_unavailable">قىسقۇچنى ئىشلەتكىلى بولمايدۇ، قايتا تاللاڭ</string>
-    <string name="folder_grant_revoke">ئىجازەتنى بىكار قىلىش</string>
-    <string name="folder_grant_loading">قىسقۇچنى ئوقۇۋاتىدۇ…</string>
     <string name="folder_grant_error">قىسقۇچقا كىرگىلى بولمىدى، ئوقۇغىلى بولىدىغان قىسقۇچنى قايتا تاللاڭ.</string>
     <string name="tool_list_folder_files">ئىجازەت بېرىلگەن قىسقۇچنى كۆرۈش</string>
 </resources>

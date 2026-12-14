@@ -88,7 +88,7 @@ class ReadmeTranslationsTest {
         private fun sections(text: String) = prose(text).count { it.startsWith("## ") }
 
         /** 图片文件名里的语言段,和 TRANSLATIONS 加英文对得上。 */
-        private val LANGUAGE = Regex("""\.(en|zh-CN|zh-Hant|ja|ko|es|tr|vi|pt|ru|id|ar|fa)\.(?=[^/]+$)""")
+        private val LANGUAGE = Regex("""\.(en|zh-CN|zh-Hant|ja|ko|es|tr|vi|pt|ru|id|ar|fa|ug-Latn|ug)\.(?=[^/]+$)""")
         private val IMAGE = Regex("""<img\s[^>]*\bsrc="([^"]+)"|!\[[^\]]*]\(([^)\s]+)""")
 
         /** [text] 里的本地图片,按所在文件 [path](相对仓库根目录)的目录解析成仓库里的路径,各语言的相对写法不同也能比。 */

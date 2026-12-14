@@ -2,7 +2,7 @@
 <resources>
     <string name="miniapp_flag_title">كىچىك ئەپ</string>
     <string name="dev_miniapp_selftest">كىچىك ئەپ ئامبىرىنى ئۆزىنى تەكشۈرۈش</string>
-    <string name="dev_miniapp_selftest_sub">تېلېفوندىكى سانداننى ۋە كۆرۈنمە يۈزنىڭ سىناق ئىجراسىنى تەكشۈرىدۇ</string>
+    <string name="dev_miniapp_selftest_sub">ساندان ۋە كۆرۈنمە يۈزنى سىناپ ئىجرا قىلىش</string>
     <string name="dev_miniapp_selftest_running">تەكشۈرۈلۈۋاتىدۇ…</string>
     <string name="dev_miniapp_selftest_passed">ھەممىسى ئۆتتى</string>
     <string name="dev_miniapp_selftest_failed">%1$d تۈر ئۆتمىدى: %2$s</string>
@@ -40,11 +40,7 @@
     <string name="miniapp_suggestion">مۇكانىڭ تەكلىپى: %1$s</string>
     <string name="miniapp_suggestion_yes">ماقۇل</string>
     <string name="miniapp_suggestion_no">كېرەك ئەمەس</string>
-    <string name="miniapp_paused">مۇكا ۋاقىتلىق توختىتىلدى: بۇ يەردە ئادەتتىكىدەك كۆرگىلى ۋە خاتىرىلىگىلى بولىدۇ، مۇكا ۋە AI غا تاپشۇرۇلغان ئىشلار ئەسلىگە كەلگەندىن كېيىن قىلىنىدۇ.</string>
     <string name="miniapp_unavailable">بۇ كىچىك ئەپ ئەمدى مەۋجۇت ئەمەس</string>
-    <string name="dev_miniapp_samples">ئۈلگە كىچىك ئەپلەرنى قاچىلاش</string>
-    <string name="dev_miniapp_samples_sub">ھېسابات دەپتىرى، باھا كۆزىتىش، يۈك ئېلىش كودى دېگەن ئۈچ ئۈلگىنى قاچىلاپ، ئاندىن ھېسابات دەپتىرىنى ئاچىدۇ</string>
-    <string name="dev_miniapp_samples_failed">قاچىلانمىدى: %1$s</string>
     <string name="miniapp_new">يېڭىدىن قۇرۇش</string>
     <string name="miniapp_list_empty">تېخى كىچىك ئەپ يوق. مۇكاغا نېمە لازىملىقىنى ئېيتسىڭىز، ئۇ سىزگە بىرنى ياساپ بېرىدۇ.</string>
     <string name="miniapp_new_draft">ماڭا بىر كىچىك ئەپ ياساپ بېرىڭ:</string>

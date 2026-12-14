@@ -1,13 +1,10 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="channel_group_section_title">Mulazimëtir we guruppa söhbiti</string>
-    <string name="channel_group_section_note">Köngüldiki halette taqaq. Ëchilghandin këyin, peqet guruppa söhbiti yaki mulazimëtir qanilida birersi @Muka dëgendila u jawab bëridu hemde shu yerdila jawab bëridu.</string>
     <string name="channel_group_allow_title">Mulazimëtir we guruppa söhbitide @ gha jawab bërishke yol qoyush</string>
-    <string name="channel_group_allow_sub">Birersi guruppa söhbiti yaki mulazimëtir qanilida @ Muka dëgende jawab bërishke yol qoyidu</string>
     <string name="channel_group_anyone_title">Guruppidiki herqandaq kishining @ arqiliq ishlitishige yol qoyush</string>
-    <string name="channel_group_anyone_sub">Taqaq: guruppida peqet sizla Mukani chaqiralaysiz. Ochuq: guruppidiki herqandaq kishi @Muka dep uning bilen paranglishalaydu, lëkin Muka ular üchün sizning tëlëfoningizni ishletmeydu, shexsiy uchurliringiznimu ishletmeydu.</string>
+    <string name="channel_group_anyone_sub">Bashqilar peqet paranglishalaydu, tëlëfoningiz we shexsiy uchurliringizni ishlitelmeydu.</string>
     <string name="channel_group_phone_others_title">Bashqilarning tëlëfonni kontrol qilip wezipe ijra qilishigha yol qoyush</string>
-    <string name="channel_group_phone_others_sub">Taqaq: bashqilar peqet paranglishalaydu, Mukagha tordin matëriyal izditeleydu. Ochuq: bashqilarmu xuddi sizge oxshash Mukagha tëlëfoningiz bilen ish bëjirteleydu.</string>
     <string name="channel_group_phone_warn_title">Bashqilarning tëlëfoningizni kontrol qilishigha yol qoyamsiz?</string>
     <string name="channel_group_phone_warn_body">Guruppida @Muka dëgen herqandaq kishi tëlëfoningizgha ep achquzalaydu, wezipe ijra qilduralaydu we netijisini köreleydu, Muka ular üchün siz saqlighan uchurlarnimu ishlitishi mumkin. Peqet ishenchlik kichik guruppilardila ëching. Guruppa uchurliri ëkraningizning qulupini hergiz achmaydu.</string>
     <string name="channel_group_phone_warn_confirm">Yol qoyush</string>

@@ -167,4 +167,7 @@
     <string name="desk_report_cancelled">بىكار قىلىندى</string>
     <string name="desk_task_not_started">ۋەزىپە باشلانمىدى، مۇكانى ئېچىپ يەنە بىر قېتىم سىناڭ</string>
     <string name="sheet_no_matches">ماس كېلىدىغان تۈر يوق</string>
+    <string name="drawer_project_new_short">يېڭى قۇرۇش</string>
+    <string name="drawer_project_new_desc">تۈر ئىچىدىكى سۆھبەتلەر ھۆججەتلەرنى ئورتاق ئىشلىتىدۇ: ئالدىنقى سۆھبەتتە چۈشۈرۈلگەن ياكى ھاسىل قىلىنغان ھۆججەتنى كېيىنكى سۆھبەتتە داۋاملىق ئىشلەتكىلى بولىدۇ. بىر نەچچە قېتىمغا بۆلۈپ قىلىدىغان ئىشلارغا ماس كېلىدۇ.</string>
+    <string name="drawer_project_name_example">تۈر نامى، مەسىلەن «ئائىلە ھېسابات دەپتىرى»</string>
 </resources>

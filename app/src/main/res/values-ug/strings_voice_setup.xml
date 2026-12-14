@@ -6,7 +6,7 @@
     <string name="voice_hub_realtime">ئاۋازلىق سۆزلىشىش</string>
     <string name="voice_hub_services">ئاۋاز مۇلازىمەتلىرى</string>
     <string name="voice_hub_services_sub">%1$d مۇلازىمەتنى ئىشلەتكىلى بولىدۇ</string>
-    <string name="voice_hub_footer">ھەر بىر ئىش ئۈچۈن بىرنى تاللاڭ. ئاۋاز مۇلازىمەتلىرى بۇ تاللانمىلارنىڭ مەنبە ھېساباتلىرىدۇر.</string>
+    <string name="voice_hub_footer">ھەر بىر ئىش ئۈچۈن بىرنى تاللاڭ. ئاۋاز ھېساباتلىرى «مۇلازىمەت تەمىنلىگۈچى» دە قوشۇلىدۇ.</string>
     <string name="voice_hub_setup">تەڭشەشكە بېرىش</string>
     <string name="voice_hub_off">تاقاق</string>
     <string name="voice_hub_none">تاللانمىغان</string>
@@ -32,7 +32,7 @@
     <string name="voice_voice_default">كۆڭۈلدىكى</string>
     <string name="voice_tts_engine">ئاۋاز بىرىكتۈرۈش ماتورى</string>
     <string name="voice_engine_default">سىستېما كۆڭۈلدىكىسى</string>
-    <string name="realtime_lead">مۇكا بىلەن بىۋاسىتە سۆزلىشىڭ، خالىغان ۋاقىتتا سۆزىنى بۆلەلەيسىز. AI نىڭ تېلېفون ئېلىش-قىلىشىمۇ كۆڭۈلدىكى ھالەتتە مۇشۇ تاللاشنى ئىشلىتىدۇ، ئايرىم بەلگىلىسىڭىزمۇ بولىدۇ.</string>
+    <string name="realtime_lead">مۇكا بىلەن بىۋاسىتە سۆزلىشىڭ، خالىغان ۋاقىتتا سۆزىنى بۆلەلەيسىز. AI تېلېفونىمۇ كۆڭۈلدىكى ھالەتتە مۇشۇ تاللاشنى ئىشلىتىدۇ، ئايرىم بەلگىلىسىڭىزمۇ بولىدۇ.</string>
     <string name="realtime_empty">تېخى ئاۋازلىق سۆزلىشىش مودېلى يوق</string>
     <string name="realtime_empty_note">تۆۋەندىن بىرنى تاللاڭ ياكى سۆزلىشىشنى قوللايدىغان ئاۋاز مۇلازىمىتىنى ئۇلاڭ.</string>
     <string name="realtime_also_used">بۇ تاللاشنى ئىشلىتىۋاتقان باشقىلىرى</string>
@@ -82,10 +82,6 @@
     <string name="calls_audio_lead">تېلېفون قىلغاندا مۇكانىڭ قانداق ئاڭلايدىغانلىقى ۋە قانداق سۆزلەيدىغانلىقى. ھەر بىر تېلېفون ئوخشىمايدۇ، بۇ تېلېفوندا ئىشلەتكىلى بولىدىغان ئۇسۇلنى تاللاڭ.</string>
     <string name="calls_audio_direct_note">مۇكا سۆزلىشىش ئۈنىنى بىۋاسىتە قويىدۇ ۋە ئۈنگە ئالىدۇ، كۆپىنچە تېلېفونلاردا ئىشلەتكىلى بولىدۇ.</string>
     <string name="calls_audio_redirect_note">سۆزلىشىش ئۈنى ياڭراتقۇ ۋە مىكروفون ئارقىلىق ئۇلاپ بېرىلىدۇ. قارشى تەرەپ مۇكانى ئاڭلىيالمىغاندا بۇنى سىناپ بېقىڭ.</string>
-    <string name="calls_audio_check">بىر سىناق تېلېفونى قىلىپ، ئىككى تەرەپنىڭ ئاڭلىيالايدىغانلىقىنى جەزملىگەندىن كېيىن تاللاڭ.</string>
-    <string name="calls_audio_footer">ئۇسۇل ئالماشتۇرۇلسا جەزملەش تازىلىنىدۇ، ئالماشتۇرغاندىن كېيىن قايتا جەزملەش كېرەك.</string>
-    <string name="calls_audio_checked">جەزملەندى</string>
-    <string name="calls_audio_unchecked">جەزملەنمىگەن</string>
     <string name="voice_stt_footer">تېلېفوننىڭ ئۆزىدىكى تونۇش ھەقسىز؛ توردىكى تاللانمىلار ئاۋاز مۇلازىمەتلىرىدىن كېلىدۇ، تاللاشتىن بۇرۇن بىر جۈملە سۆزلەپ سىناپ باقسىڭىز بولىدۇ.</string>
     <string name="voice_audition">%1$s نى سىناپ ئاڭلاش</string>
     <string name="voice_fallback_footer_stt">ئاۋازلىق كىرگۈزۈش ئېقىم چەكلىمىسىگە ئۇچرىغاندا، مۇلازىمەت يۈكى ئېشىپ كەتكەندە ياكى ئۇزۇنغىچە ئىنكاس قايتمىغاندا، مۇكا شۇ بىر بۆلەك ئۈننى تەرتىپ بويىچە كېيىنكى مودېلغا تاپشۇرىدۇ. پەقەت سۆزلەپ بولغاندىن كېيىن تېكىستكە ئايلاندۇرىدىغان مودېللارلا زاپاس بولالايدۇ.</string>

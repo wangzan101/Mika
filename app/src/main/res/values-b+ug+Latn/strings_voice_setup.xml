@@ -6,7 +6,7 @@
     <string name="voice_hub_realtime">Awazliq sözlishish</string>
     <string name="voice_hub_services">Awaz mulazimetliri</string>
     <string name="voice_hub_services_sub">%1$d mulazimetni ishletkili bolidu</string>
-    <string name="voice_hub_footer">Her bir ish üchün birni tallang. Awaz mulazimetliri bu tallanmilarning menbe hësabatliridur.</string>
+    <string name="voice_hub_footer">Her bir ish üchün birni tallang. Awaz hësabatliri «mulazimet teminligüchi» de qoshulidu.</string>
     <string name="voice_hub_setup">Tengsheshke bërish</string>
     <string name="voice_hub_off">Taqaq</string>
     <string name="voice_hub_none">Tallanmighan</string>
@@ -32,7 +32,7 @@
     <string name="voice_voice_default">Köngüldiki</string>
     <string name="voice_tts_engine">Awaz biriktürüsh matori</string>
     <string name="voice_engine_default">Sistëma köngüldikisi</string>
-    <string name="realtime_lead">Muka bilen biwasite sözlishing, xalighan waqitta sözini böleleysiz. AI ning tëlëfon ëlish-qilishimu köngüldiki halette mushu tallashni ishlitidu, ayrim belgilisingizmu bolidu.</string>
+    <string name="realtime_lead">Muka bilen biwasite sözlishing, xalighan waqitta sözini böleleysiz. AI tëlëfonimu köngüldiki halette mushu tallashni ishlitidu, ayrim belgilisingizmu bolidu.</string>
     <string name="realtime_empty">Tëxi awazliq sözlishish modëli yoq</string>
     <string name="realtime_empty_note">Töwendin birni tallang yaki sözlishishni qollaydighan awaz mulazimitini ulang.</string>
     <string name="realtime_also_used">Bu tallashni ishlitiwatqan bashqiliri</string>
@@ -82,10 +82,6 @@
     <string name="calls_audio_lead">Tëlëfon qilghanda Mukaning qandaq anglaydighanliqi we qandaq sözleydighanliqi. Her bir tëlëfon oxshimaydu, bu tëlëfonda ishletkili bolidighan usulni tallang.</string>
     <string name="calls_audio_direct_note">Muka sözlishish ünini biwasite qoyidu we ün\'ge alidu, köpinche tëlëfonlarda ishletkili bolidu.</string>
     <string name="calls_audio_redirect_note">Sözlishish üni yangratqu we mikrofon arqiliq ulap bërilidu. Qarshi terep Mukani angliyalmighanda buni sinap bëqing.</string>
-    <string name="calls_audio_check">Bir sinaq tëlëfoni qilip, ikki terepning angliyalaydighanliqini jezmligendin këyin tallang.</string>
-    <string name="calls_audio_footer">Usul almashturulsa jezmlesh tazilinidu, almashturghandin këyin qayta jezmlesh kërek.</string>
-    <string name="calls_audio_checked">Jezmlendi</string>
-    <string name="calls_audio_unchecked">Jezmlenmigen</string>
     <string name="voice_stt_footer">Tëlëfonning özidiki tonush heqsiz; tordiki tallanmilar awaz mulazimetliridin këlidu, tallashtin burun bir jümle sözlep sinap baqsingiz bolidu.</string>
     <string name="voice_audition">%1$s ni sinap anglash</string>
     <string name="voice_fallback_footer_stt">Awazliq kirgüzüsh ëqim cheklimisige uchrighanda, mulazimet yüki ëship ketkende yaki uzun\'ghiche inkas qaytmighanda, Muka shu bir bölek ünni tertip boyiche këyinki modëlgha tapshuridu. Peqet sözlep bolghandin këyin tëkistke aylanduridighan modëllarla zapas bolalaydu.</string>

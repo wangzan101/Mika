@@ -167,4 +167,7 @@
     <string name="desk_report_cancelled">Bikar qilindi</string>
     <string name="desk_task_not_started">Wezipe bashlanmidi, Mukani ëchip yene bir qëtim sinang</string>
     <string name="sheet_no_matches">Mas këlidighan tür yoq</string>
+    <string name="drawer_project_new_short">Yëngi qurush</string>
+    <string name="drawer_project_new_desc">Tür ichidiki söhbetler höjjetlerni ortaq ishlitidu: aldinqi söhbette chüshürülgen yaki hasil qilin\'ghan höjjetni këyinki söhbette dawamliq ishletkili bolidu. Bir nechche qëtimgha bölüp qilidighan ishlargha mas këlidu.</string>
+    <string name="drawer_project_name_example">Tür nami, mesilen «a\'ile hësabat deptiri»</string>
 </resources>

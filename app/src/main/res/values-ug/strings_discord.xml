@@ -2,7 +2,6 @@
 <resources>
     <string name="discord_title">Discord</string>
     <string name="discord_entry_subtitle">ئۆزىڭىزنىڭ ماشىنا ئادىمى ئارقىلىق شەخسىي سۆھبەتتە مۇكاغا بۇيرۇق بېرىش</string>
-    <string name="discord_intro">ئۆزىڭىزنىڭ Discord ماشىنا ئادىمى ئارقىلىق مۇكا بىلەن شەخسىي سۆھبەتتە ۋەزىپە ۋە رەسىم ئەۋەتىڭ. ئۇچۇرلار ھېچقانداق ئورتاق مۇلازىمېتىردىن ئۆتمەيدۇ.</string>
     <string name="discord_entry_unbound">ئۇلانمىغان</string>
     <string name="discord_entry_paused">ۋاقىتلىق توختىتىلدى</string>
     <string name="discord_entry_connected">ئۇلاندى</string>
@@ -38,7 +37,6 @@
     <string name="discord_bot_label">ماشىنا ئادەم</string>
     <string name="discord_owner_label">باغلانغان ئىگىسى</string>
     <string name="discord_receive_title">Discord ئۇچۇرلىرىنى قوبۇل قىلىش</string>
-    <string name="discord_receive_subtitle">شەخسىي سۆھبەت ئۇچۇرلىرىڭىزنى قوبۇل قىلىش ئۈچۈن ئارقا سۇپىدا Discord ئۇلىنىشىنى ساقلاپ تۇرۇش</string>
     <string name="discord_unlock_title">يىراقتىن ئېكراننى يورۇتۇش ۋە قۇلۇپ ئېچىش</string>
     <string name="discord_unlock_subtitle">كۆڭۈلدىكى ھالەتتە تاقاق. ئېچىلغاندىن كېيىن، Discord شەخسىي سۆھبىتىدە ئۇچۇر ئەۋەتكىنىڭىزدە تېلېفون ئېكرانى قۇلۇپلانغان بولسا، مۇكانىڭ ساقلانغان پارول بىلەن ئېكران قۇلۇپىنى ئېچىشىغا ئىجازەت بېرىلىدۇ.</string>
     <string name="discord_actions_section">مەشغۇلات</string>
@@ -60,11 +58,12 @@
     <string name="discord_notif_turn_off">تاقاش</string>
     <string name="discord_open_short">ئېچىش</string>
     <string name="discord_step1_item1_title">1. Discord ئەپى ۋە ماشىنا ئادەم قۇرۇش</string>
-    <string name="discord_step1_item1_sub">چېكىپ ئېچىپ كىرىڭ، New Application نى چېكىپ بىر نام قويۇڭ، Bot بېتىگە كىرىپ، Reset Token نى چېكىپ بەلگىنى (token) كۆچۈرۈڭ.</string>
+    <string name="discord_step1_item1_sub">ئاچقاندىن كېيىن: New Application → Bot → Reset Token، بەلگىنى (token) كۆچۈرۈڭ.</string>
     <string name="discord_step1_item3_title">2. ماشىنا ئادەم بەلگىسىنى (token) چاپلاش</string>
-    <string name="discord_step1_item3_sub">بەلگىنى (token) تۆۋەنگە چاپلاپ دەلىللەشنى چېكىڭ (شەخسىي سۆھبەت ئۈچۈن ھېچقانداق مۇلازىمېتىر ئىجازىتىنى تاللاش كېرەك ئەمەس).</string>
+    <string name="discord_step1_item3_sub">ھېچقانداق مۇلازىمېتىر ئىجازىتىنى تاللاش كېرەك ئەمەس.</string>
     <string name="discord_pair_step1_title">1. ئاۋۋال ماشىنا ئادەمنى شەخسىي مۇلازىمېتىرغا قوشۇش</string>
-    <string name="discord_pair_step1_sub">Discord تا ئوخشاش بىر مۇلازىمېتىردا بىللە بولغاندا ياكى ئاۋۋال ئەپكە ئىجازەت بەرگەندىلا ئاندىن شەخسىي سۆھبەتكە يول قويۇلىدۇ. «ماشىنا ئادەم قوشۇش» نى چېكىپ، بىر شەخسىي مۇلازىمېتىرنى تاللاپ Authorize نى چېكىڭ.</string>
+    <string name="discord_pair_step1_sub">«ماشىنا ئادەم قوشۇش» نى چېكىپ، ئۆزىڭىزنىڭ بىر مۇلازىمېتىرىنى تاللاڭ، ئاندىن Authorize نى چېكىڭ.</string>
+    <string name="discord_pair_why">Discord پەقەت سىز بىلەن بىر مۇلازىمېتىردا بولغان (ياكى ئالدىن ئىجازەت بېرىلگەن) ماشىنا ئادەم بىلەنلا شەخسىي سۆھبەتكە يول قويىدۇ، شۇڭا ئۇنى ئاۋۋال ئۆزىڭىزنىڭ بىر مۇلازىمېتىرىغا قوشۇش كېرەك.</string>
     <string name="discord_add_bot_short">ماشىنا ئادەم قوشۇش</string>
     <string name="discord_pair_step2_title">2. جۈپلەش بۇيرۇقىنى كۆچۈرۈش</string>
     <string name="discord_pair_step3_title">3. شەخسىي سۆھبەتنى ئېچىپ ئەۋەتىش</string>
@@ -79,7 +78,7 @@
     <string name="discord_group_step1_title">1. ماشىنا ئادەمنى مۇلازىمېتىرغا قوشۇش</string>
     <string name="discord_group_step1_sub">تېخى قوشمىغان بولسىڭىز، جۈپلىگەن چاغدىكى «ماشىنا ئادەم قوشۇش» ئۇلانمىسىنى ئىشلىتىپ، بۇ مۇلازىمېتىرنى تاللاڭ.</string>
     <string name="discord_group_step2_title">2. ئۇنىڭ بۇ قانالنى كۆرەلىشى ۋە ئۇچۇر ئەۋەتەلىشىگە يول قويۇش</string>
-    <string name="discord_group_step2_sub">ماشىنا ئادەم بۇ قانالنى كۆرەلىشى ۋە ئۇنىڭدا ئۇچۇر ئەۋەتەلىشى كېرەك (قانال تەڭشىكى → ئىجازەت). كۆپىنچە مۇلازىمېتىرلاردا كۆڭۈلدىكى ھالەتتىلا بولىدۇ.</string>
+    <string name="discord_group_step2_sub">كۆپ قىسىم مۇلازىمېتىرلاردا كۆڭۈلدىكى ھالەتتىلا بولىدۇ؛ بولمىسا قانال تەڭشىكى → ئىجازەت تىن ئۆزگەرتىڭ.</string>
     <string name="discord_group_step3_title">3. قانالدا ماشىنا ئادەمنى @ قىلىش</string>
     <string name="discord_group_step3_sub">شۇ قانالدا «@ماشىنا ئادىمىڭىز + قىلىدىغان ئىش» نى ئەۋەتىڭ. مۇكا قانالدا جاۋاب بېرىدۇ.</string>
 </resources>

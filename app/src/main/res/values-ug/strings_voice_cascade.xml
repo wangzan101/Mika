@@ -3,7 +3,7 @@
     <string name="voice_hub_call_mode">سۆزلىشىش ئۇسۇلى</string>
     <string name="voice_call_mode_standard_line">ئۆلچەملىك · ئاڭلاش → ئويلاش → سۆزلەش</string>
     <string name="voice_call_mode_realtime_line">ھەقىقىي ۋاقىتلىق · %1$s</string>
-    <string name="call_mode_lead">ئاۋازلىق سۆزلىشىش ۋە AI نىڭ تېلېفون ئېلىش-قىلىشىدا قايسى ئۇسۇل ئىشلىتىلىدىغانلىقى.</string>
+    <string name="call_mode_lead">ئاۋازلىق سۆزلىشىش ۋە AI تېلېفونىدا قايسى ئۇسۇل ئىشلىتىلىدۇ.</string>
     <string name="call_mode_standard">ئۆلچەملىك</string>
     <string name="call_mode_standard_sub">ئاڭلاش → ئويلاش → سۆزلەش، تاللانغان تونۇش مودېلى، سۆھبەت مودېلى ۋە بىرىكتۈرۈش مودېلى ئىشلىتىلىدۇ. ھەر بىر جۈملىگە بىر قانچە سېكۇنت كۈتۈش كېرەك.</string>
     <string name="call_mode_recommended">تەۋسىيە</string>

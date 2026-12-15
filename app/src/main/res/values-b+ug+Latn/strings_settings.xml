@@ -193,10 +193,6 @@
     <string name="mcp_custom_timeout">Ulinish waqit chëki (sëkunt)</string>
     <string name="mcp_custom_preview">Netijini aldin körüsh uzunluqi</string>
     <string name="mcp_custom_budget">Bir qëtimliq wezipining tennerx xam choti</string>
-    <string name="settings_token_budget_unlimited">Cheklimeydu</string>
-    <string name="settings_token_budget_custom">Özi belgileydighan Token xam choti</string>
-    <string name="settings_token_budget_apply">Ishlitish</string>
-    <string name="settings_token_budget_invalid">%1$s din %2$s giche bolghan pütün san kirgüzüng.</string>
     <string name="settings_path_sidebar">Yan baldaq</string>
     <string name="settings_extensions">Këngeytilme</string>
     <string name="settings_advanced_other">Bashqilar</string>

@@ -193,10 +193,6 @@
     <string name="mcp_custom_timeout">ئۇلىنىش ۋاقىت چېكى (سېكۇنت)</string>
     <string name="mcp_custom_preview">نەتىجىنى ئالدىن كۆرۈش ئۇزۇنلۇقى</string>
     <string name="mcp_custom_budget">بىر قېتىملىق ۋەزىپىنىڭ تەننەرخ خام چوتى</string>
-    <string name="settings_token_budget_unlimited">چەكلىمەيدۇ</string>
-    <string name="settings_token_budget_custom">ئۆزى بەلگىلەيدىغان Token خام چوتى</string>
-    <string name="settings_token_budget_apply">ئىشلىتىش</string>
-    <string name="settings_token_budget_invalid">%1$s دىن %2$s گىچە بولغان پۈتۈن سان كىرگۈزۈڭ.</string>
     <string name="settings_path_sidebar">يان بالداق</string>
     <string name="settings_extensions">كېڭەيتىلمە</string>
     <string name="settings_advanced_other">باشقىلار</string>

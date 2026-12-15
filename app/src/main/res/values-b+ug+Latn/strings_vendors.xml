@@ -14,7 +14,6 @@
     <string name="vendor_search_hint">Mulazimet teminligüchi namini izdesh</string>
     <string name="vendor_added">Ulan\'ghan</string>
     <string name="vendor_separate">%1$s ni ayrim bir qëtim ulash kërek</string>
-    <string name="vendor_other_ways">Bashqa ulash usulliri</string>
     <string name="vendor_signin">Hësabat bilen kirish</string>
     <string name="vendor_signin_sub">Key toldurush kërek emes</string>
     <string name="vendor_local">Yerlik modël</string>
@@ -22,7 +21,6 @@
     <string name="vendor_custom_sub">Ötküzgüch, özi qurghan: adrës we Key ni toldurung</string>
     <string name="vendor_none">Tëpilmidi</string>
     <string name="vendor_unconnected">Qilalaydu, tëxi ulanmighan</string>
-    <string name="vendor_more">Bu ishni qilalaydighan tëximu köp mulazimet teminligüchiler</string>
     <string name="vendor_custom_url">Ixtiyariy adrës</string>
     <string name="vendor_custom_url_hint">Ötküzgüch, wakaletchi: adrësni özingiz toldurung</string>
     <string name="vendor_test_reads_all">Bu Key ishliteleydighan barliq modëllar oqulidu</string>
@@ -35,4 +33,6 @@
     <string name="vendor_saved_main">Asasiy modël: %1$s</string>
     <string name="vendor_group_chat">Söhbetlisheleydu · %1$d</string>
     <string name="vendor_group_other">Bashqa ishlitish orunliri · %1$d</string>
+    <string name="vendor_empty">Tëxi mulazimet teminligüchi yoq</string>
+    <string name="vendor_signin_note">Sëtiwalghan mushterilikingiz yaki qalduqingizni ishlitidu, Key toldurush hajetsiz.</string>
 </resources>

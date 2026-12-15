@@ -82,7 +82,6 @@
     <string name="calls_audio_lead">تېلېفون قىلغاندا مۇكانىڭ قانداق ئاڭلايدىغانلىقى ۋە قانداق سۆزلەيدىغانلىقى. ھەر بىر تېلېفون ئوخشىمايدۇ، بۇ تېلېفوندا ئىشلەتكىلى بولىدىغان ئۇسۇلنى تاللاڭ.</string>
     <string name="calls_audio_direct_note">مۇكا سۆزلىشىش ئۈنىنى بىۋاسىتە قويىدۇ ۋە ئۈنگە ئالىدۇ، كۆپىنچە تېلېفونلاردا ئىشلەتكىلى بولىدۇ.</string>
     <string name="calls_audio_redirect_note">سۆزلىشىش ئۈنى ياڭراتقۇ ۋە مىكروفون ئارقىلىق ئۇلاپ بېرىلىدۇ. قارشى تەرەپ مۇكانى ئاڭلىيالمىغاندا بۇنى سىناپ بېقىڭ.</string>
-    <string name="voice_stt_footer">تېلېفوننىڭ ئۆزىدىكى تونۇش ھەقسىز؛ توردىكى تاللانمىلار ئاۋاز مۇلازىمەتلىرىدىن كېلىدۇ، تاللاشتىن بۇرۇن بىر جۈملە سۆزلەپ سىناپ باقسىڭىز بولىدۇ.</string>
     <string name="voice_audition">%1$s نى سىناپ ئاڭلاش</string>
     <string name="voice_fallback_footer_stt">ئاۋازلىق كىرگۈزۈش ئېقىم چەكلىمىسىگە ئۇچرىغاندا، مۇلازىمەت يۈكى ئېشىپ كەتكەندە ياكى ئۇزۇنغىچە ئىنكاس قايتمىغاندا، مۇكا شۇ بىر بۆلەك ئۈننى تەرتىپ بويىچە كېيىنكى مودېلغا تاپشۇرىدۇ. پەقەت سۆزلەپ بولغاندىن كېيىن تېكىستكە ئايلاندۇرىدىغان مودېللارلا زاپاس بولالايدۇ.</string>
     <string name="voice_fallback_footer_tts">ئۈنلۈك ئوقۇش ئېقىم چەكلىمىسىگە ئۇچرىغاندا، مۇلازىمەت يۈكى ئېشىپ كەتكەندە ياكى ئۇزۇنغىچە ئىنكاس قايتمىغاندا، مۇكا قويۇشنى باشلاشتىن بۇرۇن تەرتىپ بويىچە كېيىنكى مودېلغا ئالمىشىدۇ. زاپاس مودېل ئۆزىنىڭ كۆڭۈلدىكى ئاۋاز تەمبرىنى ئىشلىتىدۇ.</string>
@@ -94,4 +93,10 @@
     <string name="voice_service_delete_confirm">ئۆچۈرۈش</string>
     <string name="voice_service_delete_cancel">بىكار قىلىش</string>
     <string name="voice_service_deleted">«%1$s» ئۆچۈرۈلدى</string>
+    <string name="voice_this_phone">بۇ تېلېفون</string>
+    <string name="voice_system_stt">سىستېما تونۇشى</string>
+    <string name="voice_trait_offline">تورسىز</string>
+    <string name="voice_trait_paid">ئىشلىتىش مىقدارى بويىچە ھەق ئېلىنىدۇ</string>
+    <string name="voice_try_listening">ئاڭلاۋاتىدۇ…</string>
+    <string name="voice_heard">ئاڭلىغىنى: «%1$s»</string>
 </resources>

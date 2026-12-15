@@ -24,7 +24,7 @@
     <string name="phone_step_a11y_confirm_body">مۇكانىڭ قولايلىق ئىقتىدارى ئېچىلدى.</string>
     <string name="phone_setup_mika_working">مۇكا مەشغۇلات قىلىۋاتىدۇ…</string>
     <string name="phone_setup_confirm_prompt">سىستېما ئەسكەرتىشىنى جەزملەڭ</string>
-    <string name="phone_assist_failed">ئاپتوماتىك تاماملىغىلى بولمىدى، قولدا مەشغۇلات قىلىڭ.</string>
+    <string name="phone_assist_failed">ئاپتوماتىك تاماملىغىلى بولمىدى، قالغىنىنى ئۆزىڭىز چېكىڭ.</string>
     <string name="phone_step_a11y_action">ئېچىش</string>
     <string name="phone_step_a11y_brief">جۈپلەشتە جۈپلەش كودىنى مۇكا ئۆزى ئوقۇيدۇ</string>
     <string name="phone_step_wireless">سىمسىز سازلاشنى ئېچىش</string>
@@ -194,8 +194,6 @@
     <string name="phone_shizuku_ready">ئىجرا بولۇۋاتىدۇ · ئىجازەت بېرىلگەن</string>
     <string name="phone_transport_wireless">سىمسىز سازلاش</string>
     <string name="phone_transport_shizuku">Shizuku</string>
-    <string name="phone_intro_short">بىر قېتىم جۈپلىسىڭىز، كېيىن مۇكا ئاپتوماتىك ئۇلىنىدۇ، كومپيۇتېر كېرەك ئەمەس.</string>
-    <string name="phone_progress">%1$d-قەدەم، جەمئىي %2$d قەدەم</string>
     <string name="phone_a11y_skip_manual">ئاتلاپ ئۆتۈپ، ئۆزۈم تەڭشەيمەن</string>
     <string name="phone_dev_manual">ئۆزۈم قىلىمەن</string>
     <string name="phone_trouble">مەسىلىگە يولۇقتىڭىزمۇ؟</string>
@@ -215,4 +213,25 @@
     <string name="phone_helper_via">%1$s ئارقىلىق ئۇلانغان</string>
     <string name="phone_connection">ئۇلىنىش ئۇسۇلى</string>
     <string name="phone_ops_ready">بۇ تېلېفوننى مەشغۇلات قىلغىلى بولىدۇ</string>
+    <string name="phone_hero_title">مۇكا تېلېفوندىكى ئەپلەرنى مەشغۇلات قىلسۇن</string>
+    <string name="phone_hero_lead">قولايلىق ئىقتىدارىنى ئاچسىڭىز، قالغىنىنى مۇكا ئاپتوماتىك تاماملايدۇ</string>
+    <string name="phone_hero_action">قولايلىق ئىقتىدارىنى ئېچىش</string>
+    <string name="phone_ready_title">قولايلىق ئىقتىدارى ئېچىلدى</string>
+    <string name="phone_ready_lead">ئەمدى مۇكا سىستېما تەڭشىكىگە كىرىپ سىزنىڭ ئورنىڭىزدا چېكىدۇ، كۆزنەك چىقىپ سورىغاندا «يول قويۇش» نى چېكىڭ.</string>
+    <string name="phone_ready_action">ئاپتوماتىك تەڭشەشنى باشلاش</string>
+    <string name="phone_running_title">تەڭشەۋاتىدۇ</string>
+    <string name="phone_running_stop">توختىتىش، ئۆزۈم تەڭشەيمەن</string>
+    <string name="phone_run_dev">ئىجادكار تاللانمىلىرى</string>
+    <string name="phone_run_usb">USB سازلاش</string>
+    <string name="phone_run_wireless">سىمسىز سازلاش</string>
+    <string name="phone_run_connect">جۈپلەش ۋە ئۇلاش</string>
+    <string name="phone_run_computer">كومپيۇتېر ئارقىلىق قوزغىتىش</string>
+    <string name="phone_manual">قولدا تەڭشەش</string>
+    <string name="phone_retry_assist">ئاپتوماتىك تەڭشەشنى قايتا سىناش</string>
+    <string name="phone_computer_title">كومپيۇتېر ئارقىلىق بىر قېتىم قوزغىتىش</string>
+    <string name="phone_computer_lead">بۇ تېلېفوندا «سىمسىز سازلاش» يوق</string>
+    <string name="phone_computer_done">ئىجادكار تاللانمىلىرى ۋە USB سازلاش</string>
+    <string name="phone_computer_run">سانلىق مەلۇمات سىمى بىلەن كومپيۇتېرغا ئۇلاپ، بىر قېتىم ئىجرا قىلىڭ</string>
+    <string name="phone_computer_hint">تېلېفون «USB سازلاشقا يول قويامسىز؟» دەپ سورىغاندا، «ھەمىشە يول قويۇش» نى تاللاڭ</string>
+    <string name="phone_computer_waiting">كومپيۇتېرنىڭ بۇيرۇقنى ئىجرا قىلىشىنى كۈتۈۋاتىدۇ…</string>
 </resources>

@@ -35,17 +35,14 @@
     <string name="usage_input">Kirgüzüsh</string>
     <string name="usage_output">Chiqirish</string>
     <string name="usage_calls">Chaqirish</string>
-    <string name="usage_allowance_title">Nöwettiki ishlitish chëki</string>
     <string name="usage_allowance_loading">Ishlitish chëki sürüshtürülüwatidu…</string>
     <string name="usage_allowance_unavailable">Hazirche sürüshtürgili bolmaydu</string>
     <string name="usage_allowance_balance">Hësabat qalduqi %1$s</string>
     <string name="usage_allowance_key_limit">Achquchning qalghan xejlesh chëki %1$s</string>
     <string name="usage_allowance_no_key_limit">Achquch xejlesh chëki belgilenmigen</string>
-    <string name="usage_allowance_view_balance">Hësabat qalduqini körüsh</string>
     <string name="usage_allowance_reset_daily">Her küni eslige qaytidu</string>
     <string name="usage_allowance_reset_weekly">Her hepte eslige qaytidu</string>
     <string name="usage_allowance_reset_monthly">Her ayda eslige qaytidu</string>
-    <string name="usage_allowance_updated">Aldinqi qëtim yëngilan\'ghan waqit %1$s</string>
     <string name="usage_allowance_self_hosted">Özi sahibxanliq qilghan ulinish</string>
     <string name="usage_allowance_unsupported">Ishlitish chëkini sürüshtürüsh ulanmighan</string>
     <string name="chat_usage_title">Söhbetning ishlitish miqdari we kontëkisti</string>

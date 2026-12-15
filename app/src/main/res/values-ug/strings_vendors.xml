@@ -14,7 +14,6 @@
     <string name="vendor_search_hint">مۇلازىمەت تەمىنلىگۈچى نامىنى ئىزدەش</string>
     <string name="vendor_added">ئۇلانغان</string>
     <string name="vendor_separate">%1$s نى ئايرىم بىر قېتىم ئۇلاش كېرەك</string>
-    <string name="vendor_other_ways">باشقا ئۇلاش ئۇسۇللىرى</string>
     <string name="vendor_signin">ھېسابات بىلەن كىرىش</string>
     <string name="vendor_signin_sub">Key تولدۇرۇش كېرەك ئەمەس</string>
     <string name="vendor_local">يەرلىك مودېل</string>
@@ -22,7 +21,6 @@
     <string name="vendor_custom_sub">ئۆتكۈزگۈچ، ئۆزى قۇرغان: ئادرېس ۋە Key نى تولدۇرۇڭ</string>
     <string name="vendor_none">تېپىلمىدى</string>
     <string name="vendor_unconnected">قىلالايدۇ، تېخى ئۇلانمىغان</string>
-    <string name="vendor_more">بۇ ئىشنى قىلالايدىغان تېخىمۇ كۆپ مۇلازىمەت تەمىنلىگۈچىلەر</string>
     <string name="vendor_custom_url">ئىختىيارىي ئادرېس</string>
     <string name="vendor_custom_url_hint">ئۆتكۈزگۈچ، ۋاكالەتچى: ئادرېسنى ئۆزىڭىز تولدۇرۇڭ</string>
     <string name="vendor_test_reads_all">بۇ Key ئىشلىتەلەيدىغان بارلىق مودېللار ئوقۇلىدۇ</string>
@@ -35,4 +33,6 @@
     <string name="vendor_saved_main">ئاساسىي مودېل: %1$s</string>
     <string name="vendor_group_chat">سۆھبەتلىشەلەيدۇ · %1$d</string>
     <string name="vendor_group_other">باشقا ئىشلىتىش ئورۇنلىرى · %1$d</string>
+    <string name="vendor_empty">تېخى مۇلازىمەت تەمىنلىگۈچى يوق</string>
+    <string name="vendor_signin_note">سېتىۋالغان مۇشتەرىلىكىڭىز ياكى قالدۇقىڭىزنى ئىشلىتىدۇ، Key تولدۇرۇش ھاجەتسىز.</string>
 </resources>

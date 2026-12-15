@@ -24,7 +24,7 @@
     <string name="phone_step_a11y_confirm_body">Mukaning qolayliq iqtidari ëchildi.</string>
     <string name="phone_setup_mika_working">Muka meshghulat qiliwatidu…</string>
     <string name="phone_setup_confirm_prompt">Sistëma eskertishini jezmleng</string>
-    <string name="phone_assist_failed">Aptomatik tamamlighili bolmidi, qolda meshghulat qiling.</string>
+    <string name="phone_assist_failed">Aptomatik tamamlighili bolmidi, qalghinini özingiz chëking.</string>
     <string name="phone_step_a11y_action">Ëchish</string>
     <string name="phone_step_a11y_brief">Jüpleshte jüplesh kodini Muka özi oquydu</string>
     <string name="phone_step_wireless">Simsiz sazlashni ëchish</string>
@@ -194,8 +194,6 @@
     <string name="phone_shizuku_ready">Ijra boluwatidu · ijazet bërilgen</string>
     <string name="phone_transport_wireless">Simsiz sazlash</string>
     <string name="phone_transport_shizuku">Shizuku</string>
-    <string name="phone_intro_short">Bir qëtim jüplisingiz, këyin Muka aptomatik ulinidu, kompyutër kërek emes.</string>
-    <string name="phone_progress">%1$d-qedem, jem\'iy %2$d qedem</string>
     <string name="phone_a11y_skip_manual">Atlap ötüp, özüm tengsheymen</string>
     <string name="phone_dev_manual">Özüm qilimen</string>
     <string name="phone_trouble">Mesilige yoluqtingizmu?</string>
@@ -215,4 +213,25 @@
     <string name="phone_helper_via">%1$s arqiliq ulan\'ghan</string>
     <string name="phone_connection">Ulinish usuli</string>
     <string name="phone_ops_ready">Bu tëlëfonni meshghulat qilghili bolidu</string>
+    <string name="phone_hero_title">Muka tëlëfondiki eplerni meshghulat qilsun</string>
+    <string name="phone_hero_lead">Qolayliq iqtidarini achsingiz, qalghinini Muka aptomatik tamamlaydu</string>
+    <string name="phone_hero_action">Qolayliq iqtidarini ëchish</string>
+    <string name="phone_ready_title">Qolayliq iqtidari ëchildi</string>
+    <string name="phone_ready_lead">Emdi Muka sistëma tengshikige kirip sizning orningizda chëkidu, köznek chiqip sorighanda «yol qoyush» ni chëking.</string>
+    <string name="phone_ready_action">Aptomatik tengsheshni bashlash</string>
+    <string name="phone_running_title">Tengshewatidu</string>
+    <string name="phone_running_stop">Toxtitish, özüm tengsheymen</string>
+    <string name="phone_run_dev">Ijadkar tallanmiliri</string>
+    <string name="phone_run_usb">USB sazlash</string>
+    <string name="phone_run_wireless">Simsiz sazlash</string>
+    <string name="phone_run_connect">Jüplesh we ulash</string>
+    <string name="phone_run_computer">Kompyutër arqiliq qozghitish</string>
+    <string name="phone_manual">Qolda tengshesh</string>
+    <string name="phone_retry_assist">Aptomatik tengsheshni qayta sinash</string>
+    <string name="phone_computer_title">Kompyutër arqiliq bir qëtim qozghitish</string>
+    <string name="phone_computer_lead">Bu tëlëfonda «simsiz sazlash» yoq</string>
+    <string name="phone_computer_done">Ijadkar tallanmiliri we USB sazlash</string>
+    <string name="phone_computer_run">Sanliq melumat simi bilen kompyutërgha ulap, bir qëtim ijra qiling</string>
+    <string name="phone_computer_hint">Tëlëfon «USB sazlashqa yol qoyamsiz?» Dep sorighanda, «hemishe yol qoyush» ni tallang</string>
+    <string name="phone_computer_waiting">Kompyutërning buyruqni ijra qilishini kütüwatidu…</string>
 </resources>

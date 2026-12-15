@@ -19,7 +19,6 @@
     <string name="task_fail_illegal_header">API Key da ishletkili bolmaydighan herp-belge bar. Tengshek › modël de peqet achquchning özinila chaplang, chüshendürüsh tëkisti, qur almashturush yaki chiray ipade belgisi qoshmang.</string>
     <string name="task_fail_quota">Modël hësabatining ishlitish chëki tügidi, mulazimet teminligüchi hësabatining qalduqi yaki yürüshlük mulazimitini tekshürüng.</string>
     <string name="task_fail_task_budget">Bu wezipining %1$d Token liq xam chot chëkige yetti, wezipe tamamlanmidi.</string>
-    <string name="task_fail_daily_budget">«%1$s» mulazimet teminligüchi bügünki %2$d Token liq xam chot chëkige yetti, wezipe tamamlanmidi. Yerlik chësla özgergendin këyin aptomatik eslige këlidu.</string>
     <string name="task_fail_proactive_budget">Teshebbuskarliq iqtidari bügünki xam chot chëkige yetti. Yerlik chësla özgergendin këyin aptomatik eslige këlidu.</string>
     <string name="task_fail_check_generic">Tengshek › modël ge bërip modël nami we Base URL ning toghra-xataliqini tekshürüng.</string>
     <string name="task_fail_check_named">Tengshek › modël ge bërip, modël namini tekshürüng (toluq modël ID sini toldurush kërek, mesilen Gemini ning modël nami gemini-flash-latest ge oxshaydu) yaki munasip aldin tengshelgen seplimini ishliting.</string>

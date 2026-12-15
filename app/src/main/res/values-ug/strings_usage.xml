@@ -35,17 +35,14 @@
     <string name="usage_input">كىرگۈزۈش</string>
     <string name="usage_output">چىقىرىش</string>
     <string name="usage_calls">چاقىرىش</string>
-    <string name="usage_allowance_title">نۆۋەتتىكى ئىشلىتىش چېكى</string>
     <string name="usage_allowance_loading">ئىشلىتىش چېكى سۈرۈشتۈرۈلۈۋاتىدۇ…</string>
     <string name="usage_allowance_unavailable">ھازىرچە سۈرۈشتۈرگىلى بولمايدۇ</string>
     <string name="usage_allowance_balance">ھېسابات قالدۇقى %1$s</string>
     <string name="usage_allowance_key_limit">ئاچقۇچنىڭ قالغان خەجلەش چېكى %1$s</string>
     <string name="usage_allowance_no_key_limit">ئاچقۇچ خەجلەش چېكى بەلگىلەنمىگەن</string>
-    <string name="usage_allowance_view_balance">ھېسابات قالدۇقىنى كۆرۈش</string>
     <string name="usage_allowance_reset_daily">ھەر كۈنى ئەسلىگە قايتىدۇ</string>
     <string name="usage_allowance_reset_weekly">ھەر ھەپتە ئەسلىگە قايتىدۇ</string>
     <string name="usage_allowance_reset_monthly">ھەر ئايدا ئەسلىگە قايتىدۇ</string>
-    <string name="usage_allowance_updated">ئالدىنقى قېتىم يېڭىلانغان ۋاقىت %1$s</string>
     <string name="usage_allowance_self_hosted">ئۆزى ساھىبخانلىق قىلغان ئۇلىنىش</string>
     <string name="usage_allowance_unsupported">ئىشلىتىش چېكىنى سۈرۈشتۈرۈش ئۇلانمىغان</string>
     <string name="chat_usage_title">سۆھبەتنىڭ ئىشلىتىش مىقدارى ۋە كونتېكىستى</string>

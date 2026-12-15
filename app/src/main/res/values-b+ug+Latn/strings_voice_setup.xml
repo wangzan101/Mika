@@ -82,7 +82,6 @@
     <string name="calls_audio_lead">Tëlëfon qilghanda Mukaning qandaq anglaydighanliqi we qandaq sözleydighanliqi. Her bir tëlëfon oxshimaydu, bu tëlëfonda ishletkili bolidighan usulni tallang.</string>
     <string name="calls_audio_direct_note">Muka sözlishish ünini biwasite qoyidu we ün\'ge alidu, köpinche tëlëfonlarda ishletkili bolidu.</string>
     <string name="calls_audio_redirect_note">Sözlishish üni yangratqu we mikrofon arqiliq ulap bërilidu. Qarshi terep Mukani angliyalmighanda buni sinap bëqing.</string>
-    <string name="voice_stt_footer">Tëlëfonning özidiki tonush heqsiz; tordiki tallanmilar awaz mulazimetliridin këlidu, tallashtin burun bir jümle sözlep sinap baqsingiz bolidu.</string>
     <string name="voice_audition">%1$s ni sinap anglash</string>
     <string name="voice_fallback_footer_stt">Awazliq kirgüzüsh ëqim cheklimisige uchrighanda, mulazimet yüki ëship ketkende yaki uzun\'ghiche inkas qaytmighanda, Muka shu bir bölek ünni tertip boyiche këyinki modëlgha tapshuridu. Peqet sözlep bolghandin këyin tëkistke aylanduridighan modëllarla zapas bolalaydu.</string>
     <string name="voice_fallback_footer_tts">Ünlük oqush ëqim cheklimisige uchrighanda, mulazimet yüki ëship ketkende yaki uzun\'ghiche inkas qaytmighanda, Muka qoyushni bashlashtin burun tertip boyiche këyinki modëlgha almishidu. Zapas modël özining köngüldiki awaz tembrini ishlitidu.</string>
@@ -94,4 +93,10 @@
     <string name="voice_service_delete_confirm">Öchürüsh</string>
     <string name="voice_service_delete_cancel">Bikar qilish</string>
     <string name="voice_service_deleted">«%1$s» öchürüldi</string>
+    <string name="voice_this_phone">Bu tëlëfon</string>
+    <string name="voice_system_stt">Sistëma tonushi</string>
+    <string name="voice_trait_offline">Torsiz</string>
+    <string name="voice_trait_paid">Ishlitish miqdari boyiche heq ëlinidu</string>
+    <string name="voice_try_listening">Anglawatidu…</string>
+    <string name="voice_heard">Anglighini: «%1$s»</string>
 </resources>

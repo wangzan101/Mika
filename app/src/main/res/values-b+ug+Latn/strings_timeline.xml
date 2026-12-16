@@ -22,7 +22,6 @@
     <string name="guard_stop">Qoghdighuch toxtatti</string>
     <string name="guard_warn">Qoghdighuch eskertishi</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">Oxshash bir meshghulat qayta-qayta qilindi</string>
     <string name="guard_no_progress">Ëkran izchil özgermidi</string>
     <string name="guard_failures">Meshghulat uda meghlup boldi</string>
     <string name="err_ref_expired">Körünme yüz özgergen, ëkran\'gha qayta qarash kërek</string>

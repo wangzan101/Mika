@@ -15,7 +15,6 @@
     <string name="vendor_added">ئۇلانغان</string>
     <string name="vendor_separate">%1$s نى ئايرىم بىر قېتىم ئۇلاش كېرەك</string>
     <string name="vendor_signin">ھېسابات بىلەن كىرىش</string>
-    <string name="vendor_signin_sub">Key تولدۇرۇش كېرەك ئەمەس</string>
     <string name="vendor_local">يەرلىك مودېل</string>
     <string name="vendor_custom">ئىختىيارىي ئۇلانما</string>
     <string name="vendor_custom_sub">ئۆتكۈزگۈچ، ئۆزى قۇرغان: ئادرېس ۋە Key نى تولدۇرۇڭ</string>

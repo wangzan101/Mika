@@ -37,7 +37,6 @@
     <string name="model_reasoning_note">Küchni östürüsh murekkep wezipilerge paydiliq bolushi, shundaqla kütüsh waqti we ishlitish miqdarini köpeytishimu mumkin. «Köngüldiki» ni mulazimet teminligüchi belgileydu.</string>
     <string name="model_reasoning_unknown">Mulazimet teminligüchi ishletkili bolidighan derijilerni izahlimighan. Qollimaydighan tallash wezipining meghlup bolushini keltürüp chiqirishi mumkin, bundaq ehwalda «köngüldiki» ge qayturung.</string>
     <string name="model_reasoning_unavailable">Mulazimet teminligüchi saqlan\'ghan derijini emdi tizmaydu, «köngüldiki» ge qayturung yaki bashqa derijini tallang.</string>
-    <string name="model_reasoning_inherit">Oylinish küchimu asasiy modëlgha egishidu. Ayrim tengshesh üchün, bu ishlitilishke konkrët modël tallang.</string>
     <string name="model_reasoning_default">Köngüldiki</string>
     <string name="model_reasoning_none">Oylanmaydu</string>
     <string name="model_reasoning_minimal">Intayin töwen</string>
@@ -130,16 +129,6 @@
     <string name="terminal_task_running">Mukamu bu xizmet rayonida ishlewatidu, ikki terep birla waqitta özgertse bir-birige tesir körsitishi mumkin.</string>
     <string name="terminal_copy_all">Hemmisini köchürüsh</string>
     <string name="terminal_copied">Köchürüldi</string>
-    <string name="personal_replay_title">Tëlëfon körünüshi</string>
-    <string name="personal_replay_close">Taqash</string>
-    <string name="personal_replay_live_screen">Heqiqiy waqitliq tëlëfon körünüshi</string>
-    <string name="personal_replay_recorded_screen">Xatirilen\'gen wezipe körünüshi</string>
-    <string name="personal_replay_loading">Körünüsh yükliniwatidu…</string>
-    <string name="personal_replay_empty">Tëxi qoyghili bolidighan körünüsh yoq.</string>
-    <string name="personal_replay_live">Heqiqiy waqitliq</string>
-    <string name="personal_replay_pause">Waqitliq toxtitish</string>
-    <string name="personal_replay_play">Qoyush</string>
-    <string name="personal_replay_return_live">Heqiqiy waqitliqqa qaytish</string>
     <string name="drawer_projects">Türler</string>
     <string name="drawer_new_project">Yëngi tür qurush</string>
     <string name="drawer_project_new_title">Yëngi tür qurush</string>

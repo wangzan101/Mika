@@ -11,7 +11,6 @@
     <string name="payment_address">Adrës: %1$s</string>
     <string name="state_on">Ëchilghan</string>
     <string name="state_off">Ëchilmighan</string>
-    <string name="state_not_running">Ijra bolmighan</string>
     <string name="stop_summarizing">Qilin\'ghan ishlar retliniwatidu…</string>
     <string name="channel_progress">Wezipe ilgirilishi</string>
     <string name="channel_computer">Kompyutër ulinishi</string>

@@ -37,7 +37,6 @@
     <string name="model_reasoning_note">كۈچنى ئۆستۈرۈش مۇرەككەپ ۋەزىپىلەرگە پايدىلىق بولۇشى، شۇنداقلا كۈتۈش ۋاقتى ۋە ئىشلىتىش مىقدارىنى كۆپەيتىشىمۇ مۇمكىن. «كۆڭۈلدىكى» نى مۇلازىمەت تەمىنلىگۈچى بەلگىلەيدۇ.</string>
     <string name="model_reasoning_unknown">مۇلازىمەت تەمىنلىگۈچى ئىشلەتكىلى بولىدىغان دەرىجىلەرنى ئىزاھلىمىغان. قوللىمايدىغان تاللاش ۋەزىپىنىڭ مەغلۇپ بولۇشىنى كەلتۈرۈپ چىقىرىشى مۇمكىن، بۇنداق ئەھۋالدا «كۆڭۈلدىكى» گە قايتۇرۇڭ.</string>
     <string name="model_reasoning_unavailable">مۇلازىمەت تەمىنلىگۈچى ساقلانغان دەرىجىنى ئەمدى تىزمايدۇ، «كۆڭۈلدىكى» گە قايتۇرۇڭ ياكى باشقا دەرىجىنى تاللاڭ.</string>
-    <string name="model_reasoning_inherit">ئويلىنىش كۈچىمۇ ئاساسىي مودېلغا ئەگىشىدۇ. ئايرىم تەڭشەش ئۈچۈن، بۇ ئىشلىتىلىشكە كونكرېت مودېل تاللاڭ.</string>
     <string name="model_reasoning_default">كۆڭۈلدىكى</string>
     <string name="model_reasoning_none">ئويلانمايدۇ</string>
     <string name="model_reasoning_minimal">ئىنتايىن تۆۋەن</string>
@@ -130,16 +129,6 @@
     <string name="terminal_task_running">مۇكامۇ بۇ خىزمەت رايونىدا ئىشلەۋاتىدۇ، ئىككى تەرەپ بىرلا ۋاقىتتا ئۆزگەرتسە بىر-بىرىگە تەسىر كۆرسىتىشى مۇمكىن.</string>
     <string name="terminal_copy_all">ھەممىسىنى كۆچۈرۈش</string>
     <string name="terminal_copied">كۆچۈرۈلدى</string>
-    <string name="personal_replay_title">تېلېفون كۆرۈنۈشى</string>
-    <string name="personal_replay_close">تاقاش</string>
-    <string name="personal_replay_live_screen">ھەقىقىي ۋاقىتلىق تېلېفون كۆرۈنۈشى</string>
-    <string name="personal_replay_recorded_screen">خاتىرىلەنگەن ۋەزىپە كۆرۈنۈشى</string>
-    <string name="personal_replay_loading">كۆرۈنۈش يۈكلىنىۋاتىدۇ…</string>
-    <string name="personal_replay_empty">تېخى قويغىلى بولىدىغان كۆرۈنۈش يوق.</string>
-    <string name="personal_replay_live">ھەقىقىي ۋاقىتلىق</string>
-    <string name="personal_replay_pause">ۋاقىتلىق توختىتىش</string>
-    <string name="personal_replay_play">قويۇش</string>
-    <string name="personal_replay_return_live">ھەقىقىي ۋاقىتلىققا قايتىش</string>
     <string name="drawer_projects">تۈرلەر</string>
     <string name="drawer_new_project">يېڭى تۈر قۇرۇش</string>
     <string name="drawer_project_new_title">يېڭى تۈر قۇرۇش</string>

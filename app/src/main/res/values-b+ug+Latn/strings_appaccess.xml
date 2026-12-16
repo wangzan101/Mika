@@ -6,23 +6,15 @@
     <string name="appaccess_reset">Ep ziyaritini eslige qayturush</string>
     <string name="appaccess_search">Ep izdesh</string>
     <string name="appaccess_blocked">Cheklendi</string>
-    <string name="appaccess_allowed">Ijazet bërildi</string>
     <string name="appaccess_revoke_share">%1$s ning ëkran hembehirlesh ijazitini bikar qilish</string>
-
-
-
-
     <string name="appaccess_error_save">Saqlash meghlup boldi</string>
     <string name="appaccess_error_load">Ep tizimlikini oqush meghlup boldi</string>
-
-
     <string name="appaccess_share_title">%1$s ning ëkranini hembehirlesh</string>
     <string name="appaccess_share_body">Bu ep cheklen\'gen. Ëkran hembehirlesh ijaziti peqet siz teshebbuskarliq bilen hembehirligendila ishlitilidu, aptomatik oqush we meshghulat qilish yenila men\'i qilinidu.</string>
     <string name="appaccess_share_allow">Peqet ëkran hembehirleshkila ijazet bërish</string>
     <string name="appaccess_share_unblock">Bu epke ijazet bërish</string>
     <string name="appaccess_share_cancel">Hembehirleshni bikar qilish</string>
     <string name="appaccess_share_expired">Ëkran hembehirlesh ijaziti inawetsiz boldi, ëkranni qayta kësing</string>
-
     <string name="appaccess_unavailable_title">Ep ziyariti tengshikini ishletkili bolmaydu</string>
     <string name="appaccess_loading">Ep tizimliki oquluwatidu…</string>
     <string name="appaccess_empty_search">Mas këlidighan ep yoq</string>

@@ -11,7 +11,6 @@
     <string name="settings_model">مودېل</string>
     <string name="settings_not_set">تەڭشەلمىگەن</string>
     <string name="settings_phone_ops">تېلېفون مەشغۇلاتى</string>
-    <string name="settings_saved_data">ساقلانغان سانلىق مەلۇمات</string>
     <string name="settings_advanced">ئالىي</string>
     <string name="settings_sandbox">ئىجرا مۇھىتى</string>
     <string name="settings_developer">ئىجادكار تاللانمىلىرى</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">تەييار بولدى</string>
     <string name="sandbox_preparing">تەييارلىنىۋاتىدۇ</string>
     <string name="sandbox_not_prepared">تەييارلانمىغان</string>
-    <string name="settings_status">ھالەت</string>
     <string name="settings_a11y">قولايلىق مۇلازىمىتى</string>
     <string name="settings_pace">مەشغۇلات رىتىمى</string>
     <string name="settings_pace_all_apps">بارلىق ئەپلەر</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">ئومۇمىي تەڭشەككە ئەگىشىش</string>
     <string name="settings_pace_follow_global_now">ئومۇمىي تەڭشەككە ئەگىشىش (%1$s)</string>
     <string name="capsule_settings_title">لەيلىمە كاپسۇل</string>
-    <string name="capsule_settings_sub">باشقا ئەپنى ئىشلىتىۋاتقاندا، ئېكراندا ۋەزىپىنىڭ ئىلگىرىلىشىنى كۆرۈش</string>
     <string name="capsule_settings_background">بەزى تېلېفونلار ئارقا سۇپىدىكى ئەپلەرنى تاقىۋېتىدۇ؛ كاپسۇل يوقاپ كەتسە، سىستېما تەڭشىكىدىن مۇكانىڭ ئارقا سۇپىدا ئىجرا بولۇشى ۋە ئۆزلۈكىدىن قوزغىلىشىغا يول قويۇڭ.</string>
     <string name="capsule_mode_off">تاقاش</string>
     <string name="capsule_mode_tasks">ۋەزىپە بار ۋاقىتتا كۆرسىتىش</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">ۋەزىپە ئىجرا بولۇۋاتقاندا ياكى سىزنى كۈتۈۋاتقاندا كۆرۈنىدۇ، تاماملىنىپ بىر قانچە سېكۇنتتىن كېيىن يوقايدۇ</string>
     <string name="capsule_mode_always_detail">ۋەزىپە يوق ۋاقىتتىمۇ بىر مۇكا سىنبەلگىسى قالدۇرۇلىدۇ</string>
     <string name="capsule_idle_opacity">جىم تۇرغاندىكى سۈزۈك ئەمەسلىك دەرىجىسى</string>
-    <string name="capsule_idle_opacity_detail">بىر قانچە سېكۇنت تەگمىگەندىن كېيىنكى كۆرۈنۈش دەرىجىسى؛ سىز بىر تەرەپ قىلىشىڭىز كېرەك بولغاندا ھەمىشە تولۇق كۆرسىتىلىدۇ</string>
     <string name="capsule_card_size">كارتا چوڭلۇقى</string>
-    <string name="capsule_card_size_detail">يېيىلغان كاپسۇل كارتىسى ۋە تېكىست بىر پۈتۈن ھالدا چوڭايتىلىدۇ-كىچىكلىتىلىدۇ؛ يىغىلغان بىر دانىسى ئۆزگەرمەيدۇ</string>
     <string name="capsule_card_size_small">كىچىك</string>
     <string name="capsule_card_size_normal">ئۆلچەملىك</string>
     <string name="capsule_card_size_large">چوڭ</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">كۆكۈش يېشىل</string>
     <string name="accent_graphite">گرافىت</string>
     <string name="skin_group">تەگلىك رەسىمى</string>
-    <string name="skin_pick">ئالبومدىن بىرنى تاللاش</string>
     <string name="skin_clear">ساپ رەڭلىك تەگلىككە قايتۇرۇش</string>
     <string name="skin_failed">بۇ رەسىمنى ئوقۇغىلى بولمىدى</string>
     <string name="skin_change">باشقىسىغا ئالماشتۇرۇش</string>
@@ -196,7 +190,6 @@
     <string name="settings_path_sidebar">يان بالداق</string>
     <string name="settings_extensions">كېڭەيتىلمە</string>
     <string name="settings_advanced_other">باشقىلار</string>
-
     <plurals name="settings_attachment_file_limit_mb_n">
         <item quantity="one">%1$d MB</item>
         <item quantity="other">%1$d MB</item>

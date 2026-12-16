@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">بۇ سۆھبەتنىڭ ۋەزىپىلىرى</string>
     <string name="desk_tasks_empty">بۇ سۆھبەتتە تېخى ئىش تاپشۇرۇلمىدى.</string>
     <string name="desk_card_earlier">ئالدىدا يەنە %1$d قەدەم بار</string>
-    <string name="desk_card_steps">%1$d قەدەم</string>
     <string name="desk_card_detail">جەرياننى كۆرۈش ›</string>
     <string name="desk_pill_many">%1$d ئىش بېجىرىلىۋاتىدۇ</string>
     <string name="desk_pill_waiting">· %1$d ئىش سىزنى كۈتۈۋاتىدۇ</string>

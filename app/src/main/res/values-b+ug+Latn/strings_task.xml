@@ -76,7 +76,6 @@
     <string name="screens_hide_preview">Körünüshni yighish</string>
     <string name="screens_waiting">Kütüwatidu</string>
     <string name="screens_needs_you">Bir terep qilishingizni kütüwatidu</string>
-    <string name="task_trigger_time_limit">Qerellik wezipining ijrasi %1$d minuttin ëship ketkechke toxtitildi.</string>
     <string name="trigger_failed_streak">Qerellik wezipe uda %1$d qëtim meghlup boldi</string>
     <string name="trigger_failed_streak_hint">Qerellik wezipe bëtidin bu pilanni waqitliq toxtatsingiz yaki özgertsingiz bolidu.</string>
     <string name="task_no_phone_helper_shizuku">Tëlëfon kontrolluqi tëxi teyyar emes. Awwal Shizuku ni qozghitip Mukagha ijazet bëring (yaki «tengshek › tëlëfon meshghulati» din tekshürüng). Tor bet we höjjet wezipiliri tesirge uchrimaydu.</string>

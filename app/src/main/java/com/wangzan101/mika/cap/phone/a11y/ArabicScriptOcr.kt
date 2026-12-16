@@ -2,7 +2,7 @@ package com.wangzan101.mika.cap.phone.a11y
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import com.googlecode.tesseract.android.TessBaseAPI
 import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import com.wangzan101.mika.core.screen.uistate.normalize
@@ -69,7 +69,7 @@ internal class ArabicScriptOcr(private val context: Context) {
             tess.also { api = it }
         } catch (e: Throwable) {
             // 缺原生库(非 arm 设备)或数据放不下:只是少一个识别器,另外两套照常
-            Log.w(TAG, "Arabic-script recognizer unavailable", e)
+            MikaLog.w(TAG, "Arabic-script recognizer unavailable", e)
             broken = true
             null
         }

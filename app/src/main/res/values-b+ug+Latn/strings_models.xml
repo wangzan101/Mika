@@ -39,10 +39,8 @@
     <string name="models_list_failed">Modëllarni tizish meghlup boldi</string>
     <string name="models_url">Adrës</string>
     <string name="models_key_saved">Saqlandi</string>
-    <string name="models_key_none">Toldurulmighan</string>
     <string name="models_change">Almashturush</string>
     <string name="models_change_key">API Key ni almashturush</string>
-    <string name="models_new_key_hint">Yëngi Key ni chaplang</string>
     <string name="save">Saqlash</string>
     <string name="models_models">Modël</string>
     <string name="models_models_note">Bir modëlni chëkip, uning ishlitilishini tallang.</string>
@@ -100,8 +98,6 @@
         <item quantity="other">%1$d modël</item>
     </plurals>
     <string name="models_used_by">%1$s ishlitiwatidu</string>
-
-    <!-- 用 ChatGPT 登录 -->
     <string name="chatgpt_use_plan_title">ChatGPT yürüshlük mulazimitingizni ishlitish</string>
     <string name="chatgpt_use_plan_body">ChatGPT Plus / Pro yürüshlük mulazimitingizdiki ishlitish miqdari ishlitilidu, Muka ayrim heq almaydu.</string>
     <string name="chatgpt_continue">ChatGPT bilen dawamlashturush</string>
@@ -138,8 +134,6 @@
     <string name="models_retest_model">%1$s ni sinash</string>
     <string name="models_retest_confirm_title">Modëlni sinamsiz?</string>
     <string name="models_retest_confirm_body">Muka mulazimet teminligüchi %2$s ning %1$s modëligha bir qëtim qoral chaqirish sinaq telipi ewetidu.</string>
-
-    <!-- 账号登录：xAI / Grok（设备码）。 -->
     <string name="account_signin_copied">Köchürüldi</string>
     <string name="account_signin_notif_title">Hësabatqa kiriliwatidu</string>
     <string name="account_signin_notif_body">Torkörgüde kirishni tamamlishingiz kütülüwatidu</string>
@@ -184,10 +178,7 @@
     <string name="signin_sign_out_note">Peqet mushu tëlëfondiki kirish uchurila tazilinidu</string>
     <string name="signin_busy">Bashqa bir kirish tëxi axirlashmidi, awwal uni tamamlang yaki bikar qiling.</string>
     <string name="signin_openrouter_name">%1$s (hësabat bilen kirish)</string>
-
-    <!-- 设置 › 模型:语音转文字这个用途和它的选择页 -->
     <string name="role_speech">Awazni tëkistke aylandurush</string>
-    <string name="role_speech_what">Bësip turup sözligende ishlitilidu</string>
     <string name="speech_hint">Bësip turup sözligende, sözingizni tëkistke qaysisining aylanduridighanliqini tallang.</string>
     <string name="speech_system">Tëlëfonning özidiki</string>
     <string name="speech_system_offline">Torsiz ishlitishke bolidu</string>
@@ -236,7 +227,6 @@
     <string name="tool_share_audio">Ünni epke hembehirlesh</string>
     <string name="tool_audio_transcribe">Ünni tëkistke aylandurush</string>
     <string name="role_image">Resim modëli</string>
-    <string name="role_image_what">Mukagha ishletkili bolidighan resim hasil qildurush</string>
     <string name="image_hint">Resim chiqiralaydighan bir modëlni tallisingiz, Muka söhbette resim hasil qilalaydu. Resim nöwettiki söhbetning xizmet rayonida saqlinidu.</string>
     <string name="image_none">Ishletmeslik</string>
     <string name="image_none_sub">Muka resim hasil qilmaydu</string>
@@ -246,9 +236,6 @@
     <string name="tool_image_edit">Resimni özgertish</string>
     <string name="tool_image_save">Resimni saqlash</string>
     <string name="tool_share_image">Resimni epke hembehirlesh</string>
-
-
-    <!-- Model groups -->
     <string name="models_groups">Modël guruppisi</string>
     <string name="models_group_lead">Guruppidiki ezalar tertip boyiche sinilidu, aldinqisi meghlup bolghandila këyinkisi ishlitilidu. Modël tallaydighan jaylarning hemmiside guruppini tallighili bolidu.</string>
     <string name="models_group_empty">Tëxi modël guruppisi yoq. Birni yëngidin qurup zapas modëllarni bir yerge tizsingiz bolidu.</string>

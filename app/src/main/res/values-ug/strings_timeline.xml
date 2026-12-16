@@ -22,7 +22,6 @@
     <string name="guard_stop">قوغدىغۇچ توختاتتى</string>
     <string name="guard_warn">قوغدىغۇچ ئەسكەرتىشى</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">ئوخشاش بىر مەشغۇلات قايتا-قايتا قىلىندى</string>
     <string name="guard_no_progress">ئېكران ئىزچىل ئۆزگەرمىدى</string>
     <string name="guard_failures">مەشغۇلات ئۇدا مەغلۇپ بولدى</string>
     <string name="err_ref_expired">كۆرۈنمە يۈز ئۆزگەرگەن، ئېكرانغا قايتا قاراش كېرەك</string>

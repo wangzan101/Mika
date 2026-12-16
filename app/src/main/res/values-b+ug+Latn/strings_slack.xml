@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="slack_title">Slack</string>
     <string name="slack_entry_subtitle">Socket Mode arqiliq Slack shexsiy söhbitide Mukagha buyruq bërish</string>
@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">Xizmet rayoni</string>
     <string name="slack_owner_label">Baghlan\'ghan igisi</string>
     <string name="slack_receive_title">Slack uchurlirini qobul qilish</string>
-    <string name="slack_unlock_title">Yiraqtin ëkranni yorutush we qulup ëchish</string>
-    <string name="slack_unlock_subtitle">Köngüldiki halette taqaq. Ëchilghandin këyin, Slack shexsiy söhbitide uchur ewetkiningizde tëlëfon ëkrani quluplan\'ghan bolsa, Mukaning saqlan\'ghan parol bilen ëkran qulupini ëchishigha ijazet bërilidu.</string>
     <string name="slack_actions_section">Meshghulat</string>
     <string name="slack_send_test">Sinaq uchuri ewetish</string>
     <string name="slack_sending_test">Ewetiliwatidu…</string>

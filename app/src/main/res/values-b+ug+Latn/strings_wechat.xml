@@ -15,7 +15,7 @@
     <string name="wechat_state_disconnected_detail">Baghlighandin këyin, ündidarda biwasite Mukagha wezipe orunlashturghili bolidu</string>
     <string name="wechat_state_connecting_detail">Ündidargha uliniwatidu…</string>
     <string name="wechat_state_connected_detail">Ündidar shexsiy söhbiti Mukagha ulandi, ündidarda wezipe orunlashturghili bolidu</string>
-    <string name="wechat_state_paused_detail">Ündidarning yëngi uchurlirini qobul qilish we ündidar wezipilirining aptomatik qulup ëchishi waqitliq toxtitildi</string>
+    <string name="wechat_state_paused_detail">Ündidarning yëngi uchurlirini qobul qilish waqitliq toxtitildi</string>
     <string name="wechat_state_failed_detail">Yëngi uchurlarni waqtinche qobul qilghili bolmaydu, Muka aptomatik qayta sinaydu</string>
     <string name="wechat_state_rebind_detail">Bu qëtimqi kirish inawetsiz boldi, qayta kod sayilep baghlang</string>
     <string name="wechat_state_waiting_detail">Ündidarda ijazet jezmleshni tamamlang</string>
@@ -29,9 +29,6 @@
     <string name="wechat_qr_help">Ündidarda sayilep ijazetni jezmleng. Baghlighandin këyin, bu Bot ning shexsiy söhbitini ëchip, tëkist yaki resim eweting. Ikki ölchemlik kod peqet bu qëtimqi baghlashqila ishlitilidu, bashqilargha yollimang.</string>
     <string name="wechat_connection">Ulinish</string>
     <string name="wechat_receive">Ündidar wezipilirini qobul qilish</string>
-    <string name="wechat_allow_unlock">Ündidar wezipilirining oyghitishi we qulup ëchishigha ijazet bërish</string>
-    <string name="wechat_allow_unlock_sub">Peqet özingiz baghlighan ündidarning shexsiy söhbet wezipiliriningla bu tëlëfonni oyghitip qulupini ëchishni sinishigha ijazet bërilidu.</string>
-    <string name="wechat_allow_unlock_foot">Köngüldiki halette taqaq, qayta baghlighandin këyin taqilidu. Awwal «%1$s › %2$s» din «%3$s» ni ëching hemde mushu üskünide ëkran qulupi PIN yaki parolini (bar bolsa) saqlang. Bu almashturghuch u ijazetni sizning orningizda achmaydu, ündidar uchuridiki kimlik uchuri bilenmu qulup achmaydu.</string>
     <string name="wechat_bound_account">Baghlan\'ghan hësabat</string>
     <string name="wechat_current_account">Nöwettiki ündidar ishletküchisi</string>
     <string name="wechat_message_scope">Uchur da\'irisi</string>
@@ -39,7 +36,7 @@
     <string name="wechat_rebind">Qayta baghlash</string>
     <string name="wechat_unbind">Baghlashni bikar qilish</string>
     <string name="wechat_unbind_title">Ündidar baghlinishini bikar qilamsiz?</string>
-    <string name="wechat_unbind_body">Muka ündidarning yëngi uchurlirini qobul qilishni toxtitidu, mushu üskünide saqlan\'ghan baghlash uchurini öchüridu hemde ündidar wezipilirining aptomatik qulup ëchish ijazitini bikar qilidu.</string>
+    <string name="wechat_unbind_body">Muka ündidarning yëngi uchurlirini qobul qilishni toxtitidu we bu üskünide saqlan\'ghan baghlash uchurini öchüridu.</string>
     <string name="wechat_capabilities">Tunji neshrning iqtidarliri</string>
     <string name="wechat_capability_text">Shexsiy söhbettiki tëkist, resim we heqiqiy wezipiler</string>
     <string name="wechat_capability_replies">Mukaning qayta sorishi, wezipe netijisi we uqturushlar</string>

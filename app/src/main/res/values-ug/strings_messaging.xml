@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="messaging_channels_title">ئۇچۇر قاناللىرى</string>
     <string name="messaging_channels_intro">ئۈندىدار، Telegram، Discord ياكى Slack نى ئۇلاپ، ھەرقانداق ئۈسكۈنىدىن مۇكاغا ئۇچۇر ئەۋەتىڭ ۋە ۋەزىپىلەرنى يىراقتىن ئىجرا قىلىڭ.</string>
@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">ئۇلانمىغان</string>
     <string name="messaging_wechat_subtitle">ئۈندىدار شەخسىي سۆھبىتى ئارقىلىق مۇكانى كونترول قىلىش</string>
     <string name="messaging_telegram_subtitle">شەخسىي Telegram ماشىنا ئادىمى بىلەن شەخسىي سۆھبەت ئارقىلىق مۇكانى كونترول قىلىش</string>
-    <string name="channel_unlock_failed">%1$s ۋەزىپىسى تېلېفوننى ئويغىتالمىدى ياكى قۇلۇپىنى ئاچالمىدى. قۇلۇپنى قولدا ئېچىڭ، ياكى مۇكانىڭ %1$s تەڭشىكىدىكى ئويغىتىش ۋە قۇلۇپ ئېچىش ئىجازىتىنى، شۇنداقلا «تەڭشەك › كومپيۇتېرغا ئۇلاش» تىكى يىراقتىن قۇلۇپ ئېچىش ئىجازىتى ۋە ساقلانغان كىملىك ئۇچۇرىنى تەكشۈرۈڭ.</string>
     <string name="channel_unsupported_message">بۇ خىل ئۇچۇر ھازىرچە قوللىمايدۇ، تېكىست ياكى رەسىم ئەۋەتىڭ.</string>
     <string name="channel_confirm_ask">مۇكا ئاۋۋال سىزدىن بىر سوئال سورايدۇ: %1$s\nقوشۇلسىڭىز 1 دەپ جاۋاب بېرىڭ؛ باشقا نەرسە يازسىڭىز ياكى جاۋاب بەرمىسىڭىز قىلمايدۇ.</string>
 </resources>

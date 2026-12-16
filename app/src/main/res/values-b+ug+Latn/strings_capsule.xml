@@ -24,7 +24,6 @@
     <string name="capsule_stopped">Toxtitildi</string>
     <string name="capsule_stop">Emdi qilmasliq</string>
     <string name="capsule_expand">Bu ishni yëyip körüsh</string>
-    <string name="capsule_talk">Muka bilen sözlishish</string>
     <string name="capsule_swap_side">Ëkranning yene bir teripige yötkesh</string>
     <string name="capsule_desc_needs">%1$s, chëkip ëchip bir terep qiling</string>
     <string name="capsule_desc_running">Muka ishlewatidu: %1$s, chëkip ëchip tepsilatini körüng</string>
@@ -64,7 +63,6 @@
     <string name="region_capture_arrow">Istrëlka</string>
     <string name="region_capture_text">Tëkist</string>
     <string name="region_capture_text_hint">Tëkist kirgüzüng</string>
-    <string name="region_capture_text_place">Tëkistni qoyush</string>
     <string name="region_capture_frozen">Tonglitilghan ëkran</string>
     <string name="region_capture_rotated">Ëkran aylandi, bu qëtimqi rayon kësish bikar qilindi</string>
     <string name="capsule_look_group">Körünüshi</string>

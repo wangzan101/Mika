@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discord_title">Discord</string>
     <string name="discord_entry_subtitle">ئۆزىڭىزنىڭ ماشىنا ئادىمى ئارقىلىق شەخسىي سۆھبەتتە مۇكاغا بۇيرۇق بېرىش</string>
@@ -37,8 +37,6 @@
     <string name="discord_bot_label">ماشىنا ئادەم</string>
     <string name="discord_owner_label">باغلانغان ئىگىسى</string>
     <string name="discord_receive_title">Discord ئۇچۇرلىرىنى قوبۇل قىلىش</string>
-    <string name="discord_unlock_title">يىراقتىن ئېكراننى يورۇتۇش ۋە قۇلۇپ ئېچىش</string>
-    <string name="discord_unlock_subtitle">كۆڭۈلدىكى ھالەتتە تاقاق. ئېچىلغاندىن كېيىن، Discord شەخسىي سۆھبىتىدە ئۇچۇر ئەۋەتكىنىڭىزدە تېلېفون ئېكرانى قۇلۇپلانغان بولسا، مۇكانىڭ ساقلانغان پارول بىلەن ئېكران قۇلۇپىنى ئېچىشىغا ئىجازەت بېرىلىدۇ.</string>
     <string name="discord_actions_section">مەشغۇلات</string>
     <string name="discord_send_test">سىناق ئۇچۇرى ئەۋەتىش</string>
     <string name="discord_sending_test">ئەۋەتىلىۋاتىدۇ…</string>

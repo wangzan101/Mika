@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">Maqul</string>
-    <string name="no_thanks">Yaq</string>
     <string name="undo">Yëniwëlish</string>
     <string name="take_a_look">Körüp bëqish</string>
     <string name="restore">Eslige keltürüsh</string>
     <string name="memory_about_you">Siz heqqide</string>
     <string name="memory_preferences">Mayilliq</string>
     <string name="memory_procedures">Usullar</string>
-    <string name="memory_fact">Pakit</string>
     <string name="search">Izdesh</string>
     <string name="memory_unreadable">Ilgiriki eslimilerni oqughili bolmidi, ayrim saqlap qoyuldi, hazir bosh halettin bashlinidu.</string>
     <string name="memory_memory">Eslime</string>

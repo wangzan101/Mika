@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="messaging_channels_title">Uchur qanalliri</string>
     <string name="messaging_channels_intro">Ündidar, Telegram, Discord yaki Slack ni ulap, herqandaq üskünidin Mukagha uchur eweting we wezipilerni yiraqtin ijra qiling.</string>
@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">Ulanmighan</string>
     <string name="messaging_wechat_subtitle">Ündidar shexsiy söhbiti arqiliq Mukani kontrol qilish</string>
     <string name="messaging_telegram_subtitle">Shexsiy Telegram mashina adimi bilen shexsiy söhbet arqiliq Mukani kontrol qilish</string>
-    <string name="channel_unlock_failed">%1$s wezipisi tëlëfonni oyghitalmidi yaki qulupini achalmidi. Qulupni qolda ëching, yaki Mukaning %1$s tengshikidiki oyghitish we qulup ëchish ijazitini, shundaqla «tengshek › kompyutërgha ulash» tiki yiraqtin qulup ëchish ijaziti we saqlan\'ghan kimlik uchurini tekshürüng.</string>
     <string name="channel_unsupported_message">Bu xil uchur hazirche qollimaydu, tëkist yaki resim eweting.</string>
     <string name="channel_confirm_ask">Muka awwal sizdin bir so\'al soraydu: %1$s\nQoshulsingiz 1 dep jawab bëring; bashqa nerse yazsingiz yaki jawab bermisingiz qilmaydu.</string>
 </resources>

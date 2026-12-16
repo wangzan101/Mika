@@ -24,7 +24,6 @@
     <string name="capsule_stopped">توختىتىلدى</string>
     <string name="capsule_stop">ئەمدى قىلماسلىق</string>
     <string name="capsule_expand">بۇ ئىشنى يېيىپ كۆرۈش</string>
-    <string name="capsule_talk">مۇكا بىلەن سۆزلىشىش</string>
     <string name="capsule_swap_side">ئېكراننىڭ يەنە بىر تەرىپىگە يۆتكەش</string>
     <string name="capsule_desc_needs">%1$s، چېكىپ ئېچىپ بىر تەرەپ قىلىڭ</string>
     <string name="capsule_desc_running">مۇكا ئىشلەۋاتىدۇ: %1$s، چېكىپ ئېچىپ تەپسىلاتىنى كۆرۈڭ</string>
@@ -64,7 +63,6 @@
     <string name="region_capture_arrow">ئىسترېلكا</string>
     <string name="region_capture_text">تېكىست</string>
     <string name="region_capture_text_hint">تېكىست كىرگۈزۈڭ</string>
-    <string name="region_capture_text_place">تېكىستنى قويۇش</string>
     <string name="region_capture_frozen">توڭلىتىلغان ئېكران</string>
     <string name="region_capture_rotated">ئېكران ئايلاندى، بۇ قېتىمقى رايون كېسىش بىكار قىلىندى</string>
     <string name="capsule_look_group">كۆرۈنۈشى</string>

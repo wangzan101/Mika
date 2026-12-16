@@ -45,11 +45,6 @@
     <string name="chat_waiting_for_you">Bir terep qilishingizni kütüwatidu</string>
     <string name="chat_paused">Waqitliq toxtitildi</string>
     <string name="chat_queued">Öchirette</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="one">Aldida yene %1$d qedem bar</item>
-        <item quantity="other">Aldida yene %1$d qedem bar</item>
-    </plurals>
-    <string name="chat_background_note">Arqa supida ëlip bëriliwatidu, tëlëfonni dawamliq ishliteleysiz. Kichik körünüshni chëkip chongaytip körsingiz bolidu.</string>
     <string name="chat_placeholder_busy">Toluqlang yaki telepni özgerting…</string>
     <string name="chat_placeholder_answer">Mukaning so\'aligha jawab bëring</string>
     <string name="chat_placeholder_more">Dawamliq bir nerse deng…</string>
@@ -59,19 +54,11 @@
     <string name="chat_menu">Tizimlik</string>
     <string name="personal_history_title">Shexsiy yardemchi</string>
     <string name="chat_new">Yëngi söhbet</string>
-    <string name="chat_expand_steps">Qedemlerni yëyish</string>
     <string name="chat_view_process">Jeryanni körüsh</string>
     <string name="chat_unlock_body">Tëlëfon ëkrani quluplandi, qulup ëchilghandin këyin aptomatik dawamlishidu.</string>
-    <string name="chat_input_body">%1$s\nTallanmini cheksingizmu, töwen\'ge kirgüzsingizmu bolidu. %2$s</string>
     <string name="chat_refuse">Ret qilish</string>
     <string name="chat_allow_once">Bu bir qëtim yol qoyush</string>
     <string name="chat_continue">Dawamlashturush</string>
-    <string name="chat_not_done">Tamamlanmidi</string>
-    <string name="chat_stopped">Toxtitildi.</string>
-    <string name="chat_resume_checkpoint">Üzülgen nuqtidin dawamlashturush</string>
-    <string name="chat_restart_task">Qaytidin bashlash</string>
-    <string name="chat_resume_request">Üzülgen nuqtidin dawamlashturush: %1$s</string>
-    <string name="chat_restart_request">Qaytidin bashlash: %1$s</string>
     <string name="chat_open">Ëchish</string>
     <string name="chat_stop">Toxtitish</string>
     <string name="chat_send">Ewetish</string>
@@ -184,10 +171,6 @@
     <string name="step_declined_not_requested">Bu jümlide uninggha este saqlash buyrulmighan, yëzilmidi</string>
     <string name="step_number">%1$d-qedem</string>
     <string name="source_label">Menbe</string>
-    <plurals name="screenshots">
-        <item quantity="one">%1$d ëkran kesmisi</item>
-        <item quantity="other">%1$d ëkran kesmisi</item>
-    </plurals>
     <string name="attach_add">Qoshumche höjjet qoshush</string>
     <string name="attach_blocked_running">Wezipe ijra boluwatqanda qoshumche höjjet qoshush waqtinche qollanmaydu, öchiret halitige almashtursingiz bolidu</string>
     <string name="attach_camera">Kamëra</string>
@@ -296,7 +279,6 @@
     <string name="chat_example_schedule_title">Qerellik eskertish tengshesh</string>
     <string name="chat_example_pdf">Ewetilgen PDF ni bir abzas qisqiche mezmun qilip retleng</string>
     <string name="chat_example_schedule">Her küni etigen sa\'et 8 de bügünki hawarayini tekshürüshni eskerting</string>
-    <string name="chat_empty_value">Bir ëghiz söz qilsingizla, Muka ishingizni püttürüp bëridu</string>
     <string name="saved_task_save">Köp ishlitilidighan wezipe qilip saqlash</string>
     <string name="task_field_add">Her qëtim toldurulidighan bosh orun</string>
     <string name="task_field_hint">Mesilen «sheher»: bu wezipini her qëtim ishletkende, awwal nëme tolduridighanliqingiz sorilidu.</string>
@@ -314,7 +296,6 @@
     <string name="plus_clipboard_empty">Chaplash taxtisida chaplighili bolidighan tëkist yoq</string>
     <string name="plus_skill_directive">«%1$s» maharitini ishlitip:</string>
     <string name="drawer_calls">AI tëlëfoni</string>
-    <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">Eng yëqin qehwexanigha yol bashlang</string>
     <string name="chat_idea_camera">Kamërani ëchip bir resim tarting</string>
     <string name="chat_idea_sms">Apamgha qisqa uchur eweting: öyge keldim</string>
@@ -324,12 +305,7 @@
     <string name="chat_idea_email">Eng yëngi ëlxette nëme dëyilgenlikini körüng</string>
     <string name="chat_idea_screenshot">Albomdiki yëqinqi ëkran kesmilirini tëping</string>
     <string name="chat_idea_meeting">Ete chüshtin këyin sa\'et üchke bir yighin küntertipi qoshung</string>
-    <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">Muka ochuq kodluq türini qollap qoyung</string>
-    <string name="chat_example_follow_blurb">小红书 da egiship, andin guruppigha kirip pikir almashturung</string>
-    <string name="chat_example_group_summary_blurb">Ichki sinaq guruppisida bügün nëmiler dëyilgenlikini bir jümlidila körüng</string>
     <string name="chat_example_share_title">Mukani dostliringizgha hembehirlesh</string>
-    <string name="chat_example_share_blurb">Ëhtiyaji bar dostlargha tewsiye qiling</string>
     <string name="chat_example_share">Mukaning tür ulanmisi https://github.com/wangzan101/mika ni bir dostingizgha hembehirlep, uninggha Mukaning kishilerge tëlëfon meshghulat qilip bëreleydighanliqini ëyting</string>
     <string name="chat_video">Sin</string>
     <string name="chat_video_play">Qoyush</string>
@@ -348,4 +324,8 @@
     <string name="drawer_nav_drag_hint">Uzun bësip sörep tertipleng</string>
     <string name="drawer_update">Yëngilash</string>
     <string name="plus_no_attach">Bu tëlëfonda resim we höjjet ewetkili bolmaydu (Mukaning höjjet bir terep qilidighan ijra muhiti peqet 64 bitliq ARM tëlëfonlirinila qollaydu).</string>
+    <string name="chat_source_mcp">Kompyutërdin tapshurulghan</string>
+    <string name="chat_source_via">%1$s arqiliq</string>
+    <string name="chat_source_channel">Uchur qanilidin kelgen</string>
+    <string name="chat_source_trigger">Qerellik wezipe</string>
 </resources>

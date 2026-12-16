@@ -45,11 +45,6 @@
     <string name="chat_waiting_for_you">بىر تەرەپ قىلىشىڭىزنى كۈتۈۋاتىدۇ</string>
     <string name="chat_paused">ۋاقىتلىق توختىتىلدى</string>
     <string name="chat_queued">ئۆچىرەتتە</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="one">ئالدىدا يەنە %1$d قەدەم بار</item>
-        <item quantity="other">ئالدىدا يەنە %1$d قەدەم بار</item>
-    </plurals>
-    <string name="chat_background_note">ئارقا سۇپىدا ئېلىپ بېرىلىۋاتىدۇ، تېلېفوننى داۋاملىق ئىشلىتەلەيسىز. كىچىك كۆرۈنۈشنى چېكىپ چوڭايتىپ كۆرسىڭىز بولىدۇ.</string>
     <string name="chat_placeholder_busy">تولۇقلاڭ ياكى تەلەپنى ئۆزگەرتىڭ…</string>
     <string name="chat_placeholder_answer">مۇكانىڭ سوئالىغا جاۋاب بېرىڭ</string>
     <string name="chat_placeholder_more">داۋاملىق بىر نەرسە دەڭ…</string>
@@ -59,19 +54,11 @@
     <string name="chat_menu">تىزىملىك</string>
     <string name="personal_history_title">شەخسىي ياردەمچى</string>
     <string name="chat_new">يېڭى سۆھبەت</string>
-    <string name="chat_expand_steps">قەدەملەرنى يېيىش</string>
     <string name="chat_view_process">جەرياننى كۆرۈش</string>
     <string name="chat_unlock_body">تېلېفون ئېكرانى قۇلۇپلاندى، قۇلۇپ ئېچىلغاندىن كېيىن ئاپتوماتىك داۋاملىشىدۇ.</string>
-    <string name="chat_input_body">%1$s\nتاللانمىنى چەكسىڭىزمۇ، تۆۋەنگە كىرگۈزسىڭىزمۇ بولىدۇ. %2$s</string>
     <string name="chat_refuse">رەت قىلىش</string>
     <string name="chat_allow_once">بۇ بىر قېتىم يول قويۇش</string>
     <string name="chat_continue">داۋاملاشتۇرۇش</string>
-    <string name="chat_not_done">تاماملانمىدى</string>
-    <string name="chat_stopped">توختىتىلدى.</string>
-    <string name="chat_resume_checkpoint">ئۈزۈلگەن نۇقتىدىن داۋاملاشتۇرۇش</string>
-    <string name="chat_restart_task">قايتىدىن باشلاش</string>
-    <string name="chat_resume_request">ئۈزۈلگەن نۇقتىدىن داۋاملاشتۇرۇش: %1$s</string>
-    <string name="chat_restart_request">قايتىدىن باشلاش: %1$s</string>
     <string name="chat_open">ئېچىش</string>
     <string name="chat_stop">توختىتىش</string>
     <string name="chat_send">ئەۋەتىش</string>
@@ -184,10 +171,6 @@
     <string name="step_declined_not_requested">بۇ جۈملىدە ئۇنىڭغا ئەستە ساقلاش بۇيرۇلمىغان، يېزىلمىدى</string>
     <string name="step_number">%1$d-قەدەم</string>
     <string name="source_label">مەنبە</string>
-    <plurals name="screenshots">
-        <item quantity="one">%1$d ئېكران كەسمىسى</item>
-        <item quantity="other">%1$d ئېكران كەسمىسى</item>
-    </plurals>
     <string name="attach_add">قوشۇمچە ھۆججەت قوشۇش</string>
     <string name="attach_blocked_running">ۋەزىپە ئىجرا بولۇۋاتقاندا قوشۇمچە ھۆججەت قوشۇش ۋاقتىنچە قوللانمايدۇ، ئۆچىرەت ھالىتىگە ئالماشتۇرسىڭىز بولىدۇ</string>
     <string name="attach_camera">كامېرا</string>
@@ -296,7 +279,6 @@
     <string name="chat_example_schedule_title">قەرەللىك ئەسكەرتىش تەڭشەش</string>
     <string name="chat_example_pdf">ئەۋەتىلگەن PDF نى بىر ئابزاس قىسقىچە مەزمۇن قىلىپ رەتلەڭ</string>
     <string name="chat_example_schedule">ھەر كۈنى ئەتىگەن سائەت 8 دە بۈگۈنكى ھاۋارايىنى تەكشۈرۈشنى ئەسكەرتىڭ</string>
-    <string name="chat_empty_value">بىر ئېغىز سۆز قىلسىڭىزلا، مۇكا ئىشىڭىزنى پۈتتۈرۈپ بېرىدۇ</string>
     <string name="saved_task_save">كۆپ ئىشلىتىلىدىغان ۋەزىپە قىلىپ ساقلاش</string>
     <string name="task_field_add">ھەر قېتىم تولدۇرۇلىدىغان بوش ئورۇن</string>
     <string name="task_field_hint">مەسىلەن «شەھەر»: بۇ ۋەزىپىنى ھەر قېتىم ئىشلەتكەندە، ئاۋۋال نېمە تولدۇرىدىغانلىقىڭىز سورىلىدۇ.</string>
@@ -314,7 +296,6 @@
     <string name="plus_clipboard_empty">چاپلاش تاختىسىدا چاپلىغىلى بولىدىغان تېكىست يوق</string>
     <string name="plus_skill_directive">«%1$s» ماھارىتىنى ئىشلىتىپ:</string>
     <string name="drawer_calls">AI تېلېفونى</string>
-    <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">ئەڭ يېقىن قەھۋەخانىغا يول باشلاڭ</string>
     <string name="chat_idea_camera">كامېرانى ئېچىپ بىر رەسىم تارتىڭ</string>
     <string name="chat_idea_sms">ئاپامغا قىسقا ئۇچۇر ئەۋەتىڭ: ئۆيگە كەلدىم</string>
@@ -324,12 +305,7 @@
     <string name="chat_idea_email">ئەڭ يېڭى ئېلخەتتە نېمە دېيىلگەنلىكىنى كۆرۈڭ</string>
     <string name="chat_idea_screenshot">ئالبومدىكى يېقىنقى ئېكران كەسمىلىرىنى تېپىڭ</string>
     <string name="chat_idea_meeting">ئەتە چۈشتىن كېيىن سائەت ئۈچكە بىر يىغىن كۈنتەرتىپى قوشۇڭ</string>
-    <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">مۇكا ئوچۇق كودلۇق تۈرىنى قوللاپ قويۇڭ</string>
-    <string name="chat_example_follow_blurb">小红书 دا ئەگىشىپ، ئاندىن گۇرۇپپىغا كىرىپ پىكىر ئالماشتۇرۇڭ</string>
-    <string name="chat_example_group_summary_blurb">ئىچكى سىناق گۇرۇپپىسىدا بۈگۈن نېمىلەر دېيىلگەنلىكىنى بىر جۈملىدىلا كۆرۈڭ</string>
     <string name="chat_example_share_title">مۇكانى دوستلىرىڭىزغا ھەمبەھىرلەش</string>
-    <string name="chat_example_share_blurb">ئېھتىياجى بار دوستلارغا تەۋسىيە قىلىڭ</string>
     <string name="chat_example_share">مۇكانىڭ تۈر ئۇلانمىسى https://github.com/wangzan101/mika نى بىر دوستىڭىزغا ھەمبەھىرلەپ، ئۇنىڭغا مۇكانىڭ كىشىلەرگە تېلېفون مەشغۇلات قىلىپ بېرەلەيدىغانلىقىنى ئېيتىڭ</string>
     <string name="chat_video">سىن</string>
     <string name="chat_video_play">قويۇش</string>
@@ -348,4 +324,8 @@
     <string name="drawer_nav_drag_hint">ئۇزۇن بېسىپ سۆرەپ تەرتىپلەڭ</string>
     <string name="drawer_update">يېڭىلاش</string>
     <string name="plus_no_attach">بۇ تېلېفوندا رەسىم ۋە ھۆججەت ئەۋەتكىلى بولمايدۇ (مۇكانىڭ ھۆججەت بىر تەرەپ قىلىدىغان ئىجرا مۇھىتى پەقەت 64 بىتلىق ARM تېلېفونلىرىنىلا قوللايدۇ).</string>
+    <string name="chat_source_mcp">كومپيۇتېردىن تاپشۇرۇلغان</string>
+    <string name="chat_source_via">%1$s ئارقىلىق</string>
+    <string name="chat_source_channel">ئۇچۇر قانىلىدىن كەلگەن</string>
+    <string name="chat_source_trigger">قەرەللىك ۋەزىپە</string>
 </resources>

@@ -15,7 +15,6 @@
     <string name="vendor_added">Ulan\'ghan</string>
     <string name="vendor_separate">%1$s ni ayrim bir qëtim ulash kërek</string>
     <string name="vendor_signin">Hësabat bilen kirish</string>
-    <string name="vendor_signin_sub">Key toldurush kërek emes</string>
     <string name="vendor_local">Yerlik modël</string>
     <string name="vendor_custom">Ixtiyariy ulanma</string>
     <string name="vendor_custom_sub">Ötküzgüch, özi qurghan: adrës we Key ni toldurung</string>

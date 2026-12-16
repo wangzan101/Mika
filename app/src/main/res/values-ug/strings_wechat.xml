@@ -15,7 +15,7 @@
     <string name="wechat_state_disconnected_detail">باغلىغاندىن كېيىن، ئۈندىداردا بىۋاسىتە مۇكاغا ۋەزىپە ئورۇنلاشتۇرغىلى بولىدۇ</string>
     <string name="wechat_state_connecting_detail">ئۈندىدارغا ئۇلىنىۋاتىدۇ…</string>
     <string name="wechat_state_connected_detail">ئۈندىدار شەخسىي سۆھبىتى مۇكاغا ئۇلاندى، ئۈندىداردا ۋەزىپە ئورۇنلاشتۇرغىلى بولىدۇ</string>
-    <string name="wechat_state_paused_detail">ئۈندىدارنىڭ يېڭى ئۇچۇرلىرىنى قوبۇل قىلىش ۋە ئۈندىدار ۋەزىپىلىرىنىڭ ئاپتوماتىك قۇلۇپ ئېچىشى ۋاقىتلىق توختىتىلدى</string>
+    <string name="wechat_state_paused_detail">ئۈندىدارنىڭ يېڭى ئۇچۇرلىرىنى قوبۇل قىلىش ۋاقىتلىق توختىتىلدى</string>
     <string name="wechat_state_failed_detail">يېڭى ئۇچۇرلارنى ۋاقتىنچە قوبۇل قىلغىلى بولمايدۇ، مۇكا ئاپتوماتىك قايتا سىنايدۇ</string>
     <string name="wechat_state_rebind_detail">بۇ قېتىمقى كىرىش ئىناۋەتسىز بولدى، قايتا كود سايىلەپ باغلاڭ</string>
     <string name="wechat_state_waiting_detail">ئۈندىداردا ئىجازەت جەزملەشنى تاماملاڭ</string>
@@ -29,9 +29,6 @@
     <string name="wechat_qr_help">ئۈندىداردا سايىلەپ ئىجازەتنى جەزملەڭ. باغلىغاندىن كېيىن، بۇ Bot نىڭ شەخسىي سۆھبىتىنى ئېچىپ، تېكىست ياكى رەسىم ئەۋەتىڭ. ئىككى ئۆلچەملىك كود پەقەت بۇ قېتىمقى باغلاشقىلا ئىشلىتىلىدۇ، باشقىلارغا يوللىماڭ.</string>
     <string name="wechat_connection">ئۇلىنىش</string>
     <string name="wechat_receive">ئۈندىدار ۋەزىپىلىرىنى قوبۇل قىلىش</string>
-    <string name="wechat_allow_unlock">ئۈندىدار ۋەزىپىلىرىنىڭ ئويغىتىشى ۋە قۇلۇپ ئېچىشىغا ئىجازەت بېرىش</string>
-    <string name="wechat_allow_unlock_sub">پەقەت ئۆزىڭىز باغلىغان ئۈندىدارنىڭ شەخسىي سۆھبەت ۋەزىپىلىرىنىڭلا بۇ تېلېفوننى ئويغىتىپ قۇلۇپىنى ئېچىشنى سىنىشىغا ئىجازەت بېرىلىدۇ.</string>
-    <string name="wechat_allow_unlock_foot">كۆڭۈلدىكى ھالەتتە تاقاق، قايتا باغلىغاندىن كېيىن تاقىلىدۇ. ئاۋۋال «%1$s › %2$s» دىن «%3$s» نى ئېچىڭ ھەمدە مۇشۇ ئۈسكۈنىدە ئېكران قۇلۇپى PIN ياكى پارولىنى (بار بولسا) ساقلاڭ. بۇ ئالماشتۇرغۇچ ئۇ ئىجازەتنى سىزنىڭ ئورنىڭىزدا ئاچمايدۇ، ئۈندىدار ئۇچۇرىدىكى كىملىك ئۇچۇرى بىلەنمۇ قۇلۇپ ئاچمايدۇ.</string>
     <string name="wechat_bound_account">باغلانغان ھېسابات</string>
     <string name="wechat_current_account">نۆۋەتتىكى ئۈندىدار ئىشلەتكۈچىسى</string>
     <string name="wechat_message_scope">ئۇچۇر دائىرىسى</string>
@@ -39,7 +36,7 @@
     <string name="wechat_rebind">قايتا باغلاش</string>
     <string name="wechat_unbind">باغلاشنى بىكار قىلىش</string>
     <string name="wechat_unbind_title">ئۈندىدار باغلىنىشىنى بىكار قىلامسىز؟</string>
-    <string name="wechat_unbind_body">مۇكا ئۈندىدارنىڭ يېڭى ئۇچۇرلىرىنى قوبۇل قىلىشنى توختىتىدۇ، مۇشۇ ئۈسكۈنىدە ساقلانغان باغلاش ئۇچۇرىنى ئۆچۈرىدۇ ھەمدە ئۈندىدار ۋەزىپىلىرىنىڭ ئاپتوماتىك قۇلۇپ ئېچىش ئىجازىتىنى بىكار قىلىدۇ.</string>
+    <string name="wechat_unbind_body">مۇكا ئۈندىدارنىڭ يېڭى ئۇچۇرلىرىنى قوبۇل قىلىشنى توختىتىدۇ ۋە بۇ ئۈسكۈنىدە ساقلانغان باغلاش ئۇچۇرىنى ئۆچۈرىدۇ.</string>
     <string name="wechat_capabilities">تۇنجى نەشرنىڭ ئىقتىدارلىرى</string>
     <string name="wechat_capability_text">شەخسىي سۆھبەتتىكى تېكىست، رەسىم ۋە ھەقىقىي ۋەزىپىلەر</string>
     <string name="wechat_capability_replies">مۇكانىڭ قايتا سورىشى، ۋەزىپە نەتىجىسى ۋە ئۇقتۇرۇشلار</string>

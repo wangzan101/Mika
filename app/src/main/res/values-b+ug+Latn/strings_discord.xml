@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discord_title">Discord</string>
     <string name="discord_entry_subtitle">Özingizning mashina adimi arqiliq shexsiy söhbette Mukagha buyruq bërish</string>
@@ -37,8 +37,6 @@
     <string name="discord_bot_label">Mashina adem</string>
     <string name="discord_owner_label">Baghlan\'ghan igisi</string>
     <string name="discord_receive_title">Discord uchurlirini qobul qilish</string>
-    <string name="discord_unlock_title">Yiraqtin ëkranni yorutush we qulup ëchish</string>
-    <string name="discord_unlock_subtitle">Köngüldiki halette taqaq. Ëchilghandin këyin, Discord shexsiy söhbitide uchur ewetkiningizde tëlëfon ëkrani quluplan\'ghan bolsa, Mukaning saqlan\'ghan parol bilen ëkran qulupini ëchishigha ijazet bërilidu.</string>
     <string name="discord_actions_section">Meshghulat</string>
     <string name="discord_send_test">Sinaq uchuri ewetish</string>
     <string name="discord_sending_test">Ewetiliwatidu…</string>

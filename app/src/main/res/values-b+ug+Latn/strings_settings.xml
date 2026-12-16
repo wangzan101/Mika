@@ -11,7 +11,6 @@
     <string name="settings_model">Modël</string>
     <string name="settings_not_set">Tengshelmigen</string>
     <string name="settings_phone_ops">Tëlëfon meshghulati</string>
-    <string name="settings_saved_data">Saqlan\'ghan sanliq melumat</string>
     <string name="settings_advanced">Aliy</string>
     <string name="settings_sandbox">Ijra muhiti</string>
     <string name="settings_developer">Ijadkar tallanmiliri</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">Teyyar boldi</string>
     <string name="sandbox_preparing">Teyyarliniwatidu</string>
     <string name="sandbox_not_prepared">Teyyarlanmighan</string>
-    <string name="settings_status">Halet</string>
     <string name="settings_a11y">Qolayliq mulazimiti</string>
     <string name="settings_pace">Meshghulat ritimi</string>
     <string name="settings_pace_all_apps">Barliq epler</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Omumiy tengshekke egishish</string>
     <string name="settings_pace_follow_global_now">Omumiy tengshekke egishish (%1$s)</string>
     <string name="capsule_settings_title">Leylime kapsul</string>
-    <string name="capsule_settings_sub">Bashqa epni ishlitiwatqanda, ëkranda wezipining ilgirilishini körüsh</string>
     <string name="capsule_settings_background">Bezi tëlëfonlar arqa supidiki eplerni taqiwëtidu; kapsul yoqap ketse, sistëma tengshikidin Mukaning arqa supida ijra bolushi we özlükidin qozghilishigha yol qoyung.</string>
     <string name="capsule_mode_off">Taqash</string>
     <string name="capsule_mode_tasks">Wezipe bar waqitta körsitish</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Wezipe ijra boluwatqanda yaki sizni kütüwatqanda körünidu, tamamlinip bir qanche sëkunttin këyin yoqaydu</string>
     <string name="capsule_mode_always_detail">Wezipe yoq waqittimu bir Muka sinbelgisi qaldurulidu</string>
     <string name="capsule_idle_opacity">Jim turghandiki süzük emeslik derijisi</string>
-    <string name="capsule_idle_opacity_detail">Bir qanche sëkunt tegmigendin këyinki körünüsh derijisi; siz bir terep qilishingiz kërek bolghanda hemishe toluq körsitilidu</string>
     <string name="capsule_card_size">Karta chongluqi</string>
-    <string name="capsule_card_size_detail">Yëyilghan kapsul kartisi we tëkist bir pütün halda chongaytilidu-kichiklitilidu; yighilghan bir danisi özgermeydu</string>
     <string name="capsule_card_size_small">Kichik</string>
     <string name="capsule_card_size_normal">Ölchemlik</string>
     <string name="capsule_card_size_large">Chong</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Köküsh yëshil</string>
     <string name="accent_graphite">Grafit</string>
     <string name="skin_group">Teglik resimi</string>
-    <string name="skin_pick">Albomdin birni tallash</string>
     <string name="skin_clear">Sap renglik teglikke qayturush</string>
     <string name="skin_failed">Bu resimni oqughili bolmidi</string>
     <string name="skin_change">Bashqisigha almashturush</string>
@@ -196,7 +190,6 @@
     <string name="settings_path_sidebar">Yan baldaq</string>
     <string name="settings_extensions">Këngeytilme</string>
     <string name="settings_advanced_other">Bashqilar</string>
-
     <plurals name="settings_attachment_file_limit_mb_n">
         <item quantity="one">%1$d MB</item>
         <item quantity="other">%1$d MB</item>

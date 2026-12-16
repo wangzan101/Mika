@@ -76,7 +76,6 @@
     <string name="screens_hide_preview">كۆرۈنۈشنى يىغىش</string>
     <string name="screens_waiting">كۈتۈۋاتىدۇ</string>
     <string name="screens_needs_you">بىر تەرەپ قىلىشىڭىزنى كۈتۈۋاتىدۇ</string>
-    <string name="task_trigger_time_limit">قەرەللىك ۋەزىپىنىڭ ئىجراسى %1$d مىنۇتتىن ئېشىپ كەتكەچكە توختىتىلدى.</string>
     <string name="trigger_failed_streak">قەرەللىك ۋەزىپە ئۇدا %1$d قېتىم مەغلۇپ بولدى</string>
     <string name="trigger_failed_streak_hint">قەرەللىك ۋەزىپە بېتىدىن بۇ پىلاننى ۋاقىتلىق توختاتسىڭىز ياكى ئۆزگەرتسىڭىز بولىدۇ.</string>
     <string name="task_no_phone_helper_shizuku">تېلېفون كونتروللۇقى تېخى تەييار ئەمەس. ئاۋۋال Shizuku نى قوزغىتىپ مۇكاغا ئىجازەت بېرىڭ (ياكى «تەڭشەك › تېلېفون مەشغۇلاتى» دىن تەكشۈرۈڭ). تور بەت ۋە ھۆججەت ۋەزىپىلىرى تەسىرگە ئۇچرىمايدۇ.</string>

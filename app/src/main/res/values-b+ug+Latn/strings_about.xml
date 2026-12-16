@@ -130,4 +130,5 @@
     <string name="licenses_note_models_dev">Ichki modël uchurliri (kontëkist, resim körüsh, qoral chaqirish, oylinish) uning sanliq melumatliridin hasil qilin\'ghan. %1$s</string>
     <string name="about_update_download_size">Yëngilanmini chüshürüsh · %1$s</string>
     <string name="about_update_wifi_hint">Wi-Fi gha ulan\'ghanda aptomatik chüshürülidu</string>
+    <string name="licenses_note_tailscale">«Tailscale ishlitish» arqiliq yiraqtin ulinidighan xëridar kütüpxanisi (tsnet), libmikats.so gha qoshup tüzülgen. %1$s</string>
 </resources>

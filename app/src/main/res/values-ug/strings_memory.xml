@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">ماقۇل</string>
-    <string name="no_thanks">ياق</string>
     <string name="undo">يېنىۋېلىش</string>
     <string name="take_a_look">كۆرۈپ بېقىش</string>
     <string name="restore">ئەسلىگە كەلتۈرۈش</string>
     <string name="memory_about_you">سىز ھەققىدە</string>
     <string name="memory_preferences">مايىللىق</string>
     <string name="memory_procedures">ئۇسۇللار</string>
-    <string name="memory_fact">پاكىت</string>
     <string name="search">ئىزدەش</string>
     <string name="memory_unreadable">ئىلگىرىكى ئەسلىمىلەرنى ئوقۇغىلى بولمىدى، ئايرىم ساقلاپ قويۇلدى، ھازىر بوش ھالەتتىن باشلىنىدۇ.</string>
     <string name="memory_memory">ئەسلىمە</string>

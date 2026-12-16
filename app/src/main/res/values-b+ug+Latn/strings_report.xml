@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Wezipe doklati</string>
-    <string name="report_entry_hint">Wezipe netijisi · tepsiliy chüshendürüsh · muhim ëkran kesmiliri</string>
     <string name="report_no_answer">Bu qëtimqi wezipide axirqi jawab saqlanmighan.</string>
     <string name="report_screens">Muhim betler</string>
     <string name="report_view_step">%1$d-qedem · munasip qayta qoyushni körüsh</string>

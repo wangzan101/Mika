@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="slack_title">Slack</string>
     <string name="slack_entry_subtitle">Socket Mode ئارقىلىق Slack شەخسىي سۆھبىتىدە مۇكاغا بۇيرۇق بېرىش</string>
@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">خىزمەت رايونى</string>
     <string name="slack_owner_label">باغلانغان ئىگىسى</string>
     <string name="slack_receive_title">Slack ئۇچۇرلىرىنى قوبۇل قىلىش</string>
-    <string name="slack_unlock_title">يىراقتىن ئېكراننى يورۇتۇش ۋە قۇلۇپ ئېچىش</string>
-    <string name="slack_unlock_subtitle">كۆڭۈلدىكى ھالەتتە تاقاق. ئېچىلغاندىن كېيىن، Slack شەخسىي سۆھبىتىدە ئۇچۇر ئەۋەتكىنىڭىزدە تېلېفون ئېكرانى قۇلۇپلانغان بولسا، مۇكانىڭ ساقلانغان پارول بىلەن ئېكران قۇلۇپىنى ئېچىشىغا ئىجازەت بېرىلىدۇ.</string>
     <string name="slack_actions_section">مەشغۇلات</string>
     <string name="slack_send_test">سىناق ئۇچۇرى ئەۋەتىش</string>
     <string name="slack_sending_test">ئەۋەتىلىۋاتىدۇ…</string>

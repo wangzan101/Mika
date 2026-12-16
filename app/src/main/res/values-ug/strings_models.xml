@@ -39,10 +39,8 @@
     <string name="models_list_failed">مودېللارنى تىزىش مەغلۇپ بولدى</string>
     <string name="models_url">ئادرېس</string>
     <string name="models_key_saved">ساقلاندى</string>
-    <string name="models_key_none">تولدۇرۇلمىغان</string>
     <string name="models_change">ئالماشتۇرۇش</string>
     <string name="models_change_key">API Key نى ئالماشتۇرۇش</string>
-    <string name="models_new_key_hint">يېڭى Key نى چاپلاڭ</string>
     <string name="save">ساقلاش</string>
     <string name="models_models">مودېل</string>
     <string name="models_models_note">بىر مودېلنى چېكىپ، ئۇنىڭ ئىشلىتىلىشىنى تاللاڭ.</string>
@@ -100,8 +98,6 @@
         <item quantity="other">%1$d مودېل</item>
     </plurals>
     <string name="models_used_by">%1$s ئىشلىتىۋاتىدۇ</string>
-
-    <!-- 用 ChatGPT 登录 -->
     <string name="chatgpt_use_plan_title">ChatGPT يۈرۈشلۈك مۇلازىمىتىڭىزنى ئىشلىتىش</string>
     <string name="chatgpt_use_plan_body">ChatGPT Plus / Pro يۈرۈشلۈك مۇلازىمىتىڭىزدىكى ئىشلىتىش مىقدارى ئىشلىتىلىدۇ، مۇكا ئايرىم ھەق ئالمايدۇ.</string>
     <string name="chatgpt_continue">ChatGPT بىلەن داۋاملاشتۇرۇش</string>
@@ -138,8 +134,6 @@
     <string name="models_retest_model">%1$s نى سىناش</string>
     <string name="models_retest_confirm_title">مودېلنى سىنامسىز؟</string>
     <string name="models_retest_confirm_body">مۇكا مۇلازىمەت تەمىنلىگۈچى %2$s نىڭ %1$s مودېلىغا بىر قېتىم قورال چاقىرىش سىناق تەلىپى ئەۋەتىدۇ.</string>
-
-    <!-- 账号登录：xAI / Grok（设备码）。 -->
     <string name="account_signin_copied">كۆچۈرۈلدى</string>
     <string name="account_signin_notif_title">ھېساباتقا كىرىلىۋاتىدۇ</string>
     <string name="account_signin_notif_body">توركۆرگۈدە كىرىشنى تاماملىشىڭىز كۈتۈلۈۋاتىدۇ</string>
@@ -184,10 +178,7 @@
     <string name="signin_sign_out_note">پەقەت مۇشۇ تېلېفوندىكى كىرىش ئۇچۇرىلا تازىلىنىدۇ</string>
     <string name="signin_busy">باشقا بىر كىرىش تېخى ئاخىرلاشمىدى، ئاۋۋال ئۇنى تاماملاڭ ياكى بىكار قىلىڭ.</string>
     <string name="signin_openrouter_name">%1$s (ھېسابات بىلەن كىرىش)</string>
-
-    <!-- 设置 › 模型:语音转文字这个用途和它的选择页 -->
     <string name="role_speech">ئاۋازنى تېكىستكە ئايلاندۇرۇش</string>
-    <string name="role_speech_what">بېسىپ تۇرۇپ سۆزلىگەندە ئىشلىتىلىدۇ</string>
     <string name="speech_hint">بېسىپ تۇرۇپ سۆزلىگەندە، سۆزىڭىزنى تېكىستكە قايسىسىنىڭ ئايلاندۇرىدىغانلىقىنى تاللاڭ.</string>
     <string name="speech_system">تېلېفوننىڭ ئۆزىدىكى</string>
     <string name="speech_system_offline">تورسىز ئىشلىتىشكە بولىدۇ</string>
@@ -236,7 +227,6 @@
     <string name="tool_share_audio">ئۈننى ئەپكە ھەمبەھىرلەش</string>
     <string name="tool_audio_transcribe">ئۈننى تېكىستكە ئايلاندۇرۇش</string>
     <string name="role_image">رەسىم مودېلى</string>
-    <string name="role_image_what">مۇكاغا ئىشلەتكىلى بولىدىغان رەسىم ھاسىل قىلدۇرۇش</string>
     <string name="image_hint">رەسىم چىقىرالايدىغان بىر مودېلنى تاللىسىڭىز، مۇكا سۆھبەتتە رەسىم ھاسىل قىلالايدۇ. رەسىم نۆۋەتتىكى سۆھبەتنىڭ خىزمەت رايونىدا ساقلىنىدۇ.</string>
     <string name="image_none">ئىشلەتمەسلىك</string>
     <string name="image_none_sub">مۇكا رەسىم ھاسىل قىلمايدۇ</string>
@@ -246,9 +236,6 @@
     <string name="tool_image_edit">رەسىمنى ئۆزگەرتىش</string>
     <string name="tool_image_save">رەسىمنى ساقلاش</string>
     <string name="tool_share_image">رەسىمنى ئەپكە ھەمبەھىرلەش</string>
-
-
-    <!-- Model groups -->
     <string name="models_groups">مودېل گۇرۇپپىسى</string>
     <string name="models_group_lead">گۇرۇپپىدىكى ئەزالار تەرتىپ بويىچە سىنىلىدۇ، ئالدىنقىسى مەغلۇپ بولغاندىلا كېيىنكىسى ئىشلىتىلىدۇ. مودېل تاللايدىغان جايلارنىڭ ھەممىسىدە گۇرۇپپىنى تاللىغىلى بولىدۇ.</string>
     <string name="models_group_empty">تېخى مودېل گۇرۇپپىسى يوق. بىرنى يېڭىدىن قۇرۇپ زاپاس مودېللارنى بىر يەرگە تىزسىڭىز بولىدۇ.</string>

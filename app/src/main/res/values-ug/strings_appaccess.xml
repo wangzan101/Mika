@@ -6,23 +6,15 @@
     <string name="appaccess_reset">ئەپ زىيارىتىنى ئەسلىگە قايتۇرۇش</string>
     <string name="appaccess_search">ئەپ ئىزدەش</string>
     <string name="appaccess_blocked">چەكلەندى</string>
-    <string name="appaccess_allowed">ئىجازەت بېرىلدى</string>
     <string name="appaccess_revoke_share">%1$s نىڭ ئېكران ھەمبەھىرلەش ئىجازىتىنى بىكار قىلىش</string>
-
-
-
-
     <string name="appaccess_error_save">ساقلاش مەغلۇپ بولدى</string>
     <string name="appaccess_error_load">ئەپ تىزىملىكىنى ئوقۇش مەغلۇپ بولدى</string>
-
-
     <string name="appaccess_share_title">%1$s نىڭ ئېكرانىنى ھەمبەھىرلەش</string>
     <string name="appaccess_share_body">بۇ ئەپ چەكلەنگەن. ئېكران ھەمبەھىرلەش ئىجازىتى پەقەت سىز تەشەببۇسكارلىق بىلەن ھەمبەھىرلىگەندىلا ئىشلىتىلىدۇ، ئاپتوماتىك ئوقۇش ۋە مەشغۇلات قىلىش يەنىلا مەنئى قىلىنىدۇ.</string>
     <string name="appaccess_share_allow">پەقەت ئېكران ھەمبەھىرلەشكىلا ئىجازەت بېرىش</string>
     <string name="appaccess_share_unblock">بۇ ئەپكە ئىجازەت بېرىش</string>
     <string name="appaccess_share_cancel">ھەمبەھىرلەشنى بىكار قىلىش</string>
     <string name="appaccess_share_expired">ئېكران ھەمبەھىرلەش ئىجازىتى ئىناۋەتسىز بولدى، ئېكراننى قايتا كېسىڭ</string>
-
     <string name="appaccess_unavailable_title">ئەپ زىيارىتى تەڭشىكىنى ئىشلەتكىلى بولمايدۇ</string>
     <string name="appaccess_loading">ئەپ تىزىملىكى ئوقۇلۇۋاتىدۇ…</string>
     <string name="appaccess_empty_search">ماس كېلىدىغان ئەپ يوق</string>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">ۋەزىپە دوكلاتى</string>
-    <string name="report_entry_hint">ۋەزىپە نەتىجىسى · تەپسىلىي چۈشەندۈرۈش · مۇھىم ئېكران كەسمىلىرى</string>
     <string name="report_no_answer">بۇ قېتىمقى ۋەزىپىدە ئاخىرقى جاۋاب ساقلانمىغان.</string>
     <string name="report_screens">مۇھىم بەتلەر</string>
     <string name="report_view_step">%1$d-قەدەم · مۇناسىپ قايتا قويۇشنى كۆرۈش</string>

@@ -34,7 +34,7 @@
     <string name="tool_job_status">ئارقا سۇپا بۇيرۇقىنى كۆرۈش</string>
     <string name="tool_job_output">ئارقا سۇپا بۇيرۇقىنىڭ چىقىرىشىنى ئوقۇش</string>
     <string name="tool_job_stop">ئارقا سۇپا بۇيرۇقىنى توختىتىش</string>
-    <string name="tool_export_file">ھۆججەت چىقىرىش</string>
+    <string name="tool_hand_over_file">ھۆججەت تاپشۇرۇش</string>
     <string name="tool_open_page">تور بەت ئېچىش</string>
     <string name="tool_switch_tab">تور بەت بەتكۈچىنى ئالماشتۇرۇش</string>
     <string name="tool_switch_version">تور بەت نۇسخىسىنى ئالماشتۇرۇش</string>

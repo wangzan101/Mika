@@ -34,7 +34,7 @@
     <string name="tool_job_status">Arqa supa buyruqini körüsh</string>
     <string name="tool_job_output">Arqa supa buyruqining chiqirishini oqush</string>
     <string name="tool_job_stop">Arqa supa buyruqini toxtitish</string>
-    <string name="tool_export_file">Höjjet chiqirish</string>
+    <string name="tool_hand_over_file">Höjjet tapshurush</string>
     <string name="tool_open_page">Tor bet ëchish</string>
     <string name="tool_switch_tab">Tor bet betküchini almashturush</string>
     <string name="tool_switch_version">Tor bet nusxisini almashturush</string>

@@ -6,7 +6,6 @@
     <string name="trigger_not_started">Qerellik wezipe qozghalmidi</string>
     <string name="trigger_interrupted_body">Qerellik wezipining ijrasi üzülüp qaldi, netijisini tëxi jezmligili bolmaydu. Awwal emeliy ehwalni körüp bëqing; Muka meshghulatni aptomatik tekrarlimaydu.</string>
     <string name="trigger_unconfirmed">Qerellik wezipining netijisi jezmleshni kütüwatidu</string>
-    <string name="trigger_unlock_failed">Qerellik wezipe tëlëfonni oyghitalmidi yaki qulupini achalmidi. Këyinki qëtimliq ijradin burun qulupni qolda ëching, yaki «tengshek › kompyutërgha ulash» tin «yiraqtin ëkranni yorutush we qulup ëchishqa ijazet bërish» ni we saqlan\'ghan ëkran qulupi kimlik uchurini tekshürüng.</string>
     <string name="trigger_alarm_title">Qerellik wezipige «qongghuraqliq sa\'et we eskertish» ijaziti kërek</string>
     <string name="trigger_alarm_body">Bu ijazet bolmisa, qerellik wezipe waqti kelgende del waqtida bolmasliqi, hetta qozghalmasliqi mumkin. Ëchish üchün bu yerni chëking.</string>
     <string name="op_failed">Meshghulat meghlup boldi</string>

@@ -78,6 +78,7 @@
     <string name="connect_use">Almashturush</string>
     <string name="mcp_cli_token_hint">Ziyaret belgisi %1$s. Sim ulanmighanda, Wi-Fi yaki xususiy VPN arqiliq ulinishqa ishliting. Belgini xususiy belge höjjitige saqlang; uni körsetmeng yaki söhbetke qayta chaplimang.</string>
     <string name="connect_text_has_token">Adrës bilen ziyaret belgisi ichide bar</string>
+<string name="connect_text_token_only">Ziyaret belgisi ichide bar; yiraqtin ulinish échilghanda adrèsimu bar</string>
     <string name="connect_via_usb">USB arqiliq</string>
     <string name="connect_via_wifi">Wi-Fi arqiliq</string>
     <string name="connect_via_remote">Yiraqtin</string>

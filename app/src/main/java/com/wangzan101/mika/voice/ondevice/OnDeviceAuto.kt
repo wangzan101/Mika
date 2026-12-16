@@ -24,7 +24,7 @@ object OnDeviceAuto {
         val language = speechTag?.takeIf { it.isNotBlank() }?.let { OnDeviceLanguage.appLanguageFor(Locale.forLanguageTag(it)) } ?: app
         val recommended = OnDeviceLanguage.recommended(catalog, language)
         if (recommended != null && installed(recommended)) return recommended
-        return catalog.packs.firstOrNull { !it.speaks && installed(it) }
+        return catalog.packs.firstOrNull(installed)
     }
 
     /**

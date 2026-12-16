@@ -64,7 +64,7 @@ internal object CallFarewellPolicy {
             "अलविदा|बाय(?:\\s+बाय)?|फिर\\s+मिलेंगे|ख़ुदा\\s+हाफ़िज़|अल्लाह\\s+हाफ़िज़|alvida|khuda\\s+hafiz|allah\\s+hafiz|phir\\s+milenge|" +
             "مع\\s+السلامة|وداعا|إلى\\s+اللقاء|باي|خداحافظ|بدرود|" +
             "sampai\\s+jumpa|dadah|selamat\\s+tinggal|" +
-            "خەير\\s*خوش|خوش(?:\\s+ئەمىسە)?|كۆرۈشكىچە|كېيىن\\s+كۆرۈشەيلى|ئامان\\s+بولۇڭ|xeyr\\s*xosh|xosh(?:\\s+emise)?|körüshkiche|këyin\\s+körüsheyli|aman\\s+bolung|" +
+            "خەير\\s*خوش|كۆرۈشكىچە|كېيىن\\s+كۆرۈشەيلى|ئامان\\s+بولۇڭ|xeyr\\s*xosh|körüshkiche|këyin\\s+körüsheyli|aman\\s+bolung|" +
             "hoşça\\s+kal(?:ın)?|görüşürüz|güle\\s+güle|" +
             "tạm\\s+biệt|chào\\s+tạm\\s+biệt|hẹn\\s+gặp\\s+lại|" +
             "ลาก่อน|บ๊ายบาย|tot\\s+ziens|doei|do\\s+widzenia"

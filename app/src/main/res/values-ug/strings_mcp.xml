@@ -78,6 +78,7 @@
     <string name="connect_use">ئالماشتۇرۇش</string>
     <string name="mcp_cli_token_hint">زىيارەت بەلگىسى %1$s. سىم ئۇلانمىغاندا، Wi-Fi ياكى خۇسۇسىي VPN ئارقىلىق ئۇلىنىشقا ئىشلىتىڭ. بەلگىنى خۇسۇسىي بەلگە ھۆججىتىگە ساقلاڭ؛ ئۇنى كۆرسەتمەڭ ياكى سۆھبەتكە قايتا چاپلىماڭ.</string>
     <string name="connect_text_has_token">ئادرېس بىلەن زىيارەت بەلگىسى ئىچىدە بار</string>
+    <string name="connect_text_token_only">زىيارەت بەلگىسى ئىچىدە بار؛ يىراقتىن ئۇلىنىش ئېچىلغاندا ئادرېسىمۇ بار</string>
     <string name="connect_via_usb">USB ئارقىلىق</string>
     <string name="connect_via_wifi">Wi-Fi ئارقىلىق</string>
     <string name="connect_via_remote">يىراقتىن</string>

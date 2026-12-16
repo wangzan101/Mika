@@ -25,13 +25,7 @@ object OnDeviceLanguage {
     /** 按界面语言推荐的语音包;跟随系统时按 [system] 换算成支持的某种界面语言(不支持的落英文)。 */
     fun recommended(catalog: VoicePackCatalog, app: AppLanguage, system: Locale = Locale.getDefault()): VoicePackEntry? {
         val tag = (if (app == AppLanguage.System) appLanguageFor(system) else app).tag ?: return null
-        return catalog.packs.firstOrNull { !it.speaks && tag in it.recommendedFor }
-    }
-
-    /** Voices (text-to-speech packs) recommended for the interface language; same language rule as [recommended]. */
-    fun recommendedVoices(catalog: VoicePackCatalog, app: AppLanguage, system: Locale = Locale.getDefault()): List<VoicePackEntry> {
-        val tag = (if (app == AppLanguage.System) appLanguageFor(system) else app).tag ?: return emptyList()
-        return catalog.packs.filter { it.speaks && tag in it.recommendedFor }
+        return catalog.packs.firstOrNull { tag in it.recommendedFor }
     }
 
     /**

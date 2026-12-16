@@ -144,7 +144,8 @@ class CallFarewellPolicyTest {
 
     @Test fun ambiguousForeignWordsAloneAreNotCallerFarewells() {
         // 打招呼也说的(buen día、ciao、пока、失礼します),光一个挂断动词(可能在问或转述),都不当成要挂
-        listOf("Buen día", "Ciao!", "はい、失礼します", "Colgar", "Desligar", "Hang up", "Пока", "End the call").forEach {
+        listOf("Buen día", "Ciao!", "はい、失礼します", "Colgar", "Desligar", "Hang up", "Пока", "End the call",
+            "خوش", "Xosh", "خوش آمدید", "Xosh kelibsiz").forEach {
             assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
         }
         listOf("I'll hang up now, bye.", "You can hang up now.", "Vale, voy a colgar.", "Obrigado, vou desligar.",

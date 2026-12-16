@@ -84,8 +84,6 @@ object Licenses {
         Entry("sherpa-onnx", "Apache-2.0", tr(R.string.licenses_note_sherpa, "2.0.3", "https://github.com/k2-fsa/sherpa-onnx")),
         Entry("Tesseract4Android", "Apache-2.0", "4.9.0 (Tesseract OCR, Leptonica, libpng, libjpeg); reads Arabic-script Uyghur on screen. https://github.com/adaptech-cz/Tesseract4Android"),
         Entry("tessdata_fast (uig)", "Apache-2.0", "Uyghur recognition data for Tesseract. https://github.com/tesseract-ocr/tessdata_fast"),
-        Entry("MMS-TTS Uyghur (Arabic script)", "CC BY-NC 4.0", tr(R.string.licenses_note_voice_pack,
-            "Meta AI, non-commercial use only. https://huggingface.co/facebook/mms-tts-uig-script_arabic")),
         Entry("ONNX Runtime", "MIT", tr(R.string.licenses_note_onnx, "Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime")),
         Entry("SenseVoice Small(离线识别语音包)", "FunASR Model License 1.1", tr(R.string.licenses_note_voice_pack,
             "FunAudioLLM (Alibaba Group Tongyi Lab). https://github.com/FunAudioLLM/SenseVoice")),

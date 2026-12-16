@@ -103,7 +103,7 @@ object CapsuleCopy {
     val STOP: String get() = tr(R.string.capsule_stop)
     val EXPAND: String get() = tr(R.string.capsule_expand)
     val SWAP_SIDE: String get() = tr(R.string.capsule_swap_side)
-    val IDLE: String get() = tr(R.string.app_name)
+    const val IDLE = "Mika"
 
     /** 读屏时一颗图标的说法:在做什么、要不要你处理、结果;好几件时的件数已在 [CapsuleView.Shown.text] 里。 */
     fun describe(view: CapsuleView.Shown): String = when {

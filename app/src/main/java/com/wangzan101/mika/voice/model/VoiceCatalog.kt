@@ -93,8 +93,6 @@ enum class TtsProtocol {
      * `endpoint` 是 wss 地址,空用 OpenAI 官方的。
      */
     OpenAiRealtimeSpeech,
-    /** Speech from an installed voice pack (`endpoint` is the pack id); offline. */
-    OnDevice,
 }
 
 /** How the two call features turn speech into a reply. */

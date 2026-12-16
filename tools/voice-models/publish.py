@@ -62,12 +62,7 @@ def asset_name(pack_id, file_name):
 
 
 def upstream_of(pack):
-    """Where the app downloads from when the release has no copy.
-
-    Optional keys: `host` (hf-mirror.com serves the same paths where huggingface.co is unreachable)
-    and `path` (the folder inside the repo, ending in "/").
-    """
-    return f"https://{pack.get('host', 'huggingface.co')}/{pack['hfRepo']}/resolve/{pack['commit']}/{pack.get('path', '')}"
+    return f"https://huggingface.co/{pack['hfRepo']}/resolve/{pack['commit']}/"
 
 
 def file_url(pack, entry):
@@ -165,14 +160,14 @@ def check_upstream(packs, opener=default_opener, log=lambda line: None):
     Files with an explicit url (license texts from the original GitHub repo) are not on HF.
     """
     for pack in packs:
-        url = f"https://huggingface.co/api/models/{pack['hfRepo']}/tree/{pack['commit']}/{pack.get('path', '')}".rstrip("/")
+        url = f"https://huggingface.co/api/models/{pack['hfRepo']}/tree/{pack['commit']}"
         with opener(url) as response:
             tree = {item["path"]: item for item in json.loads(response.read()) if item.get("type") == "file"}
         for entry in pack["files"]:
             if "url" in entry:
                 continue
             label = f"{pack['id']}/{entry['name']}"
-            item = tree.get(pack.get("path", "") + entry["name"])
+            item = tree.get(entry["name"])
             if item is None:
                 raise ValueError(f"{label}: not in {pack['hfRepo']} at {pack['commit']}")
             lfs = item.get("lfs")
@@ -217,8 +212,6 @@ def render_catalog(packs):
         if licenses != [pack["license"]["file"]]:
             raise ValueError(f"{pack['id']}: needs exactly one license file named {pack['license']['file']}")
         item = {field: pack[field] for field in PACK_FIELDS}
-        if "kind" in pack:
-            item["kind"] = pack["kind"]
         item["files"] = files
         item["license"] = {key: pack["license"][key] for key in ("name", "file", "attribution")}
         item["upstream"] = upstream
@@ -320,9 +313,6 @@ def upload(packs, cache, tag, run=subprocess.run, clobber=False, log=lambda line
     with tempfile.TemporaryDirectory(prefix="voice-models-") as staging:
         staged = []
         for pack in packs:
-            # a voice (kind "tts") is not republished on the release: the app downloads it from upstream only
-            if pack.get("kind") == "tts":
-                continue
             for entry in pack["files"]:
                 link = Path(staging) / asset_name(pack["id"], entry["name"])
                 os.symlink(cached_path(cache, pack, entry).resolve(), link)

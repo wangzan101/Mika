@@ -8,6 +8,9 @@ import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import com.wangzan101.mika.core.screen.uistate.normalize
 import com.wangzan101.mika.i18n.AppLanguage
 import java.io.File
+import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Reads Arabic-script Uyghur on screen. ML Kit's bundled recognizers only know Chinese and Latin, so Uyghur text in
@@ -20,14 +23,29 @@ internal class ArabicScriptOcr(private val context: Context) {
 
     fun enabled(): Boolean = AppLanguage.resolved(context).let { it == AppLanguage.Uyghur || it == AppLanguage.UyghurLatin }
 
-    /** Blocking; call off the main thread. Empty when the engine cannot start. Does not recycle [bitmap]. */
+    /**
+     * Blocking; call off the main thread. Returns null when the engine cannot start, fails or times out, and an
+     * empty list when it ran successfully and found no Uyghur lines. Does not recycle [bitmap].
+     */
     @Synchronized
-    fun read(bitmap: Bitmap): List<VisibleTextLine> {
-        val tess = engine() ?: return emptyList()
+    fun read(bitmap: Bitmap): List<VisibleTextLine>? {
+        val tess = engine() ?: return null
         val found = mutableListOf<ArabicScriptLines.Raw>()
+        val done = AtomicBoolean(false)
+        val timedOut = AtomicBoolean(false)
+        val timer = watchdog.schedule({
+            if (!done.get()) {
+                timedOut.set(true)
+                runCatching { tess.stop() }
+            }
+        }, TIMEOUT_MS, TimeUnit.MILLISECONDS)
         try {
             tess.setImage(bitmap)
             tess.getUTF8Text()
+            if (timedOut.get()) {
+                MikaLog.w(TAG, "Arabic-script recognition timed out after $TIMEOUT_MS ms")
+                return null
+            }
             val lines = tess.resultIterator ?: return emptyList()
             try {
                 lines.begin()
@@ -39,7 +57,12 @@ internal class ArabicScriptOcr(private val context: Context) {
             } finally {
                 lines.delete()
             }
+        } catch (e: Throwable) {
+            MikaLog.w(TAG, "Arabic-script recognition failed", e)
+            return null
         } finally {
+            done.set(true)
+            if (!timer.cancel(false)) runCatching { timer.get(100, TimeUnit.MILLISECONDS) }
             tess.clear()
         }
         return ArabicScriptLines.keep(found).map {
@@ -50,9 +73,17 @@ internal class ArabicScriptOcr(private val context: Context) {
         }
     }
 
+    /** Releases the native recognizer; the next [read] after a language change reinitialises it. */
+    @Synchronized
+    fun release() {
+        api?.let { runCatching { it.recycle() } }
+        api = null
+    }
+
     private fun engine(): TessBaseAPI? {
         api?.let { return it }
         if (broken) return null
+        var tess: TessBaseAPI? = null
         return try {
             val root = File(context.filesDir, "tesseract")
             val data = File(root, "tessdata/$LANGUAGE.traineddata")
@@ -62,14 +93,16 @@ internal class ArabicScriptOcr(private val context: Context) {
                 val part = File(data.path + ".part")
                 context.assets.open("tessdata/$LANGUAGE.traineddata").use { input -> part.outputStream().use { input.copyTo(it) } }
                 check(part.renameTo(data)) { "cannot place $data" }
+                check(data.length() == size) { "incomplete $data" }
             }
-            val tess = TessBaseAPI()
-            check(tess.init(root.path, LANGUAGE, TessBaseAPI.OEM_LSTM_ONLY)) { "tesseract init failed" }
-            tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
-            tess.also { api = it }
+            val created = TessBaseAPI().also { tess = it }
+            check(created.init(root.path, LANGUAGE, TessBaseAPI.OEM_LSTM_ONLY)) { "tesseract init failed" }
+            created.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
+            created.also { api = it }
         } catch (e: Throwable) {
             // 缺原生库(非 arm 设备)或数据放不下:只是少一个识别器,另外两套照常
             MikaLog.w(TAG, "Arabic-script recognizer unavailable", e)
+            runCatching { tess?.recycle() }
             broken = true
             null
         }
@@ -79,6 +112,11 @@ internal class ArabicScriptOcr(private val context: Context) {
         const val TAG = "ArabicScriptOcr"
         const val LANGUAGE = "uig"
         const val LEVEL = TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE
+        const val TIMEOUT_MS = 10_000L
+        val watchdog: ScheduledThreadPoolExecutor by lazy {
+            ScheduledThreadPoolExecutor(1) { Thread(it, "arabic-ocr-watchdog").apply { isDaemon = true } }
+                .apply { removeOnCancelPolicy = true }
+        }
     }
 }
 

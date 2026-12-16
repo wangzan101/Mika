@@ -52,15 +52,27 @@ class CtcScriptTest {
     }
 
     @Test
-    fun anInterruptedWriteIsRedone() {
+    fun staleStateCannotHideAnInterruptedWrite() {
         val dir = tmp.newFolder()
         val tok = File(dir, "tokens.txt").apply { writeText(tokens.joinToString("\n")) }
         val model = File(dir, "model.onnx").apply { writeBytes(ByteArray(32)) }
         assertTrue(CtcScript.apply(model, 0, tok, "ug"))
-        File(model.path + ".script").delete()
+        // The model bytes are the state; a leftover marker claiming another script changes nothing.
+        File(model.path + ".script").writeText("zh")
+        assertFalse(CtcScript.apply(model, 0, tok, "ug"))
+        // Simulate a torn write: restore is driven by the saved baseline, not by the marker.
+        model.writeBytes(ByteArray(32))
         assertTrue(CtcScript.apply(model, 0, tok, "ug"))
         assertTrue(CtcScript.apply(model, 0, tok, null))
         assertArrayEquals(ByteArray(32), model.readBytes())
+    }
+
+    @Test
+    fun aBiasRegionOutsideTheModelIsRejected() {
+        val dir = tmp.newFolder()
+        val tok = File(dir, "tokens.txt").apply { writeText(tokens.joinToString("\n")) }
+        val model = File(dir, "model.onnx").apply { writeBytes(ByteArray(8)) }
+        assertTrue(runCatching { CtcScript.apply(model, 0, tok, "ug") }.isFailure)
     }
 
     @Test

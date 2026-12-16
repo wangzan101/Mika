@@ -504,7 +504,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         super.onTrimMemory(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             OnDeviceEngines.shared.release()
-            com.wangzan101.mika.voice.ondevice.OnDeviceVoices.shared.release()
+            com.wangzan101.mika.cap.phone.a11y.PhoneOcr.arabicScript?.release()
         }
     }
 

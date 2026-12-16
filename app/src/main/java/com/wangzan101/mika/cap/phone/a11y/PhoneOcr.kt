@@ -46,7 +46,10 @@ internal object PhoneOcr {
             throw e
         }
         return suspendCancellableCoroutine { continuation ->
-            val arabic = arabicScript?.takeIf { runCatching { it.enabled() }.getOrDefault(false) }
+            val configured = arabicScript
+            val arabicEnabled = configured != null && runCatching { configured.enabled() }.getOrDefault(false)
+            if (configured != null && !arabicEnabled) configured.release()
+            val arabic = configured?.takeIf { arabicEnabled }
             val remaining = AtomicInteger(recognizers.size + if (arabic != null) 1 else 0)
             val succeeded = AtomicInteger(0)
             val lines = Collections.synchronizedList(mutableListOf<VisibleTextLine>())
@@ -77,7 +80,11 @@ internal object PhoneOcr {
             if (arabic != null) try {
                 arabicThread.execute {
                     try {
-                        arabicLines += arabic.read(bitmap)
+                        val found = arabic.read(bitmap)
+                        if (found != null) {
+                            arabicLines += found
+                            succeeded.incrementAndGet()
+                        }
                     } catch (e: Throwable) {
                         MikaLog.w(TAG, "Arabic-script recognizer failed", e)
                     }

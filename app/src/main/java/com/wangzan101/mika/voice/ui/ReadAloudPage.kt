@@ -159,7 +159,6 @@ internal fun ReadAloudPage(
         }
 
         val all = voiceOptions(VoiceCapability.TTS, catalog, providers)
-        val badge = voicePackBadge(voiceModels, catalog, rememberResumeCount())
         val pick: (VoiceOption) -> Unit = { option ->
             stopAudition()
             selectReadAloud(voiceModels, settings, voiceVm.ensureInCatalog(option))
@@ -191,20 +190,14 @@ internal fun ReadAloudPage(
             }
         }
 
-        val system = all.firstOrNull { it.source == VoiceSource.Device }
-        // Downloaded voice packs only; the selected one stays listed, marked "needs download", when its files are gone.
-        val voices = all.filter { it.source == VoiceSource.OnDevice && (badge(it) == null || it.ref == selection) }
-        if (system != null || voices.isNotEmpty()) {
-            val local = listOf(tr(R.string.voice_trait_offline), tr(R.string.voice_trait_free)).joinToString(" · ")
+        all.firstOrNull { it.source == VoiceSource.Device }?.let { system ->
             GroupLabel(tr(R.string.voice_this_phone))
             GroupCard {
-                system?.let { option(it, tr(R.string.voice_system_tts), local, first = true, mono = false) }
-                voices.forEachIndexed { i, o ->
-                    option(
-                        o, voiceModelDisplayName(o.model), listOfNotNull(local, badge(o)).joinToString(" · "),
-                        first = system == null && i == 0, mono = false,
-                    )
-                }
+                option(
+                    system, tr(R.string.voice_system_tts),
+                    listOf(tr(R.string.voice_trait_offline), tr(R.string.voice_trait_free)).joinToString(" · "),
+                    first = true, mono = false,
+                )
             }
         }
         all.filter { it.source is VoiceSource.ChatAccount || it.source is VoiceSource.Service }

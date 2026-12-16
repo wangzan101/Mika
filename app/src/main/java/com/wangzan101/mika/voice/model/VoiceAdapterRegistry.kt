@@ -19,7 +19,12 @@ import com.wangzan101.mika.voice.model.adapters.VolcDuplexRealtimeAdapter
 
 class VoiceAdapterRegistry(
     sttAdapters: List<SttAdapter> = defaultSttAdapters(),
-    ttsAdapters: List<TtsAdapter> = defaultTtsAdapters(),
+    ttsAdapters: List<TtsAdapter> = listOf(
+        OpenAiSpeechTtsAdapter(),
+        OpenAiRealtimeSpeechTtsAdapter(),
+        GeminiTtsAdapter(),
+        AndroidSystemTtsAdapter(),
+    ) + VendorTtsAdapter.PROTOCOLS.map(::VendorTtsAdapter),
     realtimeAdapters: List<RealtimeAdapter> = listOf(
         VolcDuplexRealtimeAdapter(),
         OpenAiRealtimeAdapter(),
@@ -40,14 +45,6 @@ class VoiceAdapterRegistry(
     }
 
     companion object {
-        /** Like [defaultSttAdapters]: the on-device voice needs the app's files and is added by [VoiceModelEnvironment.get]. */
-        fun defaultTtsAdapters(): List<TtsAdapter> = listOf(
-            OpenAiSpeechTtsAdapter(),
-            OpenAiRealtimeSpeechTtsAdapter(),
-            GeminiTtsAdapter(),
-            AndroidSystemTtsAdapter(),
-        ) + VendorTtsAdapter.PROTOCOLS.map(::VendorTtsAdapter)
-
         /**
          * 不依赖设备的识别协议。本机语音包([com.wangzan101.mika.voice.model.adapters.OnDeviceSttAdapter])
          * 要用 App 的文件目录和共用的模型,由 [VoiceModelEnvironment.get] 另外加上。

@@ -60,6 +60,8 @@ android {
     // 写了这一项就不再套 aapt 的缺省规则,前面几条照抄缺省(隐藏文件、版本库目录、备份文件)
     androidResources {
         noCompress += "xz"
+        // Tesseract assets.openFd() requires an uncompressed entry; traineddata is already compressed
+        noCompress += "traineddata"
         ignoreAssetsPatterns += listOf(
             "!.svn", "!.git", "!.ds_store", "!*.scc", ".*", "<dir>_*", "!CVS", "!thumbs.db", "!picasa.ini", "!*~",
             "!test.html",

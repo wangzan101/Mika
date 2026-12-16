@@ -13,14 +13,27 @@ object ChatCopy {
     /** Which wording of a greeting this app launch shows, when a language gives several. */
     private val turn = (System.currentTimeMillis() % 9973).toInt()
 
-    /** 空对话的问候,按时段。A translation may give several wordings separated by `|`; one is shown per app launch. */
-    fun greeting(hour: Int, turn: Int = this.turn): String = when (hour) {
-        in 5..10 -> tr(R.string.chat_greeting_morning)
-        in 11..12 -> tr(R.string.chat_greeting_noon)
-        in 13..17 -> tr(R.string.chat_greeting_afternoon)
-        in 18..22 -> tr(R.string.chat_greeting_evening)
-        else -> tr(R.string.chat_greeting_night)
-    }.split('|').let { it[Math.floorMod(turn, it.size)] }
+    /** 空对话的问候,按时段。译文可以用 `|` 分隔几种说法,每次启动只显示其中一种;见 [greetingVariant]。 */
+    fun greeting(hour: Int, turn: Int = this.turn): String = greetingVariant(
+        when (hour) {
+            in 5..10 -> tr(R.string.chat_greeting_morning)
+            in 11..12 -> tr(R.string.chat_greeting_noon)
+            in 13..17 -> tr(R.string.chat_greeting_afternoon)
+            in 18..22 -> tr(R.string.chat_greeting_evening)
+            else -> tr(R.string.chat_greeting_night)
+        },
+        turn,
+    )
+
+    /** Picks one non-blank `|`-separated greeting wording; keeps the text unchanged when there is only one. */
+    internal fun greetingVariant(text: String, turn: Int): String {
+        val variants = text.split('|').filter { it.isNotBlank() }
+        return when {
+            variants.isEmpty() -> text
+            variants.size == 1 -> variants.single()
+            else -> variants[Math.floorMod(turn, variants.size)]
+        }
+    }
 
     val EMPTY_PROMPT get() = tr(R.string.chat_empty_prompt)
 
@@ -75,7 +88,7 @@ object ChatCopy {
     }
 
     /** 对话页顶栏的标题:固定是 App 名;副标题说此刻在做什么。 */
-    val APP_TITLE: String get() = tr(R.string.app_name)
+    const val APP_TITLE = "Mika"
 
     /** 对话的名字:第一句话(只取第一行,附件那几行不算;只发了屏幕时是「你此刻的屏幕」);空对话为空。侧栏里用它称呼对话。 */
     fun title(exchanges: List<Exchange>): String =

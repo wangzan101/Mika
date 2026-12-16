@@ -650,9 +650,3 @@ IN THE SOFTWARE.
 - Project: https://github.com/tesseract-ocr/tessdata_fast
 - Artifact: `uig.traineddata`(未修改;放在 `app/src/main/assets/tessdata/`)
 - License: Apache-2.0
-
-## MMS-TTS Uyghur (Arabic script)
-
-- Model: https://huggingface.co/facebook/mms-tts-uig-script_arabic (Meta AI);ONNX 导出取自 https://huggingface.co/willwade/mms-tts-multilingual-models-onnx
-- 不随安装包发布,用户下载语音包后存在手机上
-- License: CC BY-NC 4.0(仅限非商业使用)

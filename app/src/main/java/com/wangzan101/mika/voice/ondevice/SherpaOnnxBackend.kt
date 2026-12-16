@@ -21,8 +21,7 @@ import kotlinx.coroutines.withContext
 class SherpaOnnxBackend : OnDeviceSttBackend {
     override val id = ID
 
-    /** [OnDeviceVoices.VITS] is a voice, loaded by [OnDeviceVoices]; it counts here so its pack stays in the catalog. */
-    override fun supports(family: String) = family in FAMILIES || family == OnDeviceVoices.VITS
+    override fun supports(family: String) = family in FAMILIES
 
     override fun abiSupported() = ABI in Build.SUPPORTED_ABIS
 
@@ -44,7 +43,7 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
     private class Script(val model: File, val offset: Long, val tokens: File)
 
     private class Engine(
-        private var recognizer: OfflineRecognizer,
+        private var recognizer: OfflineRecognizer?,
         private val config: OfflineRecognizerConfig,
         private val family: String,
         private val script: Script?,
@@ -58,19 +57,23 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
 
         private fun decode(pcm: ShortArray, language: String): String {
             if (closed) throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "recognizer released")
+            val active = recognizer ?: throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "recognizer released")
+            // a multilingual CTC model cannot be told the language; its letters are limited in the file, then it is reloaded
+            if (script != null && CtcScript.apply(script.model, script.offset, script.tokens, language)) {
+                active.release()
+                // Keep the engine without a recognizer if construction fails, so a freed native object is never reused.
+                recognizer = null
+                recognizer = OfflineRecognizer(assetManager = null, config = config)
+            }
+            val current = recognizer ?: throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "recognizer released")
             // SenseVoice 的语言只在识别器配置里(解码时读),换语言要改配置;空串是自动
             if (family == SENSE_VOICE && language != senseVoiceLanguage) {
-                recognizer.setConfig(
+                current.setConfig(
                     config.copy(modelConfig = config.modelConfig.copy(senseVoice = config.modelConfig.senseVoice.copy(language = language))),
                 )
                 senseVoiceLanguage = language
             }
-            // a multilingual CTC model cannot be told the language; its letters are limited in the file, then it is reloaded
-            if (script != null && CtcScript.apply(script.model, script.offset, script.tokens, language)) {
-                recognizer.release()
-                recognizer = OfflineRecognizer(assetManager = null, config = config)
-            }
-            val stream = recognizer.createStream()
+            val stream = current.createStream()
             try {
                 if (family == WHISPER) {
                     // Whisper 每段单独指定语言,空串是自动;默认上限每秒音频 6 个 token,语速快时会截断,放宽到 25
@@ -78,8 +81,8 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
                     stream.setOption("max_tokens_per_second", "25")
                 }
                 stream.acceptWaveform(toFloat(pcm), Wav.RATE)
-                recognizer.decode(stream)
-                return recognizer.getResult(stream).text.trim()
+                current.decode(stream)
+                return current.getResult(stream).text.trim()
             } finally {
                 stream.release()
             }
@@ -88,7 +91,8 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
         override fun close() = synchronized(lock) {
             if (!closed) {
                 closed = true
-                recognizer.release()
+                recognizer?.release()
+                recognizer = null
             }
         }
     }

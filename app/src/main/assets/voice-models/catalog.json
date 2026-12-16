@@ -110,7 +110,7 @@
         "file": "LICENSE",
         "attribution": "Dolphin by DataoceanAI and Tsinghua University, https://github.com/DataoceanAI/Dolphin (Copyright 2025 DataoceanAI); CTC branch, ONNX export by k2-fsa/sherpa-onnx"
       },
-      "upstream": "https://hf-mirror.com/csukuangfj/sherpa-onnx-dolphin-small-ctc-multi-lang-int8-2025-04-02/resolve/c8b6689509acfcd744c04e5e169164f9ac4cae32/"
+      "upstream": "https://huggingface.co/csukuangfj/sherpa-onnx-dolphin-small-ctc-multi-lang-int8-2025-04-02/resolve/c8b6689509acfcd744c04e5e169164f9ac4cae32/"
     },
     {
       "id": "whisper-base-int8",
@@ -195,43 +195,6 @@
         "attribution": "Whisper by OpenAI, https://github.com/openai/whisper (Copyright (c) 2022 OpenAI); ONNX export by k2-fsa/sherpa-onnx"
       },
       "upstream": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/8f3c18b358db4d1f2fc1eae49d75cd20989e4309/"
-    },
-    {
-      "id": "mms-tts-uig",
-      "version": 1,
-      "backend": "sherpa-onnx",
-      "family": "vits",
-      "displayName": "MMS Uyghur voice · ئۇيغۇرچە ئاۋاز",
-      "languages": ["ug"],
-      "recommendedFor": ["ug", "ug-Latn"],
-      "kind": "tts",
-      "files": [
-        {
-          "name": "model.onnx",
-          "role": "model",
-          "size": 114019332,
-          "sha256": "291be670067d93b0e69d285e8b72fed97428789eefbdcf113d2a77a2e538e069"
-        },
-        {
-          "name": "tokens.txt",
-          "role": "tokens",
-          "size": 227,
-          "sha256": "0cebcea7931fbe1533c9581070d4bb67a30774650d3cbefe6c39c864c55c371f"
-        },
-        {
-          "name": "LICENSE",
-          "role": "license",
-          "size": 19347,
-          "sha256": "41003d4a74749c0220e33dd415042164b5a1093ed401f36277234f772d22d3d0",
-          "url": "https://raw.githubusercontent.com/creativecommons/cc-legal-tools-data/826555da0ca72638982991429a9c2a48de3ddb65/docs/licenses/by-nc/4.0/legalcode.txt"
-        }
-      ],
-      "license": {
-        "name": "CC BY-NC 4.0 (non-commercial use only)",
-        "file": "LICENSE",
-        "attribution": "MMS-TTS Uyghur (Arabic script) by Meta AI, https://huggingface.co/facebook/mms-tts-uig-script_arabic; ONNX export by willwade/mms-tts-multilingual-models-onnx"
-      },
-      "upstream": "https://hf-mirror.com/willwade/mms-tts-multilingual-models-onnx/resolve/4f49fc254f11ddb0e35fbf25b6e48b04463a6779/uig-script_arabic/"
     }
   ]
 }

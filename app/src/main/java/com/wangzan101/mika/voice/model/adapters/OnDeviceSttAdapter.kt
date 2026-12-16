@@ -91,8 +91,9 @@ class OnDeviceSttAdapter(
                 val text = withTimeoutOrNull(budget) { engine.transcribe(pcm, code) }
                     // 记成本机失败,不是网络超时:慢机器上不该显示「连不上」
                     ?: throw VoiceModelError.OnDeviceFailed("On-device recognition took longer than $budget ms")
-                // the models write Uyghur in the Arabic script; the Latin interface gets it in Latin letters
-                if (code == "ug" && AppLanguage.current(context) == AppLanguage.UyghurLatin) UyghurSpeechText.toLatin(text) else text
+                // the models write Uyghur in the Arabic script; the Latin interface (including system-following ug-Latn) gets Latin letters
+                val shown = runCatching { AppLanguage.resolved(context) }.getOrNull()
+                if (shouldTransliterateUyghur(code, shown)) UyghurSpeechText.toLatin(text) else text
             } catch (e: OnDeviceSttException) {
                 throw mapped(e, entry)
             } catch (e: VoiceModelError) {
@@ -137,3 +138,7 @@ class OnDeviceSttAdapter(
     private fun installed(entry: VoicePackEntry): InstalledVoicePack =
         store.installedAny(entry) ?: throw VoiceModelError.PackMissing(entry.id)
 }
+
+/** Whether recognition output for [code] is Arabic-script Uyghur while the effective interface language is Latin Uyghur. */
+internal fun shouldTransliterateUyghur(code: String?, language: AppLanguage?): Boolean =
+    code == "ug" && language == AppLanguage.UyghurLatin

@@ -58,8 +58,8 @@
 
 ### 改造草图(待实施时细化)
 
-- **判定点**:把 `connectPhone` 里的 `SDK < MIN_SDK` 闸门、以及 `LazyAgentDisplay` 建屏失败(返回 -1)统一成一个「屏幕目标」决策:`VirtualDisplay` 或 `MainDisplay`。root-Shizuku 走同一判定(建屏必失败)。
-- **屏幕目标抽象**:给 `AndroidScreen` / 启动 / 注入引入一个 `screenTarget: Int`(虚拟屏 id 或 `Display.DEFAULT_DISPLAY`),替换现在硬绑虚拟屏 id 的地方。`LazyAgentDisplay` 只在 `VirtualDisplay` 模式下建。
+- **判定点**:把 `connectPhone` 里的 `SDK < MIN_SDK` 闸门、以及 `LazyAgentDisplay` 建屏失败(返回 -1)统一成一个「屏幕目标」决策:走虚拟屏,还是走主屏。root-Shizuku 走同一判定(建屏必失败)。
+- **屏幕目标抽象**:给 `AndroidScreen` / 启动 / 注入引入一个 `screenTarget: Int`(虚拟屏 id 或 `Display.DEFAULT_DISPLAY`),替换现在硬绑虚拟屏 id 的地方。`LazyAgentDisplay` 只在虚拟屏模式下建。
 - **启动侧**:`ShellDisplayOps` 现在拒绝主屏启动,主屏模式要放开(允许 `startActivityAsUser` 不带 `setLaunchDisplayId`、或显式 `setLaunchDisplayId(0)`),同时保留「用户正在主屏用这个 App 时不打断」的检查。
 - **读屏侧**:主屏模式改用默认屏窗口;`getWindowsOnAllDisplays` 不可用时退回 `getWindows()`。
 - **主屏特有语义**:现有「被用户挪到主屏 / 接管 / PIP / 帧预览 / 静音与回锁守卫」都假设任务在虚拟屏上。主屏模式下这些要么关闭,要么按「任务本来就在主屏」重新定义——例如「挪走」判定不再成立(目标就在主屏),「静音」要避免把用户正在听的声音也静掉。

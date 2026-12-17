@@ -99,6 +99,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         WirelessDebuggingAutoOn(
             wants = { consent().wants(RecoveryCapability.AutoWirelessDebugging) },
             canWrite = { app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED },
+            usable = { !DeveloperSettings.wirelessDebuggingMissing(app.contentResolver) },
             read = platform::wirelessDebugging,
             write = { DeveloperSettings.writeWirelessDebuggingOn(app.contentResolver) },
         )

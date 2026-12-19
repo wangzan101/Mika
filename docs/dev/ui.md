@@ -89,7 +89,7 @@
   聊天页每轮新造前台、按存下的轮次重垫(只有每轮的文字),语音通话(`CascadeEngine`)的前台整通电话常驻,通话中派任务的工具调用和结果也占历史条数,两边截掉的都按这条规则折起来。
   任务的回答是给人看的结论和要点,长材料在它交给用户的文档里(任务的收尾规则写在 `capabilities/sandbox.md`,长不长、要不要成文档由干活的模型按内容判断,不设字数线)。`read_task_result` 整篇给出任务收尾时的结果(`DeskTaskPort.state`,重开会话按子会话最后一轮接回)和它交给用户的文件(`DeskTaskPort.documents`,文字文档带全文,别的只有名字),不分段。只有语音通话的汇报按协议帧截(`VoiceCallCopy`)。
   派单、补话带 `result_of` 时,那件任务的结果作为引用的「之前的回答」(`QuoteMessage`,不截)放在原话前面交过去;派单时它交给用户的文件也复制进新任务的 `/workspace/inbox/`(`DeskResultFiles.carry`),在说明里列出来。
-  进展是任务写的原话(`deskLine` 只去掉坐标、收成一行,不删引号里的名字、不截字数),一件事走过的每一步都留着(`DeskTaskView.steps`);任务板每次给全程(它是不进历史的附注,不能只给「上次之后」的)。任务卡上此刻这一步最多折两行。
+  「此刻这一步」(`DeskTaskView.line`)按先后取:正在调 MCP 连接器或等另一个 App 时是界面给的说法(`AppDeskTaskPort.runningLine`,`StatusCopy`);模型正在调工具、而这一轮刚做完的动作属于这一步时,取那条动作行(「打开 App · 聊天」这种,带 `DeskStep.actionStep`);再往下是回放 / 批量的进度和任务写的原话(`deskLine` 只去掉坐标、收成一行,不删引号里的名字、不截字数;没有原话时是当前工具的名字);都没有时保留上一句。一件事走过的每一步都留着(`DeskTaskView.steps`:报过的进展和做过的动作,没做成的动作标 `DeskStep.failed`);任务板每次给全程(它是不进历史的附注,不能只给「上次之后」的)。任务卡上此刻这一步最多折两行。
 - **对话分支**(存储在 `app/chat/ConversationStore.kt` 的 `branch` / `branchBefore`,工作区复制在 `app/chat/ConversationBrancher.kt`,判断在 `app/chat/ui/ChatBranch.kt`):长按一条已经结束(成功、失败、被停止都算)的回答,菜单里多一项「从这里分支」;长按那一轮用户自己的话,多一项「从这里重新问」。
   两项显不显示和点了之后做不做是同一个判断(`canBranchAt` / `canRetryAt`,经 `ChatViewModel.branchTurn` / `retryTurn` 给菜单):这一轮已结束、对话已存过、没有任务在跑或排队、没在删、输入框不忙;重新问还要那句话不是空的。
   **从这里分支**把源对话到这一轮(含)为止的轮次复制成一个新对话;**从这里重新问**只复制这一轮之前的轮次(第一轮之前没有历史轮次,预填的非空草稿可从侧栏打开,发出第一句才算第一轮),把原话去掉网页说明、引用、附件行、屏幕行后预填进输入框,不自动发出;这句话或之前几轮的话带着附件行时,源对话 `inbox/` 里的文件逐个复制到新对话的 `inbox/`(这句话的附件在前,再是之前几轮写着的,再是其余的,都受下面同样的限制;`AndroidBranchWorkspace.copyInboxForRetry`),各自复制、各自算成败,不经临时目录;总量超过上限(200 MB)、源文件已经不在、复制失败的跳过。

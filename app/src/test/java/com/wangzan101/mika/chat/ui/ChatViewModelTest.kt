@@ -2986,6 +2986,18 @@ class ChatViewModelTest {
         assertNull(vm.ui.value.quote)
     }
 
+    // 编辑带引用的旧消息时也能给引用写批注:存下的话要能按多段格式读回来,不能让引文变成自己的正文
+    @Test fun editingAQuotedMessageAndAddingANoteKeepsTheQuoteReadable() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val quoted = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.Mika, "明天有小雨"), "那要带伞吗")
+        val vm = editingVm(Turn(quoted, "要带", "succeeded"), store = store)
+        vm.updateNote(0, "这里的明天指哪天")
+        assertTrue(vm.saveEditOnly())
+        val saved = QuoteMessage.parseQuotes(store.turns(vm.ui.value.conversationId!!).single().userText)
+        assertEquals(QuoteMessage.Quotes(QuoteMessage.From.Mika, listOf(QuoteMessage.AnnotatedQuote("明天有小雨", "这里的明天指哪天"))), saved.quotes)
+        assertEquals("那要带伞吗", saved.words)
+    }
+
     // 存下的带引用的话重开时原样回来(界面据此画出引的那条);旧的话没有引用
     @Test fun quotedTurnsSurviveReopening() = runTest {
         val store = ConversationStore(tmp.newFolder())

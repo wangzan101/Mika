@@ -8,7 +8,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 
 /** Metadata attached to provider requests so credentials can be removed on a cross-origin redirect. */
-data class ProviderHeadersTag(val names: Set<String>, val custom: Boolean = false)
+data class ProviderHeadersTag(val names: Set<String>, val sensitiveNames: Set<String> = emptySet())
 
 /** Header rules shared by provider settings and the HTTP request builder. */
 object ProviderHeaderPolicy {
@@ -43,6 +43,8 @@ class ProviderRequestHeaders(
     override val entries = merge(templates).entries
     override fun toString() = "ProviderRequestHeaders(redacted)"
 
+    internal fun customNames(resolved: Map<String, String>) = resolved.filter { (name, value) -> defaults[name] != value }.keys
+
     internal fun forRequest(url: HttpUrl, apiKey: String?): Map<String, String> {
         if (origin?.sameOrigin(url) != true) return defaults
         val custom = if (apiKey.isNullOrEmpty()) templates.filterValues { !it.contains(API_KEY) }
@@ -67,7 +69,8 @@ fun Request.withHeaders(
     resolved.forEach { (name, value) -> builder.headerOrReject(name, value) }
     val names = resolved.keys + listOfNotNull(authHeader)
     if (names.isNotEmpty()) {
-        builder.tag(ProviderHeadersTag::class.java, ProviderHeadersTag(names, headers is ProviderRequestHeaders))
+        val sensitive = if (headers is ProviderRequestHeaders) headers.customNames(resolved) + listOfNotNull(authHeader) else emptySet()
+        builder.tag(ProviderHeadersTag::class.java, ProviderHeadersTag(names, sensitive))
     }
     return builder.build()
 }
@@ -86,9 +89,10 @@ fun redactProviderHeaderErrors(chain: Interceptor.Chain): Response {
     val request = chain.request()
     val response = chain.proceed(request)
     val tag = request.tag(ProviderHeadersTag::class.java) ?: return response
-    if (response.isSuccessful || !tag.custom) return response
+    if (response.isSuccessful || tag.sensitiveNames.isEmpty()) return response
     val body = response.body ?: return response
-    val secrets = tag.names.mapNotNull { request.header(it) }.filter { it.isNotBlank() }.sortedByDescending { it.length }
+    val secrets = tag.sensitiveNames.mapNotNull { request.header(it) }.filter { it.length >= 8 }.sortedByDescending { it.length }
+    if (secrets.isEmpty()) return response
     val safe = secrets.fold(body.string()) { text, value -> text.replace(value, "[redacted]") }
     return response.newBuilder().body(safe.toResponseBody(body.contentType())).build()
 }

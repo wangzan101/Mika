@@ -79,6 +79,20 @@ class ProviderHeadersTest {
         assertThrows(IllegalArgumentException::class.java) { store.setProviderHeaders(p.id, listOf(header)) }
     }
 
+    @Test fun redactionPreservesShortGatewayFlagsInErrorJson() {
+        MockWebServer().use { server ->
+            val p = store.connect("Gateway", ProviderConfig.Kind.OpenAiCompat, server.url("/v1").toString(), null, emptyList())
+            store.setProviderHeaders(p.id, listOf(
+                ProviderHttpHeader("cf-aig-skip-cache", "true"), ProviderHttpHeader("X-Private", "sensitive-value"),
+            ))
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"retryable":true,"message":"sensitive-value"}}"""))
+            val request = Request.Builder().url(p.baseUrl).build().withHeaders(store.clientHeaders(p), null)
+            ProviderStore.modelHttp.newCall(request).execute().use {
+                assertEquals("""{"error":{"retryable":true,"message":"[redacted]"}}""", it.body?.string())
+            }
+        }
+    }
+
     @Test fun listingRedactsAnEchoedCustomValue() = runBlocking {
         MockWebServer().use { server ->
             val p = store.connect("Gateway", ProviderConfig.Kind.OpenAiCompat, server.url("/v1").toString(), "key", emptyList())

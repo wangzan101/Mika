@@ -29,7 +29,6 @@ class AgentDisplay(
     @Volatile private var bufferHeight: Int,
     private var dpi: Int,
     private val displayManager: DisplayManager,
-    screenOffCheck: Boolean = false,
 ) {
     private val thread = HandlerThread("agent-display").apply { start() }
     private val handler = Handler(thread.looper)
@@ -75,8 +74,7 @@ class AgentDisplay(
 
     init {
         val id = try {
-            if (screenOffCheck) shell.createScreenOffCheckDisplay(reader.surface, bufferWidth, bufferHeight, dpi)
-            else shell.createDisplay(reader.surface, bufferWidth, bufferHeight, dpi)
+            shell.createDisplay(reader.surface, bufferWidth, bufferHeight, dpi)
         } catch (t: Throwable) {
             closeLocal()
             throw t

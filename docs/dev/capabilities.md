@@ -27,6 +27,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   几个进行中的任务(主任务、子任务、条件检查)静同一个 App 时,原值只认最早那份(别的任务记录里有就沿用,不把已静的值当原值),收尾时还有别的进行中任务占着就只删自己的记录、不写系统设置,最后一个收尾的写回;崩溃后 `TaskRecovery` 恢复遗留记录时同样跳过仍被进行中任务占着的,三处都在同一把锁下。
   恢复规则:原来明确是 allow/ignore/deny 等的照原样写回,没设置过的写 allow、不写 default(安卓只认 allow 才放声音),只动记录里的包。
 - **虚拟屏的方向**:虚拟屏建好后先设成全屏窗口模式(`setFullscreenWindowingMode`,有的系统默认给新屏 freeform),拿不到接口退回 `wm set-display-windowing-mode`。
+  Android 16 起主屏熄灭时顶层焦点窗口可能为空,导致系统暂停更新所有屏的无障碍窗口。内置助手为还在使用的可信任务屏共用一块临时小屏,只在主屏熄灭时打开空白的 `ScreenOffFocusActivity` 提供焦点。它不接收触摸,不计入 Mika 前台界面,主屏亮起或最后一个任务屏释放时一同销毁。不支持额外建屏的设备保留原来的任务屏和读屏结果。
   为了不抢主屏焦点,虚拟屏带 STEAL_TOP_FOCUS_DISABLED,有的系统因此不采纳后台屏上 Activity 的转屏请求,横屏 App 被缩在竖屏里加黑边。
   安卓 14 起,有 Mika 的屏时内置助手开一个方向监听(`app/cap/phone/shell/DisplayOrientationWatch.kt`):向任务管理器登记任务栈监听(ITaskStackListener),任务一变就合并成一次扫描(`CoalescedScan`,50 毫秒内的事件只扫一次);登记不上时退回每 500 毫秒扫一次,只在还有 Mika 的屏时扫,屏都放掉后停下。
   每次扫描(`ShellService.syncDisplayOrientations`)在锁里只拍一份 Mika 屏的快照,查任务、读字段、改方向都在锁外,不挡建屏、放屏;对每块 Mika 屏读最上面任务的 letterbox 字段(`appCompatTaskInfo`:15 起有 `topActivityBoundsLetterboxed`,14 直接读任务里的应用窗口宽高,但部分 letterbox 模式不填宽高);尺寸有效时按应用窗口的横竖计算,否则用监听保存的 Activity/Task requestedOrientation 判断固定横竖请求(静态 `topActivityInfo` 不反映运行时 `setRequestedOrientation`,不能替代回调),再和屏此刻的方向算出该转到哪(纯逻辑 `DisplayOrientation.rotation`,一致就不动),用隐藏接口 `IWindowManager.freezeDisplayRotation` 只锁这块屏,接口不可用时退回 `wm user-rotation -d <屏> lock <方向>`;主屏不碰。

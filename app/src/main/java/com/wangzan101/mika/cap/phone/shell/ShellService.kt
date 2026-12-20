@@ -94,14 +94,8 @@ class ShellService(
         taskManager.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterTypes.size == 12 }
     }
 
-    override fun createDisplay(surface: Surface, width: Int, height: Int, dpi: Int): Int =
-        createDisplay(surface, width, height, dpi, screenOffCheck = false)
-
-    override fun createScreenOffCheckDisplay(surface: Surface, width: Int, height: Int, dpi: Int): Int =
-        createDisplay(surface, width, height, dpi, screenOffCheck = true)
-
-    private fun createDisplay(surface: Surface, width: Int, height: Int, dpi: Int, screenOffCheck: Boolean): Int = try {
-        createVirtualDisplay(surface, width, height, dpi, trusted = true, screenOffCheck = screenOffCheck)
+    override fun createDisplay(surface: Surface, width: Int, height: Int, dpi: Int): Int = try {
+        createVirtualDisplay(surface, width, height, dpi, trusted = true)
     } catch (t: Throwable) {
         if (!retryWithoutTrust(t)) {
             MikaLog.e(TAG, "createDisplay failed", t)
@@ -148,6 +142,7 @@ class ShellService(
 
     /** 用户的主屏亮没亮(不看 Mika 虚拟屏那一组),见 [MainScreen]。 */
     internal val mainScreen by lazy { MainScreen(context) }
+    internal val screenOffFocus by lazy { if (Build.VERSION.SDK_INT >= 36) ScreenOffFocus(this) else null }
 
     /**
      * 只唤醒 Mika 自己这块虚拟屏所在的组,主屏不动,见 [DisplayWake]。主屏和别人的屏不碰;
@@ -181,6 +176,7 @@ class ShellService(
 
     override fun releaseDisplay(displayId: Int) {
         awake.stop(displayId)
+        screenOffFocus?.remove(displayId)
         // 锁里只摘下来,关监听(binder)和放屏在锁外做
         val (vd, watch) = synchronized(displays) {
             displays.remove(displayId) to (if (displays.isEmpty()) orientationWatch.also { orientationWatch = null } else null)
@@ -708,6 +704,7 @@ class ShellService(
             AppAudioKey.parse(key)?.let { (pkg, user) -> audioMuted(pkg, user, false) } ?: synchronized(muted) { muted.remove(key) }
         }
         awake.stopAll()
+        screenOffFocus?.clear()
         val (all, watch) = synchronized(displays) {
             displays.values.toList().also { displays.clear() } to orientationWatch.also { orientationWatch = null }
         }
@@ -793,7 +790,7 @@ class ShellService(
          * ADD_TRUSTED_DISPLAY,带上 TRUSTED 会被系统以 SecurityException 拒绝;OWN_DISPLAY_GROUP、ALWAYS_UNLOCKED
          * 和 OWN_FOCUS/STEAL_TOP_FOCUS_DISABLED 同样只对可信屏可用。其余几项与可信与否无关,照旧。
          */
-        internal fun displayFlags(sdk: Int, trusted: Boolean, screenOffCheck: Boolean = false): Int {
+        internal fun displayFlags(sdk: Int, trusted: Boolean): Int {
             var flags = FLAG_PUBLIC or FLAG_OWN_CONTENT_ONLY or FLAG_SUPPORTS_TOUCH or
                 FLAG_ROTATES_WITH_CONTENT or FLAG_DESTROY_CONTENT_ON_REMOVAL
             if (sdk >= Build.VERSION_CODES.TIRAMISU) {
@@ -803,9 +800,7 @@ class ShellService(
             // 只有 OWN_FOCUS 时,虚拟屏上启动 App 或 App 自己开新页面都会让它成为「最上层焦点屏」,
             // 主屏的焦点窗口随之清空;STEAL_TOP_FOCUS_DISABLED(需同时有 OWN_FOCUS、TRUSTED)让它不抢主屏的焦点
             if (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && trusted) {
-                flags = flags or FLAG_OWN_FOCUS
-                // 主屏熄灭时可能没有焦点窗口。若它仍占着顶层焦点,AOSP 会停止更新所有屏的无障碍窗口。
-                if (!screenOffCheck) flags = flags or FLAG_STEAL_TOP_FOCUS_DISABLED
+                flags = flags or FLAG_OWN_FOCUS or FLAG_STEAL_TOP_FOCUS_DISABLED
             }
             return flags
         }

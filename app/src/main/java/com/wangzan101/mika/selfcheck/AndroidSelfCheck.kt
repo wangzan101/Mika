@@ -260,7 +260,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             return outcome.status == CheckStatus.Pass
         }
         if (!step(R.string.selfcheck_check_helper, ::helper)) return false
-        if (!step(R.string.selfcheck_check_display) { virtualDisplay(screenOffCheck = true) }) return false
+        if (!step(R.string.selfcheck_check_display, ::virtualDisplay)) return false
         val sh = checkNotNull(shell)
         val d = checkNotNull(display)
         val settings = SystemPickers.settingsPackage(app.packageManager)
@@ -396,12 +396,12 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
 
     // ---------- 4 虚拟屏 ----------
 
-    private suspend fun virtualDisplay(screenOffCheck: Boolean = false): CheckOutcome {
+    private suspend fun virtualDisplay(): CheckOutcome {
         val sh = shell ?: return CheckOutcome.fail("no helper", Advice.SetUpPhoneControl)
         val m = metrics()
         // 建屏不中途打断:建好的一定记下,收尾时放掉
         val made = withContext(NonCancellable + Dispatchers.IO) {
-            runCatching { AgentDisplay(sh, m.widthPixels, m.heightPixels, m.densityDpi, app.getSystemService(DisplayManager::class.java), screenOffCheck) }.onSuccess { display = it }
+            runCatching { AgentDisplay(sh, m.widthPixels, m.heightPixels, m.densityDpi, app.getSystemService(DisplayManager::class.java)) }.onSuccess { display = it }
         }
         val d = made.getOrElse {
             // 助手还是 uid 0(root 起的助手降成 shell 没成,见 HelperHandoff.mustDropRoot):安卓建虚拟屏要核对「包名属于调用方 uid」,root 名下没有包,一定建不成

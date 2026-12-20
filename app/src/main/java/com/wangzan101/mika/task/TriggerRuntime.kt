@@ -40,6 +40,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+/** 固定提醒只写对话和投递账本,编号用于去重、更新回执,没有任务运行记录。 */
+internal const val REMINDER_RUN_PREFIX = "reminder:"
+
 /** 安卓闹钟的薄壳；时间与去重由持久化 TriggerStore 决定，闹钟广播可以重复来。 */
 object TriggerRuntime {
     private var recovered = false

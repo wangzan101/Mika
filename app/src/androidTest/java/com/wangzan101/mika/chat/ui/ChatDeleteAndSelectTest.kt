@@ -338,6 +338,19 @@ class ChatDeleteAndSelectTest {
         assertEquals(null, store.pinnedAt("a"))
     }
 
+    @Test fun fixedReminderHasNoTimelineButARealRunStillDoes() {
+        store.append("reminder", Turn("午间提醒", "喝水", "succeeded", runId = "reminder:plan:100"))
+        store.append("task", Turn("查天气", "晴", "succeeded", runId = "run-1"))
+        val vm = vm()
+        compose.runOnUiThread { vm.openConversation("reminder") }
+        show(vm, drawerOpen = false)
+        compose.onNodeWithText("喝水", substring = true).assertExists()
+        compose.onAllNodesWithText("查看过程", substring = true).assertCountEquals(0)
+
+        compose.runOnIdle { vm.openConversation("task") }
+        compose.onNodeWithText("查看过程", substring = true).assertExists()
+    }
+
     // 长按消息弹出菜单;选「选择文字」后那条换回系统的长按选中,侧栏不跟着打开
     @Test fun answerAndUserTextAreSelectableFromTheMenu() {
         store.append("s", Turn("今天天气怎么样", "上海今天**晴**,详见 [天气](https://example.com)", "succeeded"))

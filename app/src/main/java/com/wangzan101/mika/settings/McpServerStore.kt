@@ -302,6 +302,7 @@ class McpServerStore(
 
     fun validate(config: McpServerConfig): String? {
         if (config.name.isBlank()) return "name is required"
+        if (config.previewChars <= 0) return "previewChars must be greater than zero"
         // 和各传输的客户端一致:stdio 最长 3600 s,HTTP/SSE 最长 600 s
         val maxTimeoutSec = if (config.transport == "stdio") 3600 else 600
         if (config.timeoutSec !in 1..maxTimeoutSec) return "timeout must be 1..$maxTimeoutSec seconds"
@@ -423,6 +424,8 @@ class McpServerStore(
         workspace: String,
     ): Result<McpConnection> {
         val result = try {
+            // 已保存的旧配置也要逐个校验,避免连上后构造 McpConnection 时中断整组。
+            validate(config)?.let { throw IllegalArgumentException(it) }
             open(config, workspace)
         } catch (e: CancellationException) {
             throw e

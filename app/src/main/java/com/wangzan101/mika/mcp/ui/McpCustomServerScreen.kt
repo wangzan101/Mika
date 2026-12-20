@@ -160,7 +160,9 @@ fun McpCustomServerScreen(
             }
         }
         result.exceptionOrNull()?.let { err ->
-            feedback = (err.message ?: err.javaClass.simpleName) to true
+            val message = if (err is java.io.IOException) context.getString(R.string.device_access_save_failed)
+                else err.message ?: err.javaClass.simpleName
+            feedback = message to true
             return null
         }
         feedback = null

@@ -136,11 +136,30 @@ class McpServerStore(
 
     @Synchronized fun add(config: McpServerConfig, token: String? = null): Result<McpServerConfig> {
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
+        if (_servers.value.any { it.id == config.id }) return Result.failure(IllegalArgumentException("duplicate server id"))
         val next = _servers.value + config
-        saveConfigs(next)
-        _servers.value = next
-        if (!token.isNullOrBlank()) setToken(config.id, token)
-        return Result.success(config)
+        return try {
+            // 先写凭据,配置最后落盘。两份都成功后才让界面和任务看到新服务器。
+            if (token.isNullOrBlank()) {
+                saveConfigs(next)
+            } else {
+                val previous = loadSecrets()
+                val updated = previous + (config.id to token.trim())
+                writeSecrets(updated)
+                try {
+                    saveConfigs(next)
+                } catch (failure: Exception) {
+                    // 回滚也失败时仍不发布配置,并保留两次错误供诊断。
+                    try { writeSecrets(previous) } catch (rollback: Exception) { failure.addSuppressed(rollback) }
+                    throw failure
+                }
+                _savedTokenIds.value = tokenIdsFrom(updated)
+            }
+            _servers.value = next
+            Result.success(config)
+        } catch (failure: Exception) {
+            Result.failure(java.io.IOException("Could not save MCP server. Please retry.", failure))
+        }
     }
 
     @Synchronized fun update(config: McpServerConfig): Result<McpServerConfig> {
@@ -613,9 +632,13 @@ class McpServerStore(
         }
     }.getOrDefault(emptyMap())
 
-    private fun saveSecrets(secrets: Map<String, String>) {
+    private fun writeSecrets(secrets: Map<String, String>) {
         val text = JsonObject(secrets.mapValues { JsonPrimitive(it.value) }).toString()
         atomicWriteBytes(secretsFile) { cipher.encrypt(text.toByteArray(Charsets.UTF_8)) }
+    }
+
+    private fun saveSecrets(secrets: Map<String, String>) {
+        writeSecrets(secrets)
         _savedTokenIds.value = tokenIdsFrom(secrets)
     }
 

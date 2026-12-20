@@ -46,8 +46,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.Closeable
+import java.io.IOException
+import java.nio.file.Files
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.io.File
@@ -120,7 +121,11 @@ class McpServerStore(
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
     private val _servers = MutableStateFlow(loadServers())
     val servers: StateFlow<List<McpServerConfig>> = _servers.asStateFlow()
-    private val _savedTokenIds = MutableStateFlow(tokenIdsFrom(loadSecrets()))
+    // 启动时只取界面摘要。暂时读不到不妨碍打开设置,但空摘要绝不能拿来写回。
+    private val _savedTokenIds = MutableStateFlow(emptySet<String>())
+    init {
+        try { loadSecrets() } catch (_: IOException) { /* 下次读取时再取摘要 */ }
+    }
     /** 当前在本机加密存储里保存了自定义访问令牌的 server id 集合（不含 OAuth 与预设字段秘密）。 */
     val savedTokenIds: StateFlow<Set<String>> = _savedTokenIds.asStateFlow()
     private val oauth = McpOAuth(http)
@@ -162,15 +167,13 @@ class McpServerStore(
             old.fieldValues != new.fieldValues
 
     @Synchronized fun remove(id: String) {
+        val secrets = loadSecrets()
         val next = _servers.value.filterNot { it.id == id }
         saveConfigs(next)
         _servers.value = next
         _health.update { it - id }
-        val secrets = loadSecrets().toMutableMap()
-        val hadToken = secrets.remove(id) != null
-        val hadOAuth = secrets.remove("oauth:$id") != null
-        if (hadToken || hadOAuth) saveSecrets(secrets)
-        fieldSecrets.clear(id)
+        val kept = secrets.filterKeys { it != id && it != "oauth:$id" && !it.startsWith("field:$id:") }
+        if (kept.size != secrets.size) saveSecrets(kept)
     }
 
     @Synchronized fun setEnabled(id: String, enabled: Boolean) {
@@ -604,14 +607,25 @@ class McpServerStore(
 
     private fun saveConfigs(configs: List<McpServerConfig>) = atomicWrite(file) { json.encodeToString(configs) }
 
-    private fun loadSecrets(): Map<String, String> = runCatching {
-        if (!secretsFile.isFile) emptyMap()
-        else {
-            val text = String(cipher.decrypt(secretsFile.readBytes()), Charsets.UTF_8)
-            val obj = Json.parseToJsonElement(text).jsonObject
-            obj.entries.associate { (k, v) -> k to v.jsonPrimitive.content }
+    /** 只有确认文件不存在才从空表开始。读取失败必须中止本次修改,下次操作重新读取。 */
+    private fun loadSecrets(): Map<String, String> {
+        val secrets = try {
+            if (Files.notExists(secretsFile.toPath())) emptyMap() else readSecrets()
+        } catch (_: Exception) {
+            // 解析异常可能带有原始内容,不能把异常消息展示给用户。
+            throw IOException("Could not read MCP credentials. Please retry.")
         }
-    }.getOrDefault(emptyMap())
+        _savedTokenIds.value = tokenIdsFrom(secrets)
+        return secrets
+    }
+
+    private fun readSecrets(): Map<String, String> {
+        val text = cipher.decrypt(secretsFile.readBytes()).decodeToString(throwOnInvalidSequence = true)
+        return Json.parseToJsonElement(text).jsonObject.mapValues { (_, value) ->
+            require(value is JsonPrimitive && value.isString)
+            value.content
+        }
+    }
 
     private fun saveSecrets(secrets: Map<String, String>) {
         val text = JsonObject(secrets.mapValues { JsonPrimitive(it.value) }).toString()

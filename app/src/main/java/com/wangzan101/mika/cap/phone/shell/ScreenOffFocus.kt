@@ -69,8 +69,7 @@ internal class ScreenOffFocus(private val shell: ShellService) {
     private fun open(): AutoCloseable {
         val reader = ImageReader.newInstance(120, 160, PixelFormat.RGBA_8888, 2)
         try {
-            val flags = ShellService.displayFlags(Build.VERSION.SDK_INT, true) and
-                ShellService.FLAG_STEAL_TOP_FOCUS_DISABLED.inv()
+            val flags = ShellService.displayFlags(Build.VERSION.SDK_INT, trusted = true, focusWindow = true)
             val vd = shell.displayManager.createVirtualDisplay(FOCUS_DISPLAY, 120, 160, 160, reader.surface, flags)
             try {
                 val id = vd.display.displayId

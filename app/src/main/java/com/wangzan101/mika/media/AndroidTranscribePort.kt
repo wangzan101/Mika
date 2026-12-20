@@ -12,6 +12,7 @@ import com.wangzan101.mika.core.model.ModelSession
 import com.wangzan101.mika.core.model.withKeyRotationOnFailure
 import com.wangzan101.mika.core.workspace.SandboxPaths
 import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.settings.clientHeaders
 import com.wangzan101.mika.settings.keyRotation
 import com.wangzan101.mika.settings.providerKeys
 import com.wangzan101.mika.voice.SpeechChoice

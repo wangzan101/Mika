@@ -1,99 +1,92 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.model.ModelListResult
 import com.wangzan101.mika.core.model.ProviderHeaderPolicy
-import com.wangzan101.mika.core.model.ProviderHeadersTag
-import com.wangzan101.mika.core.model.providerHeadersRedirectInterceptor
-import java.io.File
-import javax.crypto.KeyGenerator
-import okhttp3.OkHttpClient
+import com.wangzan101.mika.core.model.headerOrReject
+import com.wangzan101.mika.core.model.withHeaders
+import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.IOException
+import javax.crypto.KeyGenerator
 
 class ProviderHeadersTest {
+    @get:Rule val tmp = TemporaryFolder()
+
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
     private val cipher = AesGcmKeyCipher { key }
+    private val store by lazy { ProviderStore(tmp.root, cipher) }
 
-    @Test fun `header policy rejects invalid names values and transport headers`() {
-        assertTrue(ProviderHeaderPolicy.isLegal("X-Gateway-Key", "value"))
-        assertFalse(ProviderHeaderPolicy.isNameLegal("Bad Header"))
-        assertFalse(ProviderHeaderPolicy.isValueLegal("line\r\nbreak"))
-        assertFalse(ProviderHeaderPolicy.isNameLegal("Content-Length"))
-        assertFalse(ProviderHeaderPolicy.isNameLegal("Host"))
-    }
-
-    @Test fun `api key placeholder resolves and disabled headers stay absent`() {
-        val headers = listOf(
-            ProviderHttpHeader("X-API-Key", "{{apiKey}}"),
-            ProviderHttpHeader("X-Off", "hidden", enabled = false),
-        )
-        assertEquals(mapOf("X-API-Key" to "secret"), ProviderHttpHeaders.resolve(headers, "secret"))
-        assertTrue(ProviderHttpHeaders.resolve(headers, null).isEmpty())
-    }
-
-    @Test fun `header values are encrypted and provider deletion removes them`() {
-        val dir = File(System.getProperty("java.io.tmpdir"), "provider-headers-${System.nanoTime()}").apply { mkdirs() }
-        try {
-            val file = File(dir, "provider-headers.json")
-            val secrets = ProviderHeaderSecrets(file, cipher)
-            val headers = listOf(ProviderHttpHeader("X-Secret", "do-not-publish"))
-            secrets.set("p1", headers) { file.writeText(it) }
-            assertFalse(file.readText().contains("do-not-publish"))
-            assertEquals(headers, secrets.get("p1"))
-            secrets.remove("p1") { file.writeText(it) }
-            assertTrue(secrets.get("p1").isEmpty())
-        } finally {
-            dir.deleteRecursively()
+    @Test fun rejectsInvalidNamesDuplicatesAndEmptyOrUnsafeValues() {
+        for (name in listOf("", "Bad Header", "x:y", "Host", "content-Length", "Transfer-Encoding", "ACCEPT-Encoding")) {
+            assertFalse(ProviderHeaderPolicy.isNameLegal(name))
         }
-    }
-
-    @Test fun `provider headers are merged into provider client headers`() {
-        val dir = File(System.getProperty("java.io.tmpdir"), "provider-store-${System.nanoTime()}").apply { mkdirs() }
-        try {
-            val store = ProviderStore(dir, cipher)
-            val provider = store.connect("Gateway", ProviderConfig.Kind.OpenAiCompat, "https://gateway.test/v1", "api-key", emptyList())
-            store.setProviderHeaders(provider.id, listOf(ProviderHttpHeader("X-Gateway-Key", "{{apiKey}}")))
-            assertEquals("api-key", store.clientHeaders(provider)["X-Gateway-Key"])
-        } finally {
-            dir.deleteRecursively()
+        for (value in listOf("", "  ", "line\r\nbreak", "non-ASCII 中")) {
+            assertFalse(ProviderHttpHeaders.validate(listOf(ProviderHttpHeader("X-Test", value))))
         }
+        val rows = listOf(ProviderHttpHeader("x-test", "a"), ProviderHttpHeader(" X-Test ", "b"))
+        assertFalse(ProviderHttpHeaders.validate(ProviderHttpHeaders.normalize(rows)))
+        // A header can be set before the builder has a URL.
+        Request.Builder().headerOrReject("X-Test", "safe")
     }
 
-    @Test fun `removing a provider clears its encrypted headers`() {
-        val dir = File(System.getProperty("java.io.tmpdir"), "provider-remove-${System.nanoTime()}").apply { mkdirs() }
-        try {
-            val store = ProviderStore(dir, cipher)
-            val provider = store.connect("Gateway", ProviderConfig.Kind.OpenAiCompat, "https://gateway.test/v1", "api-key", emptyList())
-            store.setProviderHeaders(provider.id, listOf(ProviderHttpHeader("X-Secret", "secret")))
-            store.removeProvider(provider.id)
-            assertTrue(store.providerHeaders(provider.id).isEmpty())
-        } finally {
-            dir.deleteRecursively()
+    @Test fun requestUsesOnlyEnabledHeadersWithCaseInsensitiveOverridesAndOneKeyPerAttempt() {
+        val p = store.connect("Gateway", ProviderConfig.Kind.OpenAiCompat, "https://gateway.test/v1",
+            "key1,key2", emptyList(), sessionHeader = "X-Session")
+        store.setProviderHeaders(p.id, listOf(
+            ProviderHttpHeader(" user-agent ", "custom-agent"), ProviderHttpHeader("x-session", "custom-session"),
+            ProviderHttpHeader("authorization", "Custom {{apiKey}}"), ProviderHttpHeader("X-Off", "hidden", false),
+        ))
+        val headers = store.clientHeaders(p)
+        assertEquals(3, headers.size)
+        val request = Request.Builder().url(p.baseUrl).build()
+        for (key in listOf("key1", "key2")) {
+            val sent = request.withHeaders(headers, key)
+            assertEquals(listOf("Custom $key"), sent.headers("Authorization"))
+            assertEquals(listOf("custom-agent"), sent.headers("User-Agent"))
+            assertEquals("custom-session", sent.header("X-Session"))
+            assertNull(sent.header("X-Off"))
         }
+        assertNull(request.withHeaders(headers, null).header("Authorization"))
+        val foreign = request.newBuilder().url("https://other.test/").build().withHeaders(headers, "key")
+        assertEquals("Mika", foreign.header("User-Agent"))
+        assertFalse(headers.toString().contains("custom-session"))
     }
 
-    @Test fun `cross origin redirects remove provider headers`() {
-        val origin = MockWebServer()
-        val destination = MockWebServer()
-        try {
-            origin.start()
-            destination.start()
-            origin.enqueue(MockResponse().setResponseCode(302).setHeader("Location", destination.url("/next")))
-            destination.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
-            val client = OkHttpClient.Builder().addNetworkInterceptor { chain -> providerHeadersRedirectInterceptor(chain) }.build()
-            val request = Request.Builder().url(origin.url("/start"))
-                .header("X-Secret", "secret")
-                .tag(ProviderHeadersTag::class.java, ProviderHeadersTag(setOf("X-Secret")))
-                .build()
-            client.newCall(request).execute().use { response -> assertEquals(200, response.code) }
-            assertEquals(null, destination.takeRequest().getHeader("X-Secret"))
-        } finally {
-            origin.shutdown()
-            destination.shutdown()
+    @Test fun failedWriteKeepsPreviousEncryptedHeadersAndRemovalSurvivesRestart() {
+        val p = store.connect("Gateway", ProviderConfig.Kind.OpenAiCompat, "https://gateway.test/v1", null, emptyList())
+        val header = ProviderHttpHeader("X-Secret", "do-not-publish")
+        store.setProviderHeaders(p.id, listOf(header))
+        assertFalse(header.toString().contains(header.value))
+        assertFalse(store.configFile.readText().contains(header.value))
+        assertFalse(store.headerFile.readText().contains(header.value))
+        assertThrows(IOException::class.java) {
+            store.headerSecrets.remove(p.id) { throw IOException() }
+        }
+        assertEquals(listOf(header), store.providerHeaders(p.id))
+        assertEquals(listOf(header), ProviderStore(tmp.root, cipher).providerHeaders(p.id))
+        store.removeProvider(p.id)
+        assertTrue(ProviderStore(tmp.root, cipher).providerHeaders(p.id).isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { store.setProviderHeaders(p.id, listOf(header)) }
+    }
+
+    @Test fun listingRedactsAnEchoedCustomValue() = runBlocking {
+        MockWebServer().use { server ->
+            val p = store.connect("Gateway", ProviderConfig.Kind.OpenAiCompat, server.url("/v1").toString(), "key", emptyList())
+            store.setProviderHeaders(p.id, listOf(ProviderHttpHeader("X-Private", "sensitive-value")))
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"message":"Rejected sensitive-value"}}"""))
+            val result = store.listModels(p) as ModelListResult.Failed
+            assertEquals("sensitive-value", server.takeRequest().getHeader("X-Private"))
+            assertFalse(result.message.contains("sensitive-value"))
         }
     }
 }

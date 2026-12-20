@@ -166,8 +166,8 @@ class ModelCatalog(private val http: OkHttpClient) {
         }
         val url = endpoint(baseUrl, "/models") ?: return@run badUrl()
         val req = buildRequest {
-            Request.Builder().url(url).get().withHeaders(headers)
-                .apply { if (!apiKey.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $apiKey") }.build()
+            Request.Builder().url(url).get()
+                .build().withHeaders(headers, apiKey)
         } ?: return@run illegalKey()
         val root = fetch(req).getOrElse { return@run it.asFailure() }
         val data = (root["data"] ?: root["models"]) as? JsonArray ?: return@run ModelListResult.Failed(ListFailure.BadResponse)
@@ -184,8 +184,8 @@ class ModelCatalog(private val http: OkHttpClient) {
             val url = base.newBuilder().apply { if (limit) addQueryParameter("limit", "1000") }
                 .apply { if (after != null) addQueryParameter("after_id", after) }.build()
             val req = buildRequest {
-                Request.Builder().url(url).get().withHeaders(headers)
-                    .headerOrReject("x-api-key", apiKey).header("anthropic-version", "2023-06-01").build()
+                Request.Builder().url(url).get()
+                    .header("anthropic-version", "2023-06-01").build().withHeaders(headers, apiKey, "x-api-key")
             } ?: return@run illegalKey()
             var page = fetch(req)
             if (after == null && page.isBadRequest()) {
@@ -210,7 +210,7 @@ class ModelCatalog(private val http: OkHttpClient) {
             val url = base.newBuilder().addQueryParameter("pageSize", "1000")
                 .apply { if (token != null) addQueryParameter("pageToken", token) }.build()
             val req = buildRequest {
-                Request.Builder().url(url).get().withHeaders(headers).headerOrReject("x-goog-api-key", apiKey).build()
+                Request.Builder().url(url).get().build().withHeaders(headers, apiKey, "x-goog-api-key")
             } ?: return@run illegalKey()
             val root = fetch(req).getOrElse { return@run it.asFailure() }
             val data = root["models"] as? JsonArray ?: JsonArray(emptyList())
@@ -340,8 +340,8 @@ class ModelCatalog(private val http: OkHttpClient) {
         val searchUrl = trimmed.removeSuffix("/v1").trimEnd('/') + "/models/search?task=Text%20Generation"
         val url = searchUrl.toHttpUrlOrNull() ?: return@run badUrl()
         val req = buildRequest {
-            Request.Builder().url(url).get().withHeaders(headers)
-                .apply { if (!apiKey.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $apiKey") }.build()
+            Request.Builder().url(url).get()
+                .build().withHeaders(headers, apiKey)
         } ?: return@run illegalKey()
         val root = fetch(req).getOrElse { return@run it.asFailure() }
         val result = root["result"] as? JsonArray ?: return@run ModelListResult.Failed(ListFailure.BadResponse)

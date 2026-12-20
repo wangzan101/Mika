@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.model.redactProviderHeaderErrors
 import android.content.Context
 import com.wangzan101.mika.core.agent.GroupWeights
 import com.wangzan101.mika.core.agent.ModelHealthRegistry
@@ -196,6 +197,7 @@ class ProviderStore(
             NetProxy.shared.client(
                 OkHttpClient.Builder()
                     .readTimeout(DEFAULT_MODEL_READ_TIMEOUT_SECONDS.toLong(), TimeUnit.SECONDS)
+                    .addInterceptor { chain -> redactProviderHeaderErrors(chain) }
                     .addNetworkInterceptor { chain -> providerHeadersRedirectInterceptor(chain) },
             )
         }
@@ -207,6 +209,7 @@ class ProviderStore(
         internal val shortHttp by lazy {
             NetProxy.shared.client(
                 OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS)
+                    .addInterceptor { chain -> redactProviderHeaderErrors(chain) }
                     .addNetworkInterceptor { chain -> providerHeadersRedirectInterceptor(chain) },
             )
         }

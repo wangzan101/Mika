@@ -104,7 +104,7 @@ internal fun ProviderStore.meteredWith(
     } else roleEffort to null
     val key = apiKey(cfg.id)
     return modelFactory(configured, key, listed?.endpoint, ClientSetup(
-        headers(p?.sessionHeader, session, p?.id, key), maxOutputTokens = cap, reasoningEffort = effort,
+        headers(p?.sessionHeader, session, p?.id), maxOutputTokens = cap, reasoningEffort = effort,
         thinkingTypes = listed?.thinkingTypes, readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(cfg.model, listed?.endpoint),
     )).metered(source, usage, beforeRetry = beforeRetry, beforeCall = beforeCall)
@@ -192,7 +192,7 @@ fun ProviderStore.googleGroundingSearch(session: ModelSession = ModelSession.fre
                 apiKey = target.apiKey,
                 model = target.model,
                 client = http,
-                headers = headers(target.sessionHeader, session, target.providerId, target.apiKey),
+                headers = headers(target.sessionHeader, session, target.providerId),
                 keySupplier = pool?.nextKey,
                 keyLedger = pool?.keyLedger,
             )
@@ -211,7 +211,7 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
     // 服务商存着多把 Key 时每次合成现取池里的一把,被拒(429/401/403)记账换下一把
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
-    val header = headers(p.sessionHeader, ModelSession.fresh(), p.id, key)
+    val header = headers(p.sessionHeader, ModelSession.fresh(), p.id)
     return when (choice.protocol) {
         TtsProtocol.OpenAiSpeech -> OpenAiSpeechModel(p.baseUrl, key, model, capabilities, client, header,
             keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
@@ -242,7 +242,7 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
     val client = modelHttp.newBuilder().readTimeout(180, TimeUnit.SECONDS).build()
     settings?.service(choice.providerId)?.let { service ->
         val key = settings.serviceKey(service.id)
-        val header = headers(null, ModelSession.fresh(), null, key)
+        val header = headers(null, ModelSession.fresh())
         return when (service.protocol) {
             ImageProtocol.OpenAiImages -> OpenAiImagesModel(service.baseUrl, key, choice.model, capabilities, client, header)
             ImageProtocol.GeminiImage -> GeminiImageModel(service.baseUrl, key.orEmpty(), choice.model, capabilities, client, header)
@@ -253,7 +253,7 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
     // 服务商存着多把 Key 时每次生成现取池里的一把,被拒(429/401/403)记账换下一把;整串连起来的 Key 绝不当成一把发出去
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
-    val header = headers(p.sessionHeader, ModelSession.fresh(), p.id, key)
+    val header = headers(p.sessionHeader, ModelSession.fresh(), p.id)
     return when (p.imageProtocol()) {
         ImageProtocol.OpenAiImages -> OpenAiImagesModel(p.baseUrl, key, choice.model, capabilities, client, header,
             keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
@@ -279,7 +279,7 @@ fun ProviderStore.videoModel(choice: VideoChoice?, settings: VideoSettings? = nu
     val raw = if (p == null) settings?.serviceKey(target.id) else pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
     val key = raw?.trim()?.takeIf { it.isNotEmpty() && ApiKeyText.isHeaderLegal(it) } ?: return null
     val client = modelHttp.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
-    val header = headers(p?.sessionHeader, ModelSession.fresh(), p?.id, key)
+    val header = headers(p?.sessionHeader, ModelSession.fresh(), p?.id)
     return target.backend.create(VideoEndpoint(target.baseUrl.trim(), key, ready.model, client, header, pool?.nextKey, pool?.keyLedger))
 }
 
@@ -297,7 +297,7 @@ suspend fun ProviderStore.probe(
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val cfg = ProviderConfig(PROBE_ID, kind, baseUrl, model, caps.copy(toolCalls = true), providerId = providerId)
     val m = modelFactory(cfg, probeKey, endpoint, ClientSetup(
-        headers(sessionHeader, ModelSession.fresh(), providerId.takeIf { it.isNotBlank() }, probeKey), PROBE_MAX_TOKENS,
+        headers(sessionHeader, ModelSession.fresh(), providerId), PROBE_MAX_TOKENS,
     ))
     return try {
         val reply = m.complete(PROBE_SYSTEM, listOf(Message(Role.User, listOf(Part.Text(PROBE_TEXT)), Author.Mika)), listOf(PROBE_TOOL))
@@ -320,7 +320,7 @@ suspend fun ProviderStore.listModels(
     kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String? = null, providerId: String? = null,
 ): ModelListResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
-    val listed = modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh(), providerId, probeKey))
+    val listed = modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh(), providerId))
     // 这家不提供列表、或列出来是空的:用内置的这家模型清单。Key 不对、连不上这类失败照实说,不拿清单盖过去
     val noList = (listed as? ModelListResult.Failed)?.reason == ListFailure.NotSupported || (listed as? ModelListResult.Ok)?.models?.isEmpty() == true
     if (!noList) return listed

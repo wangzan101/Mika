@@ -94,7 +94,7 @@ private class ConfiguredRealtimeProvider(
 ) : CallRealtimeProvider {
     private val profile = resolved.model.realtimeProfile(credentialsConfigured = true)
     private val credentials = resolved.account.credentials.let {
-        VolcRealtimeCredentials(it.apiKey, it.appId, it.accessKey)
+        VolcRealtimeCredentials(it.apiKey, it.appId, it.accessKey, resolved.providerHeaders)
     }
 
     init {

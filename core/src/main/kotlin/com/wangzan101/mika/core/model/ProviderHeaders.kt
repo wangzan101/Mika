@@ -1,16 +1,19 @@
 package com.wangzan101.mika.core.model
 
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 
 /** Metadata attached to provider requests so credentials can be removed on a cross-origin redirect. */
-data class ProviderHeadersTag(val names: Set<String>)
+data class ProviderHeadersTag(val names: Set<String>, val custom: Boolean = false)
 
 /** Header rules shared by provider settings and the HTTP request builder. */
 object ProviderHeaderPolicy {
     private val protected = setOf(
-        "connection", "content-length", "expect", "host", "keep-alive", "proxy-authenticate",
+        "accept-encoding", "connection", "content-length", "expect", "host", "keep-alive", "proxy-authenticate",
         "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade",
     )
 
@@ -24,24 +27,68 @@ object ProviderHeaderPolicy {
     private fun isTokenChar(c: Char): Boolean = c.code in 0x21..0x7E && c !in "()<>@,;:\\\"/[]?={}"
 }
 
-/** Remove provider-specific headers when OkHttp follows a redirect to another origin. */
-fun providerHeadersRedirectInterceptor(chain: Interceptor.Chain): Response {
-    val request = chain.request()
-    val tag = request.tag(ProviderHeadersTag::class.java)
-    if (tag == null) return chain.proceed(request)
-    val origin = chain.call().request().url
-    val sameOrigin = origin.scheme == request.url.scheme && origin.host == request.url.host && origin.port == request.url.port
-    if (sameOrigin) return chain.proceed(request)
-    val outgoing = request.newBuilder().apply {
-        tag.names.forEach(::removeHeader)
-        tag(ProviderHeadersTag::class.java, null)
-    }.build()
-    return chain.proceed(outgoing)
+private fun HttpUrl.sameOrigin(other: HttpUrl): Boolean =
+    scheme == other.scheme && host == other.host && port == other.port
+
+/** Keep the saved origin with the templates, including when a model or a voice binding supplies its own URL. */
+class ProviderRequestHeaders(
+    baseUrl: String,
+    private val defaults: Map<String, String>,
+    private val templates: Map<String, String>,
+) : AbstractMap<String, String>() {
+    private val origin = baseUrl.trim().toHttpUrlOrNull()
+    private fun merge(custom: Map<String, String>): Map<String, String> =
+        defaults.filterKeys { name -> custom.keys.none { it.equals(name, true) } } + custom
+
+    override val entries = merge(templates).entries
+    override fun toString() = "ProviderRequestHeaders(redacted)"
+
+    internal fun forRequest(url: HttpUrl, apiKey: String?): Map<String, String> {
+        if (origin?.sameOrigin(url) != true) return defaults
+        val custom = if (apiKey.isNullOrEmpty()) templates.filterValues { !it.contains(API_KEY) }
+            else templates.mapValues { (_, value) -> value.replace(API_KEY, apiKey) }
+        return merge(custom)
+    }
+
+    companion object {
+        const val API_KEY = "{{apiKey}}"
+    }
 }
 
-internal fun Request.Builder.withHeaders(headers: Map<String, String>): Request.Builder =
-    apply {
-        headers.forEach { (k, v) -> headerOrReject(k, v) }
-        val custom = headers.keys.filterNot { it.equals("User-Agent", ignoreCase = true) }.toSet()
-        if (custom.isNotEmpty()) tag(ProviderHeadersTag::class.java, ProviderHeadersTag(custom))
+/** Resolve only after this attempt has selected its key. OkHttp replaces names case-insensitively. */
+fun Request.withHeaders(
+    headers: Map<String, String>, apiKey: String?, authHeader: String? = "Authorization",
+): Request {
+    val resolved = (headers as? ProviderRequestHeaders)?.forRequest(url, apiKey) ?: headers
+    val builder = newBuilder()
+    if (authHeader != null && !apiKey.isNullOrEmpty() && resolved.keys.none { it.equals(authHeader, true) }) {
+        builder.headerOrReject(authHeader, if (authHeader == "Authorization") "Bearer $apiKey" else apiKey)
     }
+    resolved.forEach { (name, value) -> builder.headerOrReject(name, value) }
+    val names = resolved.keys + listOfNotNull(authHeader)
+    if (names.isNotEmpty()) {
+        builder.tag(ProviderHeadersTag::class.java, ProviderHeadersTag(names, headers is ProviderRequestHeaders))
+    }
+    return builder.build()
+}
+
+/** Inspect every network hop, including redirects following a same-origin hop. */
+fun providerHeadersRedirectInterceptor(chain: Interceptor.Chain): Response {
+    val request = chain.request()
+    val initial = chain.call().request()
+    val tag = initial.tag(ProviderHeadersTag::class.java)
+    if (tag == null || initial.url.sameOrigin(request.url)) return chain.proceed(request)
+    return chain.proceed(request.newBuilder().apply { tag.names.forEach(::removeHeader) }.build())
+}
+
+/** A gateway may quote a rejected header in the body that is sent to traces and error dialogs. */
+fun redactProviderHeaderErrors(chain: Interceptor.Chain): Response {
+    val request = chain.request()
+    val response = chain.proceed(request)
+    val tag = request.tag(ProviderHeadersTag::class.java) ?: return response
+    if (response.isSuccessful || !tag.custom) return response
+    val body = response.body ?: return response
+    val secrets = tag.names.mapNotNull { request.header(it) }.filter { it.isNotBlank() }.sortedByDescending { it.length }
+    val safe = secrets.fold(body.string()) { text, value -> text.replace(value, "[redacted]") }
+    return response.newBuilder().body(safe.toResponseBody(body.contentType())).build()
+}

@@ -333,9 +333,13 @@ REST 和长连接都经 `NetProxy`。
   付款本身(判定是 pay)不经同意,交给用户亲手付(`hand_to_user`,reason=payment)。
   审批结论都记进运行记录(`RunEvent.Approval`,对外的、花钱的和没放行的),核查据此知道任务做过对外的事。
   没有审批档位,也没有任务内、长期授权。
-- **先问的几步**:没有「自主模式」,每个任务都装 `confirmations = ConfirmationGate()`、`approvals = ApprovalSettings.ASK`(`RunToolStage`、`RunAgentStage`,子任务也一样),花钱的一步被拦成 `confirmation_required`,下单一类由模型调 `request_confirmation`(必须写出屏上的金额,写不出金额的申请直接退回、不交给用户),用户在对话页的卡片、悬浮胶囊的卡片或通知上回答(只同意这一次 / 不同意;工具声明要问、不花钱的(`Risk.taskWide`,含打电话、卸载、清数据;付款和只在付款时问的 `request_confirmation` 不给)另有「本次任务内都允许」(`ConfirmChoice.Task`):`ConfirmationGate` 记下这一类(`SameKind`:动作、App 或能力、对象,不含内容),本任务里同类的下一步 `ConfirmDecision` 直接放行(这时不另留一次性同意;拨号的对象是号码),任务开始和结束时随 `reset` 清掉),回答经 `TaskService` → `TaskRun.confirm` → `RunInbox` 交给循环。
-  以前设置里有「自主模式」开关(连付款也不问),已去掉;以前打开过的升级后也按先问(旧的 `approvals.json` 不再读)。core 里 `autonomous` 参数还在,生产里没有调用方打开,只有测试用。
-  定时任务这类无人在场的运行遇到花钱的一步不暂停等人:执行入口直接拒绝(`approval_unavailable`);遇到拨号、重置清空在机主的绑定渠道里问,没有渠道才拒绝;模型照实说没做成哪一步,别的照常做完,结果照常通知。电脑经 CLI / MCP 交来的任务,付款这一步永远不做(见「电脑连接」一节);子任务只读,花钱的一步一律拒绝。
+- **询问 / 自主**:全局一个开关,在设置 › 手机操作的「做事时」一组(「自主模式」,测试标签 `work-autonomous`;安卓 12 以下手机操作用不了时也显示,渠道和定时任务照样用),**默认开即自主**;值存在 `ApprovalStore` 的 JSON 里(`approvals.json` 的 `autonomous`,没存过、读不懂都按开)。
+  `ApprovalControl`(`settings/ApprovalControl.kt`)在每个任务开工时给一份 `RunApproval`(自主与否取全局的),`RunToolStage`、`RunAgentStage` 据此装(子任务也一样):自主时 `confirmations = null`、`autonomous = true`,`ConfirmDecision.judge` 开头直接放行(只认出对外动作给间隔用),付款、拨号、重置清空都不问,认不准目标也不拦;这个提前返回排在「不对 Mika 自己动手」(`ownApp`)检查之前,所以这层保护在自主模式下不生效。
+  换开关(`ApprovalControl.setAutonomous`)存下来管之后的任务,正在跑的任务都跟着换:开工时是询问的任务中途换成自主,下一步起不再拦(已经弹出的确认照常等回答);开工时是自主的任务中途换成询问,留给下一个任务(工具和提示词一个任务内不变)。
+  不管开关一律按询问开工、也不跟开关变的(`ApprovalControl.start(alwaysAsk = true)`):电脑经 CLI / MCP 交来的任务(`OriginCapabilities.alwaysAsk`)、对话里有通知提醒(别人写的字,`TaskRun.noticeTainted`)的任务,以及评测里给了 `EvalHooks.autoDecideConfirmation` 的运行(在测确认关卡)。
+  询问时每个任务装 `confirmations = ConfirmationGate()`,花钱的一步被拦成 `confirmation_required`,下单一类由模型调 `request_confirmation`(必须写出屏上的金额,写不出金额的申请直接退回、不交给用户),用户在对话页的卡片、悬浮胶囊的卡片或通知上回答(只同意这一次 / 不同意;工具声明要问、不花钱的(`Risk.taskWide`,含打电话、卸载、清数据;付款和只在付款时问的 `request_confirmation` 不给)另有「本次任务内都允许」(`ConfirmChoice.Task`):`ConfirmationGate` 记下这一类(`SameKind`:动作、App 或能力、对象,不含内容),本任务里同类的下一步 `ConfirmDecision` 直接放行(这时不另留一次性同意;拨号的对象是号码),任务开始和结束时随 `reset` 清掉),回答经 `TaskService` → `TaskRun.confirm` → `RunInbox` 交给循环。
+  12-14 曾去掉这个开关、一律先问,12-20 恢复并改成默认开。
+  询问模式下定时任务这类无人在场的运行遇到花钱的一步不暂停等人:执行入口直接拒绝(`approval_unavailable`);遇到拨号、重置清空在机主的绑定渠道里问,没有渠道才拒绝;模型照实说没做成哪一步,别的照常做完,结果照常通知。电脑经 CLI / MCP 交来的任务,付款这一步永远不做(见「电脑连接」一节);子任务只读,花钱的一步一律拒绝。
 - **小应用**(`core/miniapp/MiniAppTools.kt`,除条件检查外的任务都装):`miniapp` 一组收着时只给入口 `miniapp_open`(列出用户的小应用),用到时展开 `miniapp_query`(只读 SQL)、`miniapp_run`(按清单里的动作写)、`miniapp_undo`(撤销一批写入)、`miniapp_save`(新建、改小应用,存成新版本);绑定了小应用的对话、话里提到某个小应用的名字、数据来源排的运行开局就展开(`MiniAppCapability.preload`)。
   前台对话和它派活开的子对话算同一个对话:小应用绑在建它的子对话上,同一个前台对话里后来开的子对话(「改一改」后用户说的话)也按绑定的对话开局(`MiniApps.boundInDesk`)。
   前台自己不调小应用工具,但每句回复前的背景里有用户的小应用(每个一行名字和用处,`MiniAppIndex.desk`、`MiniApps.deskIndex`,300 token 以内;登记每次读,清单按版本记住、同一版不重读,`DeskApps`),用户的话是冲着某个小应用来的(要记、要查、要改)就直接派活、在 note 里写明是哪个,不反问记到哪。

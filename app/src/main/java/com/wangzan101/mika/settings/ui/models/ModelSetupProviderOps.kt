@@ -37,11 +37,28 @@ fun ModelSetupViewModel.renameProvider(providerId: String, nickname: String?) {
     sync()
 }
 
-fun ModelSetupViewModel.saveProviderHeaders(providerId: String, headers: List<ProviderHttpHeader>): Boolean =
-    runCatching {
-        store.setProviderHeaders(providerId, headers)
-        sync()
-    }.isSuccess
+fun ModelSetupViewModel.saveProviderHeaders(
+    providerId: String, headers: List<ProviderHttpHeader>, onResult: (Boolean) -> Unit,
+) {
+    scope.launch {
+        try {
+            withContext(io) { store.setProviderHeaders(providerId, headers) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            onResult(false)
+            return@launch
+        }
+        refreshJobs.remove(providerId)?.cancel()
+        _state.update { ui ->
+            snapshot(ui.copy(
+                listing = ui.listing - providerId,
+                retest = ui.retest.filterKeys { it.first != providerId },
+            ))
+        }
+        onResult(true)
+    }
+}
 
 /** 就地修改这家的接口地址；改好后取消旧的列表请求并按新地址重新拉取。 */
 fun ModelSetupViewModel.updateBaseUrl(providerId: String, baseUrl: String): BaseUrlUpdate {

@@ -107,6 +107,7 @@ internal fun ProviderStore.meteredWith(
         headers(p?.sessionHeader, session, p?.id), maxOutputTokens = cap, reasoningEffort = effort,
         thinkingTypes = listed?.thinkingTypes, readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(cfg.model, listed?.endpoint),
+        promptCacheKey = session.id,
     )).metered(source, usage, beforeRetry = beforeRetry, beforeCall = beforeCall)
 }
 
@@ -296,8 +297,9 @@ suspend fun ProviderStore.probe(
 ): ProbeResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val cfg = ProviderConfig(PROBE_ID, kind, baseUrl, model, caps.copy(toolCalls = true), providerId = providerId)
+    val session = ModelSession.fresh()
     val m = modelFactory(cfg, probeKey, endpoint, ClientSetup(
-        headers(sessionHeader, ModelSession.fresh(), providerId), PROBE_MAX_TOKENS,
+        headers(sessionHeader, session, providerId), PROBE_MAX_TOKENS, promptCacheKey = session.id,
     ))
     return try {
         val reply = m.complete(PROBE_SYSTEM, listOf(Message(Role.User, listOf(Part.Text(PROBE_TEXT)), Author.Mika)), listOf(PROBE_TOOL))

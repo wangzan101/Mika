@@ -104,6 +104,24 @@ class ChatDeleteAndSelectTest {
         compose.waitForIdle()
     }
 
+    @Test fun pendingReminderShowsOnlyItsReceiptUntilDeliveryIsConfirmed() {
+        val id = "reminder:plan:100"
+        store.append("a", Turn("提醒", "定时任务结果待确认\n喝水", "unverified", runId = id))
+        val vm = vm()
+        compose.runOnUiThread { vm.openConversation("a") }
+        show(vm, drawerOpen = false)
+        compose.onNodeWithText("定时任务结果待确认", substring = true).assertExists()
+        compose.onAllNodesWithText("办好了", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("办完了", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("查看过程", substring = true).assertCountEquals(0)
+
+        store.updateTurn("a", id) { it.copy(status = "succeeded", outcome = "喝水") }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("定时任务结果待确认", substring = true).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("喝水").assertExists()
+    }
+
     @Test fun typingNewDraftKeepsFocusAndBothDraftsCanBeReopenedFromTheDrawer() {
         val vm = vm()
         show(vm, drawerOpen = false)

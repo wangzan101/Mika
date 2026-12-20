@@ -46,6 +46,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+/** 固定提醒只写对话和投递账本,编号用于去重、更新回执,没有任务运行记录。 */
+internal const val REMINDER_RUN_PREFIX = "reminder:"
+
 /** 安卓闹钟的薄壳；时间与去重由持久化 TriggerStore 决定，闹钟广播可以重复来。 */
 object TriggerRuntime {
     private var recovered = false
@@ -302,7 +305,7 @@ object TriggerRuntime {
         val posted = notifyLocal(context, trigger.threadId, key, tr(R.string.trigger_reminder), text)
         if (posted) {
             recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Delivered)
-            pushToOwnerChannel(app, "reminder:$key", text, trigger.channelPeer)
+            pushToOwnerChannel(app, REMINDER_RUN_PREFIX + key, text, trigger.channelPeer)
             return
         }
         val peer = app.ownerNoticePeer(trigger.channelPeer)
@@ -315,7 +318,7 @@ object TriggerRuntime {
         recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Pending)
         sendingReminders.add(key)
         app.appScope.launch {
-            val result = runCatching { app.channels.sendOwnerNotice(app.outbox, "reminder:$key", text, peer) }
+            val result = runCatching { app.channels.sendOwnerNotice(app.outbox, REMINDER_RUN_PREFIX + key, text, peer) }
                 .getOrDefault(DeliveryState.Uncertain)
             runCatching {
                 synchronized(TriggerRuntime) {
@@ -423,7 +426,7 @@ internal fun recordReminder(
         TriggerWindowState.Failed -> tr(R.string.reminder_not_delivered)
         else -> tr(R.string.trigger_unconfirmed)
     }
-    val runId = "reminder:$key"
+    val runId = REMINDER_RUN_PREFIX + key
     val status = when (state) {
         TriggerWindowState.Delivered -> "succeeded"
         TriggerWindowState.Failed -> "failed"

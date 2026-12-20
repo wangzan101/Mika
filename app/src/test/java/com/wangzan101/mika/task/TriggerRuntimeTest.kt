@@ -1,6 +1,10 @@
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.ui.ChatReduce
+import com.wangzan101.mika.chat.ui.ExchangeStatus
+import com.wangzan101.mika.chat.ui.directCardShown
+import com.wangzan101.mika.chat.ui.recordedRun
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.trigger.TriggerDefinition
@@ -26,6 +30,29 @@ class TriggerRuntimeTest {
     @get:Rule val tmp = TemporaryFolder()
 
     @get:Rule val texts = ChineseTexts()
+
+    @Test fun pendingAndUncertainReminderReceiptsNeverShowTaskCompletion() {
+        val store = FileTriggerStore(tmp.newFolder().resolve("triggers.json"))
+        val conversations = ConversationStore(tmp.newFolder())
+        val plan = TriggerDefinition("p", thread, "提醒", 100L, reminderText = "喝水")
+        store.upsert(plan)
+        val window = store.claimDue(100L).single()
+        for (result in listOf(DeliveryState.Pending, DeliveryState.Uncertain)) {
+            recordReminder(store, conversations, plan, window.key, conversations.epoch(thread), result)
+            val ex = ChatReduce.fromTurn(conversations.turns(thread).single())
+            assertEquals("reminder:${window.key}", ex.runId)
+            assertFalse(directCardShown(ex))
+            assertNull(ex.recordedRun)
+            val reply = ex.status as ExchangeStatus.Done
+            assertFalse(reply.verified)
+            assertNull(reply.unverifiedLine)
+            assertEquals("定时任务结果待确认\n喝水", reply.answer)
+        }
+        val task = ChatReduce.fromTurn(Turn("查天气", "晴", "unverified", runId = "run-1"))
+        assertTrue(directCardShown(task))
+        assertEquals("run-1", task.recordedRun)
+        assertTrue((task.status as ExchangeStatus.Done).unverifiedLine != null)
+    }
 
     @Test fun onlyConfirmedDeliveryRetiresAOneShotReminder() {
         for (result in listOf(DeliveryState.Delivered, DeliveryState.Failed, DeliveryState.Uncertain)) {

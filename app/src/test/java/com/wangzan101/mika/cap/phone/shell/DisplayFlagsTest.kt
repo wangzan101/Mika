@@ -32,6 +32,17 @@ class DisplayFlagsTest {
         )
     }
 
+    @Test fun onlyScreenOffCheckAllowsTopFocusButKeepsIndependentFocus() {
+        val normal = ShellService.displayFlags(sdk = 36, trusted = true)
+        assertTrue(normal and stealTopFocusDisabled != 0)
+        val off = ShellService.displayFlags(sdk = 36, trusted = true, screenOffCheck = true)
+        assertEquals(normal and stealTopFocusDisabled.inv(), off)
+        assertTrue(off and ownFocus != 0)
+        for (sdk in listOf(33, 34, 36)) {
+            assertEquals(ShellService.displayFlags(sdk, false), ShellService.displayFlags(sdk, false, screenOffCheck = true))
+        }
+    }
+
     @Test fun untrustedFlagsOnAndroid14DropOnlyTheTrustedOnes() {
         val flags = ShellService.displayFlags(sdk = 34, trusted = false)
         assertEquals(base or touchFeedbackDisabled, flags)

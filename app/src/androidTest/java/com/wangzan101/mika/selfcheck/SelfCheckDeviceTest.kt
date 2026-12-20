@@ -75,6 +75,8 @@ class SelfCheckDeviceTest {
             assertTrue(R.string.selfcheck_screen_off_lock !in stages)
             assertEquals(CheckStatus.Pass, stages[R.string.selfcheck_check_helper])
             assertEquals(CheckStatus.Pass, stages[R.string.selfcheck_check_display])
+            assertEquals(CheckStatus.Pass, stages[R.string.selfcheck_check_reading])
+            assertEquals(CheckStatus.Pass, stages[R.string.selfcheck_screen_off_capture])
             assertTrue("创建虚拟屏不应被当作主屏亮起", !interrupted)
             assertTrue(!MainScreen(context).on)
         } finally {

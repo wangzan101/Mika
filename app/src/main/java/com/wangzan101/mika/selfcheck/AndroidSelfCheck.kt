@@ -260,7 +260,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             return outcome.status == CheckStatus.Pass
         }
         if (!step(R.string.selfcheck_check_helper, ::helper)) return false
-        if (!step(R.string.selfcheck_check_display, ::virtualDisplay)) return false
+        if (!step(R.string.selfcheck_check_display) { virtualDisplay(screenOffCheck = true) }) return false
         val sh = checkNotNull(shell)
         val d = checkNotNull(display)
         val settings = SystemPickers.settingsPackage(app.packageManager)
@@ -396,12 +396,12 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
 
     // ---------- 4 虚拟屏 ----------
 
-    private suspend fun virtualDisplay(): CheckOutcome {
+    private suspend fun virtualDisplay(screenOffCheck: Boolean = false): CheckOutcome {
         val sh = shell ?: return CheckOutcome.fail("no helper", Advice.SetUpPhoneControl)
         val m = metrics()
         // 建屏不中途打断:建好的一定记下,收尾时放掉
         val made = withContext(NonCancellable + Dispatchers.IO) {
-            runCatching { AgentDisplay(sh, m.widthPixels, m.heightPixels, m.densityDpi, app.getSystemService(DisplayManager::class.java)) }.onSuccess { display = it }
+            runCatching { AgentDisplay(sh, m.widthPixels, m.heightPixels, m.densityDpi, app.getSystemService(DisplayManager::class.java), screenOffCheck) }.onSuccess { display = it }
         }
         val d = made.getOrElse {
             // 助手还是 uid 0(root 起的助手降成 shell 没成,见 HelperHandoff.mustDropRoot):安卓建虚拟屏要核对「包名属于调用方 uid」,root 名下没有包,一定建不成
@@ -857,7 +857,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         const val SETTINGS_ON_MAIN = "Settings opened on the main screen"
         /** 认系统设置的搜索入口:按资源 id 的末段,或按入口名字(中英文)。 */
         val SETTINGS_SEARCH_IDS = setOf("search", "search_icon", "search_action_bar_title", "search_button")
-        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
+        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "Search Settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
         /** 熄屏自检:唤醒锁上限(不点亮主屏)、等熄屏锁定的超时、各阶段的总预算。 */
         const val SCREEN_OFF_WAKE_LOCK_MS = 90_000L
         const val SCREEN_OFF_READY_MS = 45_000L

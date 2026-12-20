@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +43,7 @@ import com.wangzan101.mika.settings.BaseUrlUpdate
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.settings.ProviderHttpHeader
 import com.wangzan101.mika.settings.canEditBaseUrl
 import com.wangzan101.mika.ui.components.BarIconButton
 import com.wangzan101.mika.ui.components.ButtonKind
@@ -51,7 +53,9 @@ import com.wangzan101.mika.ui.components.FieldClearButton
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
+import com.wangzan101.mika.ui.components.Hairline
 import com.wangzan101.mika.ui.components.ListRow
+import com.wangzan101.mika.ui.components.MikaSwitch
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.components.TileTone
@@ -95,6 +99,7 @@ class ProviderDetailActions(
     val rename: (String?) -> Unit = {},
     /** 就地改这家的接口地址。 */
     val updateBaseUrl: (String) -> BaseUrlUpdate = { BaseUrlUpdate.Unchanged },
+    val saveHeaders: (List<ProviderHttpHeader>) -> Boolean = { false },
 )
 
 /**
@@ -193,6 +198,8 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
     var renaming by remember { mutableStateOf(false) }
     var editingUrl by remember(p.id) { mutableStateOf(false) }
     var using by remember { mutableStateOf<String?>(null) }
+    var headersOpen by remember(p.id) { mutableStateOf(false) }
+    var editedHeaders by remember(p.id) { mutableStateOf(ui.providerHeaders[p.id].orEmpty()) }
     val state = ui.listing[p.id]
     val list = ui.sortedOptions(p)
     Page(ModelsCopy.providerName(p), onBack) {
@@ -253,7 +260,92 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                 rejected = ui.rejectedProviderKeys[p.id].orEmpty(),
                 onReactivate = actions.reactivateKeys,
             )
+
         }
+
+        GroupCard {
+                ListRow(
+                    MikaIcons.Gear,
+                    stringResource(R.string.mcp_custom_advanced),
+                    subtitle = stringResource(R.string.mcp_custom_headers),
+                    first = true,
+                    onClick = { headersOpen = !headersOpen },
+                ) { RowValue(if (editedHeaders.isEmpty()) stringResource(R.string.mcp_custom_add_header) else editedHeaders.size.toString()) }
+                if (headersOpen) {
+                    Hairline(start = 0.dp)
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        editedHeaders.forEachIndexed { index, header ->
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Bottom,
+                                ) {
+                                    MikaTextField(
+                                        value = header.name,
+                                        onValueChange = { value ->
+                                            editedHeaders = editedHeaders.toMutableList().also { it[index] = header.copy(name = value) }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        label = { Text(stringResource(R.string.mcp_custom_header_name)) },
+                                        singleLine = true,
+                                        enabled = true,
+                                    )
+                                    Text(
+                                        "x",
+                                        color = c.bad,
+                                        fontSize = 24.sp,
+                                        modifier = Modifier
+                                            .clickable {
+                                                editedHeaders = editedHeaders.filterIndexed { i, _ -> i != index }
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                                    )
+                                }
+                                MikaTextField(
+                                    value = header.value,
+                                    onValueChange = { value ->
+                                        editedHeaders = editedHeaders.toMutableList().also { it[index] = header.copy(value = value) }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.mcp_custom_header_value)) },
+                                    secret = true,
+                                    singleLine = true,
+                                )
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    MikaSwitch(
+                                        checked = header.enabled,
+                                        onCheckedChange = { enabled ->
+                                            editedHeaders = editedHeaders.toMutableList().also { it[index] = header.copy(enabled = enabled) }
+                                        },
+                                    )
+                                }
+                            }
+                            if (index < editedHeaders.lastIndex) Hairline(start = 0.dp)
+                        }
+                        ListRow(
+                            MikaIcons.Plus,
+                            stringResource(R.string.mcp_custom_add_header),
+                            first = editedHeaders.isEmpty(),
+                            onClick = { editedHeaders = editedHeaders + ProviderHttpHeader("", "") },
+                        )
+                        MikaButton(
+                            text = stringResource(R.string.mcp_servers_save),
+                            onClick = { actions.saveHeaders(editedHeaders) },
+                            modifier = Modifier.fillMaxWidth(),
+                            kind = ButtonKind.Secondary,
+                            size = ButtonSize.Medium,
+                        )
+                    }
+                }
+            }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GroupLabel(ModelsCopy.MODELS, Modifier.weight(1f))

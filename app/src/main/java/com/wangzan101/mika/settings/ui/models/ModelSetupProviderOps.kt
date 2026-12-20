@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.core.model.ModelListResult
 import com.wangzan101.mika.settings.BaseUrlUpdate
 import com.wangzan101.mika.settings.Provider
+import com.wangzan101.mika.settings.ProviderHttpHeader
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.accountSession
 import com.wangzan101.mika.settings.addProviderKey
@@ -21,6 +22,7 @@ import com.wangzan101.mika.settings.signOutAccount
 import com.wangzan101.mika.settings.signOutChatGpt
 import com.wangzan101.mika.settings.updateProviderBaseUrl
 import com.wangzan101.mika.settings.updateProviderKey
+import com.wangzan101.mika.settings.setProviderHeaders
 import com.wangzan101.mika.voice.model.VoiceModelRef
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
@@ -34,6 +36,12 @@ fun ModelSetupViewModel.renameProvider(providerId: String, nickname: String?) {
     store.setProviderNickname(providerId, nickname)
     sync()
 }
+
+fun ModelSetupViewModel.saveProviderHeaders(providerId: String, headers: List<ProviderHttpHeader>): Boolean =
+    runCatching {
+        store.setProviderHeaders(providerId, headers)
+        sync()
+    }.isSuccess
 
 /** 就地修改这家的接口地址；改好后取消旧的列表请求并按新地址重新拉取。 */
 fun ModelSetupViewModel.updateBaseUrl(providerId: String, baseUrl: String): BaseUrlUpdate {

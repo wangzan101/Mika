@@ -8,6 +8,7 @@
 <full-backup-content>
     <!-- 服务商 API Key -->
     <exclude domain="file" path="settings/provider-keys.json" />
+    <exclude domain="file" path="settings/provider-headers.json" />
     <!-- 网络代理(可能带账号密码) -->
     <exclude domain="file" path="settings/net-proxy.bin" />
     <exclude domain="file" path="settings/container-proxy.bin" />

@@ -136,6 +136,7 @@ class BackupEngine(
         const val MAX_BACKUP_BYTES: Long = 128L * 1024 * 1024
         private const val MANIFEST_PATH = "manifest.json"
         internal const val PROVIDER_KEYS_PATH = "settings/provider-keys.json"
+        internal const val PROVIDER_HEADERS_PATH = "settings/provider-headers.json"
         internal const val PROVIDER_KEYS_ALIAS = "mika-provider-keys"
 
         /**
@@ -247,7 +248,7 @@ class BackupEngine(
                 throw BackupException("Could not read ${file.name}: ${e.message}")
             }
             when {
-                rel == PROVIDER_KEYS_PATH -> {
+                rel == PROVIDER_KEYS_PATH || rel == PROVIDER_HEADERS_PATH -> {
                     val (plain, skipped) = decryptProviderKeys(bytes)
                     skippedProviderKeys += skipped
                     payloads += zipPath to plain
@@ -363,7 +364,8 @@ class BackupEngine(
                         ?: throw BackupException("Backup is missing ${info.path}")
                     val target = targets.getValue(info.path)
                     val out: ByteArray = when {
-                        info.path.removePrefix("files/") == PROVIDER_KEYS_PATH -> {
+                        info.path.removePrefix("files/") == PROVIDER_KEYS_PATH ||
+                            info.path.removePrefix("files/") == PROVIDER_HEADERS_PATH -> {
                             val alias = info.alias ?: PROVIDER_KEYS_ALIAS
                             encryptProviderKeys(bytes, alias)
                         }
@@ -442,7 +444,8 @@ class BackupEngine(
             else -> runCatching {
                 val local = target.readBytes()
                 when {
-                    info.path.removePrefix("files/") == PROVIDER_KEYS_PATH -> decryptProviderKeys(local).first
+                    info.path.removePrefix("files/") == PROVIDER_KEYS_PATH ||
+                        info.path.removePrefix("files/") == PROVIDER_HEADERS_PATH -> decryptProviderKeys(local).first
                     info.encrypted -> cipherFor(info.alias!!).decrypt(local)
                     else -> local
                 }

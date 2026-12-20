@@ -217,8 +217,9 @@ fun ProviderStore.modelForRoleConfig(
         compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
     ))
     val effort = roleEffort?.takeIf { ReasoningOptions.of(configured, listed)?.levels?.contains(it) == true }
-    return modelFactory(configured, apiKey(raw.id), listed?.endpoint, ClientSetup(
-        headers(p?.sessionHeader, session), reasoningEffort = effort, thinkingTypes = listed?.thinkingTypes,
+    val key = apiKey(raw.id)
+    return modelFactory(configured, key, listed?.endpoint, ClientSetup(
+        headers(p?.sessionHeader, session, p?.id, key), reasoningEffort = effort, thinkingTypes = listed?.thinkingTypes,
         readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(raw.model, listed?.endpoint),
     )).metered(source, usage)
@@ -270,10 +271,15 @@ fun ProviderStore.lightFallbackChain(
 fun ProviderStore.mainProviderId(mainOverride: ModelChoice? = null): String? =
     configFor(ModelRole.Main, effectiveRoles(mainOverride))?.providerId
 
-internal fun ProviderStore.headers(sessionHeader: String?, session: ModelSession) = ClientHeaders.of(userAgent, sessionHeader, session)
+internal fun ProviderStore.headers(
+    sessionHeader: String?, session: ModelSession, providerId: String? = null, apiKey: String? = null,
+) = ClientHeaders.of(userAgent, sessionHeader, session) +
+    providerId?.let { ProviderHttpHeaders.resolve(providerHeaders(it), apiKey) }.orEmpty()
 
 /** 不属于任何对话的请求(如语音转写)给这家带的头:客户端标识,声明了会话头的用新的会话号。 */
-fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.sessionHeader, ModelSession.fresh())
+fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(
+    p.sessionHeader, ModelSession.fresh(), p.id, activeApiKey(p.id),
+)
 
 /** 模型单独指定了接口的,按它的协议选适配器、用它的地址;否则按配置的接口类型和地址。Key 都用服务商的。 */
 /**

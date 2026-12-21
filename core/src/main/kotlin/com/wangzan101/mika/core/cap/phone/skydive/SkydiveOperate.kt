@@ -54,7 +54,7 @@ internal object SkydiveOperate : AgentTool {
             SkydiveEnd.TimedOut -> "Time limit reached before Skydive finished. Read the screen; continue with phone tools or call again with what is left."
             SkydiveEnd.Closed -> "The Skydive session ended early. Read the screen; continue with phone tools."
             SkydiveEnd.Failed -> "Skydive failed (${out.error}). Continue with phone tools."
-            SkydiveEnd.NotEligible -> "This ChatGPT account's plan cannot use Skydive. Do not call skydive_operate again in this task; use phone tools."
+            SkydiveEnd.NotEligible -> "ChatGPT refused Skydive for this account right now (it may have no Skydive access or quota at the moment). Do not call skydive_operate again in this task; use phone tools."
             SkydiveEnd.SignInNeeded -> "Skydive sign-in expired. Tell the user to sign in again under Settings › Phone operation › ChatGPT Skydive; meanwhile use phone tools."
         }
         val content = okObj {

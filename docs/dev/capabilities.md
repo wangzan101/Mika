@@ -226,7 +226,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 
 ### ChatGPT Skydive
 
-用户自己的 ChatGPT 账号(Plus 及以上)接 OpenAI 的实时操作模型 Skydive:画面经 WebRTC 推过去,它回桌面鼠标键盘指令,Mika 换成触屏执行。Skydive 没有开放给第三方的接口,登录借用 Codex CLI 的公开 OAuth client(回调固定 `http://localhost:1455/auth/callback`),请求头按 OpenAI 自己的 macOS 客户端写,随时可能失效;默认没有,用户登录了才有。
+用户自己的 ChatGPT 账号(不按套餐拦,能不能用、额度多少以 ChatGPT 回的为准;被拒 403 时页面给「重新连接」和「换一个账号」)接 OpenAI 的实时操作模型 Skydive:画面经 WebRTC 推过去,它回桌面鼠标键盘指令,Mika 换成触屏执行。Skydive 没有开放给第三方的接口,登录借用 Codex CLI 的公开 OAuth client(回调固定 `http://localhost:1455/auth/callback`),请求头按 OpenAI 自己的 macOS 客户端写,随时可能失效;默认没有,用户登录了才有。
 
 - 协议、指令换算、会话:`core/cap/phone/skydive/`(`SkydiveProtocol` 消息格式,`SkydiveDriver` 鼠标语义换触屏,`SkydiveSession` 任务里的一次性会话,`SkydiveLive` 实时操控页的常驻会话,`SkydiveSignIn` 登录与刷新)。
 - 安卓一侧:`app/cap/phone/skydive/`。`SkydiveWebRtc` 用 libwebrtc 推 H.264(编码器按 `org.webrtc.AnyH264EncoderFactory` 挑手机上有的 AVC 编码器,硬件优先;原生库只带 arm64-v8a,别的架构不提供 Skydive);`SkydiveStage` 是实时操控页自己的虚拟屏,指令和用户触摸都由内置助手直接注入,不走任务那套核实;令牌加密存在 `settings/SkydiveAccountStore`。
@@ -345,7 +345,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 ## sandbox:Linux 沙箱
 
 - 基于 PRoot 和 Alpine 3.22 的运行环境,随 APK 自带,App 启动时在后台离线解包(`app/cap/sandbox/RuntimePreparer.kt`、`RootfsInstaller.kt`);Mika 升级后自动重新解包。沙箱程序只有 arm64 版本,其他设备显示「此设备不支持(需要 arm64)」,模型也被告知不用这组工具。来源与构建见 `tools/sandbox/README.md`。
-- 每个对话一个工作区,沙箱里是 `/workspace`,跨消息保留;聊天里附加的文件放进 `/workspace/inbox/`;`share_file` 把文件交给用户:默认放进这段对话(复制到 Mika 私有的 `files/conversation-files/<对话>/`,`app/chat/KeptFiles.kt`,经 `AttachFilesProvider` 的只读地址打开),对话里显示为文件卡片、侧栏「文件」也列着,对话删掉时一起删;用户要存到手机时(`download: true`,或查看页顶栏的「存到手机」)才存进「下载/Mika」;没有对话的沙箱(终端)和 `mika share` 照旧存进「下载/Mika」;点卡片时网页、Markdown、PDF、图片和文本类文件在 App 里的查看页打开(`FileViewerActivity`,见第 15 节([ui.md](ui.md))),其余交给系统里能打开它的 App。
+- 每个对话一个工作区,沙箱里是 `/workspace`,跨消息保留;聊天里附加的文件放进 `/workspace/inbox/`;`share_file` 把文件交给用户:默认放进这段对话(复制到 Mika 私有的 `files/conversation-files/<对话>/`,`app/chat/KeptFiles.kt`,经 `AttachFilesProvider` 的只读地址打开),对话里显示为文件卡片、侧栏「文件」也列着,对话删掉时一起删(分支和原对话共用同一份文件,别的对话还在引用的那份留着,删到最后一段引用它的对话才删);用户要存到手机时(`download: true`,或查看页顶栏的「存到手机」)才存进「下载/Mika」;没有对话的沙箱(终端)和 `mika share` 照旧存进「下载/Mika」;点卡片时网页、Markdown、PDF、图片和文本类文件在 App 里的查看页打开(`FileViewerActivity`,见第 15 节([ui.md](ui.md))),其余交给系统里能打开它的 App。
 - 默认联网,设置 → 高级 → 运行环境里关闭「允许脚本联网」后才断网;设备无法隔离网络时,只有打开「允许脚本联网」才能运行(`AndroidSandbox`、`AdvancedSection` 的提示)。每个任务有累计运行时间预算,同一条命令反复失败会被叫停(`core/cap/sandbox/SandboxGuard.kt`)。
 - **网络代理**:用的是设置 › 高级的「网络代理」(见architecture.md 第 12 节「网络代理」),这一页不再重复显示。只在允许联网的命令里给(`AndroidSandbox` 不联网时传空),经 `ProcRunner.env` 放进 `http_proxy`/`https_proxy`/`all_proxy`(大小写各一份)和 `no_proxy`(`LocalHosts.NO_PROXY`:本机、局域网网段和后缀直连);`https://` 代理只有这里的命令用得上。
 - **已用空间**:同一页下面一组(`SandboxUsageReader`,`app/cap/sandbox/SandboxUsage.kt`):合计、运行环境、技能、对话的工作区各占多少,再按对话列出工作区(按对话标题,对话已删掉的写「已删除的对话」,大的在前)。

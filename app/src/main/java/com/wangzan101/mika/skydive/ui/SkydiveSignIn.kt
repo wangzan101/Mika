@@ -74,7 +74,8 @@ import kotlinx.coroutines.launch
  * 按钮在底部拇指够得着的地方。整页黑白,只有小屏里的手指在动。
  * - [busy]:在浏览器里登录,按钮变浅灰加小转圈,下面一个「取消」;
  * - 上次没登成:按钮下一行红字说原因,按钮变「再试一次」;
- * - [noPlan]:标题、说明换成「这个账号用不了」,按钮变「换一个账号」。
+ * - [noPlan]:ChatGPT 拒绝了这个账号(403)。不当成套餐问题下结论:免费账号也可能有 Skydive 额度、额度也会变,
+ *   所以主按钮是「重新连接」,「换一个账号」放在下面一行小字。
  */
 @Composable
 internal fun SkydiveSignInPage(busy: Boolean, noPlan: Boolean) {
@@ -120,16 +121,21 @@ internal fun SkydiveSignInPage(busy: Boolean, noPlan: Boolean) {
             )
         } else {
             val label = when {
-                noPlan -> R.string.skydive_switch_account
+                noPlan -> R.string.skydive_reconnect
                 failed -> R.string.skydive_signin_retry
                 else -> R.string.skydive_signin_button
             }
             MikaButton(
                 stringResource(label),
-                { if (noPlan) SkydiveController.signOut(context); SkydiveController.signIn(context) },
+                { if (noPlan) SkydiveController.connect(context) else SkydiveController.signIn(context) },
                 size = ButtonSize.Large, modifier = Modifier.fillMaxWidth().testTag("skydive-primary"),
             )
-            Text(
+            if (noPlan) Text(
+                stringResource(R.string.skydive_switch_account), style = MikaType.Caption, color = c.ink,
+                modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button) { SkydiveController.signOut(context); SkydiveController.signIn(context) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp).testTag("skydive-switch-account"),
+            ) else Text(
                 if (failed) problem.orEmpty() else stringResource(R.string.skydive_signin_note),
                 style = MikaType.Caption, color = if (failed) c.bad else c.ink3, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),

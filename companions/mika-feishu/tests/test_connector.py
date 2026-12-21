@@ -216,6 +216,22 @@ class BridgeTests(unittest.TestCase):
         self.deliver()
         self.assertEqual(self.store.session("oc_chat:ou_owner")["uncertain"], 0)
 
+    def test_failed_notification_does_not_skip_recovery_for_other_chats(self):
+        for mid, chat in (("first", "a"), ("second", "b")):
+            data = event(mid)
+            data["event"]["message"]["chat_id"] = chat
+            self.bridge.receive(data)
+            self.store.pop()
+        def offline(*args):
+            raise TimeoutError()
+        restarted = Bridge(self.api, self.store, offline, ["ou_owner"])
+        with self.assertLogs(level="ERROR"):
+            restarted.recover()
+        for chat in ("a", "b"):
+            self.assertEqual(1, self.store.session(chat + ":ou_owner")["uncertain"])
+        self.assertFalse(restarted.work_once())
+        self.assertEqual([], self.api.writes)
+
     def test_crash_after_claim_is_not_replayed(self):
         self.bridge.receive(event())
         self.store.pop()  # simulate crash between durable claim and receipt persistence

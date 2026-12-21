@@ -142,8 +142,11 @@ class Bridge:
             event = json.loads(row["payload"])
             if event["user"] in self.owners():
                 self.store.update(event["chat"] + ":" + event["user"], uncertain=1)
-                self.reply(event, "The connector stopped while processing a message. Execution is uncertain; it was not replayed. Check the phone, "
-                           "then send /reset checked.", "recovery")
+                try:
+                    self.reply(event, "The connector stopped while processing a message. Execution is uncertain; it was not replayed. Check the phone, "
+                               "then send /reset checked.", "recovery")
+                except ReplyError:
+                    logging.error("Recovery notification failed")
             self.store.execute("UPDATE inbox SET state='done' WHERE id=?", (row["id"],))
 
     def work_once(self):

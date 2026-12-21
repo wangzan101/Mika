@@ -106,8 +106,10 @@ class SharedWakeLock(private val lock: WakeLockPort) {
         override fun acquire() {
             synchronized(this@SharedWakeLock) {
                 if (held) return
+                // Publish ownership only after acquisition succeeds.
+                if (count == 0) lock.acquire()
+                count++
                 held = true
-                if (count++ == 0) lock.acquire()
             }
         }
 

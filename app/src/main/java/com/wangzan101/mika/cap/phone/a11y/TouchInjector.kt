@@ -5,7 +5,6 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.WEB_VIEW
-import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.EventClock
 import com.wangzan101.mika.core.cap.phone.GesturePacing
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay

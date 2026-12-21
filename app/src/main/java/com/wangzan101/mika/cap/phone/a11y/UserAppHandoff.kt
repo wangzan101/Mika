@@ -36,6 +36,7 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         if (screen.checkOtherTasks && !screen.reserve(pkg)) return@withContext AndroidScreen.IN_USE_BY_OTHER
         screen.ensureDisplay()
         val id = screen.display.get().displayId
+        screen.markEventClock()
         val moved = runCatching { shell.moveTask(task, id) }.getOrDefault(false)
         if (!moved) {
             // 挪不动(系统不让、任务刚没了):退回今天的做法,在 Mika 的屏上打开同一个 App

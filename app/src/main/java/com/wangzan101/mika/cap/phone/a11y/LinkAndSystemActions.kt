@@ -47,6 +47,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             // 事先知道由谁打开的(指定了 App、设置页、只有一个 App 接的链接):启动前先静上
             val early = expected ?: linkHandler(action, uri)
             early?.let { beforeOpen(it, null) }
+            markEventClock()
             val code = shell.startView(id, action, uri, pinned)
             if (code != ShellService.START_OK) early?.let { notOpened(it, null) }
             when (code) {
@@ -116,6 +117,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val asMika = PendingIntent.getActivity(a11y, SYSTEM_ACTION_REQUEST, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // 悄悄设好的(闹钟、计时器)不开界面,不去静它:时钟到点要响
             if (!action.silent) beforeOpen(pkg, null)
+            markEventClock()
             val code = runCatching { shell.startSystemAction(id, intent, asMika) }.getOrDefault(ShellService.START_ERROR)
             if (code != ShellService.START_OK && !action.silent) notOpened(pkg, null)
             when (code) {

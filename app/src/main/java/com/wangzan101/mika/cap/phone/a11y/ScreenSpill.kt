@@ -247,6 +247,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
 
     /** 把开到主屏上的任务挪到 Mika 的屏(只挪,不替它重新打开),等它到最上面;挪不动为 null。 */
     internal suspend fun pullBack(a: MainScreenSpill.Arrival, pkg: String, byUser: Boolean = false): Spill? {
+        screen.markEventClock()
         if (!runCatching { screen.shell.moveTask(a.taskId, screen.displayId) }.getOrDefault(false)) {
             MikaLog.w(AndroidScreen.TAG, "could not move task ${a.taskId} ($pkg) from the main screen")
             return null
@@ -306,6 +307,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
                 val top = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
                 if (top >= 0 && top != p.agentTop && top !in adopted) {
                     adopted += top
+                    screen.markEventClock()
                     screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
                     val pkg = runCatching { screen.shell.packageOfTask(top) }.getOrNull() ?: p.packageName
                     val profile = inProfileOf(pkg, runCatching { screen.shell.userOfTask(top) }.getOrDefault(-1))

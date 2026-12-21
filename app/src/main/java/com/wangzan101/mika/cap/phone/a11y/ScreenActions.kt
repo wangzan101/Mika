@@ -34,7 +34,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         val rect = Rect().also(node::getBoundsInScreen)
         // 落点附近的画面也看一眼:勾上个复选框这种小变化,整屏的粗格子看不出来
         val spot = rect.centerX() to rect.centerY()
-        val touchFallback: suspend (AndroidScreen.EventClock) -> Boolean = { clock ->
+        val touchFallback: suspend (EventClock) -> Boolean = { clock ->
             clock.mark()
             screen.touch(screen.pacing.within(rect.left, rect.top, rect.right, rect.bottom))
         }
@@ -149,6 +149,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         val mid = area.centerY()
         // 往下看(fraction 为正)手指往上划
         val (from, to) = if (fraction > 0) mid + dist / 2 to mid - dist / 2 else mid - dist / 2 to mid + dist / 2
+        screen.markEventClock()
         screen.drag(listOf(cx to from, cx to to), AndroidScreen.IDLE_SCROLL_MS, bow = true)
     }
 
@@ -162,7 +163,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
     }
 
     /** back 注入没生效时,点屏上可见的返回控件。认不到返回控件就 false,不硬点。 */
-    internal suspend fun tapBackControl(clock: AndroidScreen.EventClock): Boolean {
+    internal suspend fun tapBackControl(clock: EventClock): Boolean {
         val c = BackAffordance.find(screen.peek().elements, screen.screenWidth, screen.screenHeight) ?: return false
         clock.mark()
         return screen.tapAt(c.centerX, c.centerY)

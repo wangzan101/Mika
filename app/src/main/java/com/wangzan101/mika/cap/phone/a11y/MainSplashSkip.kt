@@ -52,12 +52,8 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
         override suspend fun skipScan(thorough: Boolean, ids: List<String>): SkipScan? = scan.scan(thorough, ids)
         override val memory = SplashButtons.of(service)
         override suspend fun clickSkip(key: Int) = scan.click(key)
-        override suspend fun tap(x: Int, y: Int) {
-            val result = service.tapsResult(Display.DEFAULT_DISPLAY, x.toFloat(), y.toFloat(), 1, TAP_MS, 0)
-            if (result == GestureDelivery.UNCONFIRMED || result == GestureDelivery.BLOCKED) {
-                throw CancellationException("Splash tap interrupted")
-            }
-        }
+        override suspend fun tap(x: Int, y: Int): Boolean =
+            mainSplashTap(service.tapsResult(Display.DEFAULT_DISPLAY, x.toFloat(), y.toFloat(), 1, TAP_MS, 0))
         override suspend fun settle(ms: Long) = delay(ms)
         override fun changes() = service.eventsFor(Display.DEFAULT_DISPLAY).filter { it.eventType and AndroidScreen.IGNORED_EVENTS == 0 }.map { }
     }
@@ -95,4 +91,11 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
         private const val TAP_MS = 50L
         private const val CLICK_PARENTS = 5
     }
+}
+
+/** 仅确认完成才记为已点;未发出(如落指前窗口变化)放弃本次点击继续观察;结果未确认则停表防重复点。 */
+internal fun mainSplashTap(result: GestureDelivery): Boolean = when (result) {
+    GestureDelivery.COMPLETED -> true
+    GestureDelivery.BLOCKED, GestureDelivery.NOT_SENT -> false
+    GestureDelivery.UNCONFIRMED -> throw CancellationException("Splash tap interrupted")
 }

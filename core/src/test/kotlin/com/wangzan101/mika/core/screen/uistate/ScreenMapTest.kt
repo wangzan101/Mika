@@ -39,6 +39,19 @@ class ScreenMapTest {
         assertTrue(content["tree"]!!.jsonArray.single().jsonObject["nodes"]!!.jsonArray.single().jsonObject.containsKey("children"))
     }
 
+    @Test fun ocrPathFollowsFoldedTree() {
+        val tree = listOf(UiTreeNode("FrameLayout", listOf(0, 0, 999, 999), children = listOf(
+            UiTreeNode("LinearLayout", listOf(0, 0, 999, 300), children = listOf(
+                UiTreeNode("Button", listOf(100, 100, 300, 200), ref = "@e1", clickable = true),
+            )),
+        )))
+        val source = screen(tree)
+        val link = ScreenMap.json(source, listOf(VisibleTextLine("Search", listOf(150, 130, 250, 165))))!!
+            ["ocrToControl"]!!.jsonArray.single().jsonObject
+        assertEquals("w7/0", link["treePath"]!!.jsonPrimitive.content)
+        assertEquals("@e1", link["ref"]!!.jsonPrimitive.content)
+    }
+
     @Test fun overlappingUnrelatedControlsRemainUnlinked() {
         val nodes = listOf(
             UiTreeNode("Button", listOf(100, 100, 300, 200), ref = "@e1", clickable = true),

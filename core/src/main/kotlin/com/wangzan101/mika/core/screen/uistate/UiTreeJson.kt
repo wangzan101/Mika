@@ -10,7 +10,7 @@ import kotlinx.serialization.json.put
 /** 给模型看的手机窗口层级;节点只留结构与状态位(role/ref/children/交互态),文字、位置、resourceId 都在 elements 里按 ref 对应,省去重复序列化。 */
 object UiTreeJson {
     fun windows(s: ScreenSnapshot): JsonArray = buildJsonArray {
-        for (w in s.windows) add(buildJsonObject {
+        for (w in projectedWindows(s.windows)) add(buildJsonObject {
             put("id", w.id)
             put("type", w.type)
             put("layer", w.layer)
@@ -24,6 +24,21 @@ object UiTreeJson {
 
     private fun node(n: UiTreeNode): JsonObject = JsonObject(shallow(n) +
         (if (n.children.isEmpty()) emptyMap() else mapOf("children" to JsonArray(n.children.map(::node)))))
+
+    /** The model sees the same projected hierarchy used by tree diffs and OCR path mapping. */
+    internal fun projectedWindows(windows: List<UiWindowTree>): List<UiWindowTree> = windows.map { window ->
+        window.copy(nodes = projectNodes(window.nodes))
+    }
+
+    internal fun projectNodes(nodes: List<UiTreeNode>): List<UiTreeNode> = nodes.flatMap { node ->
+        val children = projectNodes(node.children)
+        if (node.isLayoutShell()) children else listOf(node.copy(children = children))
+    }
+
+    private fun UiTreeNode.isLayoutShell(): Boolean =
+        ref == null && text.isNullOrBlank() && description.isNullOrBlank() && hintText.isNullOrBlank() &&
+            resourceId.isNullOrBlank() && !clickable && !longClickable && !editable && !scrollable &&
+            !checkable && !checked && !selected && enabled && !focused && !secret && !wheel
 
     private fun shallow(n: UiTreeNode): JsonObject = buildJsonObject {
         put("role", n.role)
@@ -74,7 +89,7 @@ object UiTreeJson {
                 walk(path, node.children)
             }
         }
-        windows.forEach { walk("w${it.id}", it.nodes) }
+        projectedWindows(windows).forEach { walk("w${it.id}", it.nodes) }
     }
 
     private fun parent(path: String): String = path.substringBeforeLast('/', "")

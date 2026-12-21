@@ -47,6 +47,37 @@ class UiTreeJsonTest {
         assertNull(node["children"]!!.jsonArray.single().jsonObject["longClickable"])
     }
 
+    @Test fun pureLayoutShellsAreFoldedWithoutChangingElements() {
+        val child = leaf("@e1", "Lunch")
+        val shell = UiTreeNode("FrameLayout", listOf(0, 0, 999, 999), children = listOf(
+            UiTreeNode("LinearLayout", listOf(0, 0, 999, 500), children = listOf(child)),
+        ))
+        val snapshot = screen().copy(
+            elements = listOf(UiElement("@e1", "Button", "Lunch", 100, 100, child.bounds, null, true, false, false)),
+            windows = listOf(UiWindowTree(7, "application", 2, null, "com.example", true, true, listOf(shell))),
+        )
+
+        val nodes = UiTreeJson.windows(snapshot).single().jsonObject["nodes"]!!.jsonArray
+        assertEquals(1, nodes.size)
+        assertEquals("@e1", nodes.single().jsonObject["ref"]!!.jsonPrimitive.content)
+        assertEquals(listOf("@e1"), snapshot.elements.map { it.ref })
+    }
+
+    @Test fun treeDiffUsesPathsAfterFoldingLayoutShells() {
+        fun snapshot(checked: Boolean) = screen().copy(
+            windows = listOf(UiWindowTree(7, "application", 2, null, "com.example", true, true, listOf(
+                UiTreeNode("FrameLayout", listOf(0, 0, 999, 999), children = listOf(
+                    UiTreeNode("LinearLayout", listOf(0, 0, 999, 500), children = listOf(
+                        leaf("@e1", "Lunch").copy(checked = checked),
+                    )),
+                )),
+            ))),
+        )
+
+        val updated = UiTreeJson.changes(snapshot(false), snapshot(true))["updated"]!!.jsonArray.single().jsonObject
+        assertEquals("w7/0", updated["path"]!!.jsonPrimitive.content)
+    }
+
     @Test fun changedChildDoesNotRepeatUnchangedSibling() {
         val before = screen()
         val after = screen(second = "已查看", extra = true)

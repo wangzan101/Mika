@@ -23,7 +23,9 @@ internal object ScreenMap {
                 if (area(node.bounds) > 0) add(PositionedNode(path, node, layer))
                 node.children.forEachIndexed { i, child -> visit("$path/$i", child, layer) }
             }
-            screen.windows.forEach { window -> window.nodes.forEachIndexed { i, node -> visit("w${window.id}/$i", node, window.layer) } }
+            UiTreeJson.projectedWindows(screen.windows).forEach { window ->
+                window.nodes.forEachIndexed { i, node -> visit("w${window.id}/$i", node, window.layer) }
+            }
         }
         val controls = nodes.filter { !it.node.secret && it.node.enabled && (it.node.clickable || it.node.editable || it.node.checkable) }
         if (controls.isEmpty()) return null

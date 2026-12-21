@@ -145,11 +145,17 @@ internal fun passwordInput(type: Int): Boolean {
     }
 }
 
-/** 上限比 phone_type_text 的最长正文多一个字符。截断、偏移未知、选区越界都不能拿来整框替换或核对。 */
+/** 上限比 phone_type_text 的最长正文多一个字符。截断、非零正偏移、选区越界都不能拿来整框替换或核对。 */
 internal const val SURROUNDING_LIMIT = 10_001
 
+/** BaseInputConnection 未覆写 getSurroundingText 时框架默认回退返回的未知偏移值。 */
+internal const val UNKNOWN_OFFSET = -1
+
 internal class EditorText(val text: String, val offset: Int, val start: Int, val end: Int) {
-    fun complete() = offset == 0 && text.length < SURROUNDING_LIMIT && start in 0..text.length && end in 0..text.length
+    val unknownOffset get() = offset == UNKNOWN_OFFSET
+
+    fun complete() = (offset == 0 || unknownOffset) &&
+        text.length < SURROUNDING_LIMIT && start in 0..text.length && end in 0..text.length
 
     fun allSelected() = minOf(start, end) == 0 && maxOf(start, end) == text.length
 }
@@ -367,8 +373,14 @@ internal class A11yInputMethodState {
                     Surrounding.Invalid -> return Delivery.NotSent
                     Surrounding.Unavailable -> return Delivery.Fallback
                 }
-                if (!before.allSelected()) {
-                    if (runCatching { connection.select(before.text.length) }.isFailure) {
+                // offset == -1 时无法假设绝对起点为 0,哪怕看似已全选或为空框也要走 selectAll 后再复核正文与全选。
+                if (before.unknownOffset || !before.allSelected()) {
+                    val selectResult = if (before.unknownOffset) {
+                        runCatching { connection.selectAll() }
+                    } else {
+                        runCatching { connection.select(before.text.length) }
+                    }
+                    if (selectResult.isFailure) {
                         return if (valid()) Delivery.Fallback else Delivery.NotSent
                     }
                     val selected = when (val s = readSurrounding()) {

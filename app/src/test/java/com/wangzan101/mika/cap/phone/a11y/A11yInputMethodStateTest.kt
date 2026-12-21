@@ -21,6 +21,8 @@ class A11yInputMethodStateTest {
         var value: EditorText? = EditorText("旧😀", 0, 3, 3)
         var reads = 0
         var selects = 0
+        var selectRanges = 0
+        var selectAlls = 0
         val commits = mutableListOf<String>()
         var duringRead = {}
         var afterSelect = {}
@@ -35,12 +37,14 @@ class A11yInputMethodStateTest {
 
         override fun select(length: Int) {
             selects++
+            selectRanges++
             value = EditorText(requireNotNull(value).text, 0, 0, length)
             afterSelect()
         }
 
         override fun selectAll() {
             selects++
+            selectAlls++
             onSelectAll()
             afterSelect()
         }
@@ -135,8 +139,10 @@ class A11yInputMethodStateTest {
     @Test fun invalidSurroundingOrUnconfirmedSelectionAllowsFallbackBeforeCommit() {
         start()
         val editor = state.editor(owner) { owner }!!
-        for (value in listOf(null, EditorText("x", -1, 0, 0), EditorText("x", 1, 0, 1),
-            EditorText("x", 0, 2, 0), EditorText("x".repeat(SURROUNDING_LIMIT), 0, 0, 0))) {
+        for (value in listOf(null, EditorText("x", -2, 0, 0), EditorText("x", 1, 0, 1),
+            EditorText("x", 0, 2, 0), EditorText("x", UNKNOWN_OFFSET, -1, 0),
+            EditorText("x", UNKNOWN_OFFSET, 0, 2), EditorText("x".repeat(SURROUNDING_LIMIT), 0, 0, 0),
+            EditorText("x".repeat(SURROUNDING_LIMIT), UNKNOWN_OFFSET, 0, 0))) {
             connection.value = value
             assertNull(editor.read())
             assertEquals(Delivery.Fallback, editor.replace("new"))
@@ -144,7 +150,83 @@ class A11yInputMethodStateTest {
         connection.value = EditorText("old", 0, 1, 1)
         connection.afterSelect = { connection.value = EditorText("old", 0, 1, 1) }
         assertEquals(Delivery.Fallback, editor.replace("new"))
+        assertEquals(1, connection.selectRanges)
+        assertEquals(0, connection.selectAlls)
         assertTrue(connection.commits.isEmpty())
+    }
+
+    @Test fun unknownOffsetUsesSelectAllAndVerifiesBeforeCommitForEmptyAndNonEmptyFields() {
+        // WebView / Chromium 默认回退恒返回 offset = -1:空框与非空框都应走 selectAll + 复核 + commit + 读回。
+        val webConn = FakeConnection().apply {
+            value = EditorText("", UNKNOWN_OFFSET, 0, 0)
+            onSelectAll = {
+                val cur = requireNotNull(value)
+                value = EditorText(cur.text, UNKNOWN_OFFSET, 0, cur.text.length)
+            }
+            onCommit = {
+                val cur = requireNotNull(value)
+                value = EditorText(cur.text, UNKNOWN_OFFSET, cur.text.length, cur.text.length)
+            }
+        }
+        state.start(owner.packageName, InputType.TYPE_CLASS_TEXT, owner, webConn)
+        val emptyEditor = state.editor(owner) { owner }!!
+        assertEquals("", emptyEditor.read())
+        assertEquals(Delivery.Sent, emptyEditor.replace("你好"))
+        assertEquals("你好", emptyEditor.read())
+        assertEquals("你好", state.editor(owner) { owner }!!.readAfterCommit())
+        assertEquals(0, webConn.selectRanges)
+        assertEquals(1, webConn.selectAlls)
+
+        webConn.value = EditorText("old text", UNKNOWN_OFFSET, 8, 8)
+        val nonEmptyEditor = state.editor(owner) { owner }!!
+        assertEquals("old text", nonEmptyEditor.read())
+        assertEquals(Delivery.Sent, nonEmptyEditor.replace("new text"))
+        assertEquals("new text", nonEmptyEditor.read())
+        assertEquals("new text", state.editor(owner) { owner }!!.readAfterCommit())
+        assertEquals(0, webConn.selectRanges)
+        assertEquals(2, webConn.selectAlls)
+        assertEquals(listOf("你好", "new text"), webConn.commits)
+    }
+
+    @Test fun unknownOffsetFailsClosedToFallbackWhenSelectAllRevealsLongerOrTruncatedText() {
+        // 空框全选后若露出原正文,说明此前窗口并非完整空框,必须安全退回 Fallback。
+        val emptyRevealed = FakeConnection().apply {
+            value = EditorText("", UNKNOWN_OFFSET, 0, 0)
+            onSelectAll = { value = EditorText("hidden", UNKNOWN_OFFSET, 0, 6) }
+        }
+        state.start(owner.packageName, InputType.TYPE_CLASS_TEXT, owner, emptyRevealed)
+        assertEquals(Delivery.Fallback, state.editor(owner) { owner }!!.replace("typed"))
+        assertEquals(0, emptyRevealed.selectRanges)
+        assertEquals(1, emptyRevealed.selectAlls)
+        assertTrue(emptyRevealed.commits.isEmpty())
+
+        // 非空框全选后若正文变长、截断或出现正偏移,必须安全退回 Fallback。
+        val grewConn = FakeConnection().apply {
+            value = EditorText("tail", UNKNOWN_OFFSET, 4, 4)
+            onSelectAll = { value = EditorText("head tail", UNKNOWN_OFFSET, 0, 9) }
+        }
+        state.start(owner.packageName, InputType.TYPE_CLASS_TEXT, owner, grewConn)
+        assertEquals(Delivery.Fallback, state.editor(owner) { owner }!!.replace("typed"))
+        assertTrue(grewConn.commits.isEmpty())
+
+        val truncatedConn = FakeConnection().apply {
+            value = EditorText("tail", UNKNOWN_OFFSET, 4, 4)
+            onSelectAll = {
+                val huge = "x".repeat(SURROUNDING_LIMIT)
+                value = EditorText(huge, UNKNOWN_OFFSET, 0, huge.length)
+            }
+        }
+        state.start(owner.packageName, InputType.TYPE_CLASS_TEXT, owner, truncatedConn)
+        assertEquals(Delivery.Fallback, state.editor(owner) { owner }!!.replace("typed"))
+        assertTrue(truncatedConn.commits.isEmpty())
+
+        val positiveOffsetConn = FakeConnection().apply {
+            value = EditorText("tail", UNKNOWN_OFFSET, 4, 4)
+            onSelectAll = { value = EditorText("tail", 1, 0, 4) }
+        }
+        state.start(owner.packageName, InputType.TYPE_CLASS_TEXT, owner, positiveOffsetConn)
+        assertEquals(Delivery.Fallback, state.editor(owner) { owner }!!.replace("typed"))
+        assertTrue(positiveOffsetConn.commits.isEmpty())
     }
 
     @Test fun secretSelectAllFailureNeverReportsUncertain() {

@@ -41,6 +41,7 @@ import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.voice.cascade.CallUse
 import com.wangzan101.mika.voice.cascade.CascadeEngine
 import com.wangzan101.mika.voice.model.CallEngine
+import com.wangzan101.mika.voice.model.VoiceErrorCategory
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import com.wangzan101.mika.voice.model.VoiceModelError
 import com.wangzan101.mika.voice.ui.MicDenial
@@ -327,7 +328,19 @@ class VoiceCallController(
                             meter = deps.meter(conversation),
                         ).also { currentRealtime = it }
                     } catch (e: VoiceModelError) {
-                        throw VolcRealtimeException(VolcRealtimeException.Kind.AUTH)
+                        val kind = when (e.category) {
+                            VoiceErrorCategory.UNSUPPORTED -> VolcRealtimeException.Kind.MODEL_UNAVAILABLE
+                            VoiceErrorCategory.AUTH_FAILED -> VolcRealtimeException.Kind.AUTH
+                            VoiceErrorCategory.RATE_LIMITED -> VolcRealtimeException.Kind.RATE_LIMITED
+                            VoiceErrorCategory.TIMEOUT -> VolcRealtimeException.Kind.TIMEOUT
+                            VoiceErrorCategory.NETWORK -> VolcRealtimeException.Kind.NETWORK
+                            VoiceErrorCategory.MISSING_CREDENTIALS,
+                            VoiceErrorCategory.INCOMPLETE_CONFIG -> VolcRealtimeException.Kind.AUTH
+                            VoiceErrorCategory.PROTOCOL_ERROR,
+                            VoiceErrorCategory.SYSTEM_UNAVAILABLE,
+                            VoiceErrorCategory.CANCELLED -> VolcRealtimeException.Kind.PROTOCOL
+                        }
+                        throw VolcRealtimeException(kind)
                     }
                 }
                 val profile = profile!!

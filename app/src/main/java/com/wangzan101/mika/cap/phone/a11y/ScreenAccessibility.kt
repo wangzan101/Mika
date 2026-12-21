@@ -46,6 +46,7 @@ open class ScreenAccessibility : AccessibilityService() {
             }
         }
         uiEvents.incrementAndGet()
+        gestureWindows.changed(Display.INVALID_DISPLAY)
         _instance.value = this
         splash = MainSplashSkip(this) { pkg ->
             val app = application as? com.wangzan101.mika.MikaApp
@@ -79,6 +80,7 @@ open class ScreenAccessibility : AccessibilityService() {
     private var splash: MainSplashSkip? = null
 
     private var overlayHost: OverlayHost? = null
+    private val gestureWindows = GestureWindows()
 
     /** 主屏上点了会开出 App 的地方所在的包:系统界面(通知栏)和桌面(含最近任务)。 */
     private val launchSurfaces: Set<String> by lazy {
@@ -103,11 +105,14 @@ open class ScreenAccessibility : AccessibilityService() {
             // 用户在自己的 App 里点来点去不算,不然任务这时开的 App 会被当成用户开的(挪到主屏、不静音)
             if (event.eventType in MAIN_TAPS && event.packageName?.toString() in launchSurfaces) lastMainTapAt = android.os.SystemClock.uptimeMillis()
         }
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) windowChanges.tryEmit(Unit)
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             windowGeneration.incrementAndGet()
+            // 旧系统的窗口移除事件可能已查不到屏号,此时所有待发坐标都要失效。
+            val display = displayOf(event)
+            gestureWindows.changed(display)
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && display == Display.DEFAULT_DISPLAY) splash?.onWindowState()
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) windowChanges.tryEmit(Unit)
         }
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && splash != null && displayOf(event) == Display.DEFAULT_DISPLAY) splash?.onWindowState()
         val app = application as? com.wangzan101.mika.MikaApp
         // Do not copy local consent fields into teaching/observers.
         if (app != null && app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName) return
@@ -130,7 +135,7 @@ open class ScreenAccessibility : AccessibilityService() {
         events.tryEmit(DisplayEvent(displayId, copy))
     }
 
-    override fun onInterrupt() = Unit
+    override fun onInterrupt() = gestureWindows.changed(Display.INVALID_DISPLAY)
 
     /** 指定屏上的窗口;该屏没有窗口(或不存在)时为空列表。 */
     fun windowsOn(displayId: Int): List<AccessibilityWindowInfo> {
@@ -143,53 +148,62 @@ open class ScreenAccessibility : AccessibilityService() {
         return main.orEmpty()
     }
 
-    /** 在指定屏上沿 [path] 做一次单指手势;完成返回 true,被取消或无法下发返回 false(系统迟迟不回音时也按 true,见 [dispatch])。 */
-    suspend fun gesture(displayId: Int, path: Path, durationMs: Long): Boolean {
-        return gesture(displayId, listOf(path), durationMs)
-    }
+    /** 供只关心是否已投递的调用方使用。需要决定能否补点时用 [gestureResult]。 */
+    suspend fun gesture(displayId: Int, path: Path, durationMs: Long): Boolean =
+        gesture(displayId, listOf(path), durationMs)
 
     suspend fun gesture(displayId: Int, paths: List<Path>, durationMs: Long): Boolean =
-        dispatch(displayId, paths.map { GestureDescription.StrokeDescription(it, 0, durationMs.coerceAtLeast(1)) })
+        gestureResult(displayId, paths, durationMs).sent
 
-    /** 在同一点上连点 [count] 下(一次手势里先后几笔):每下按住 [holdMs],两下之间隔 [gapMs]。 */
-    suspend fun taps(displayId: Int, x: Float, y: Float, count: Int, holdMs: Long, gapMs: Long): Boolean {
-        val at = Path().apply { moveTo(x, y) }
-        return dispatch(displayId, (0 until count).map { i -> GestureDescription.StrokeDescription(at, i * (holdMs + gapMs), holdMs.coerceAtLeast(1)) })
+    /** 在落指前的停顿之前取一次,包括等待主线程和换通道的时间。 */
+    internal fun gestureWindow(displayId: Int): () -> Boolean {
+        val service = instance.value
+        val current = service?.gestureWindows?.snapshot(displayId)
+        return { instance.value === service && current?.invoke() != false }
     }
 
-    private suspend fun dispatch(displayId: Int, strokes: List<GestureDescription.StrokeDescription>): Boolean {
-        val service = instance.value ?: return false
-        // 手势指定屏要 Android 11;更早只能在主屏上做
+    internal suspend fun gestureResult(
+        displayId: Int, paths: List<Path>, durationMs: Long, valid: () -> Boolean = gestureWindow(displayId),
+    ): GestureDelivery = dispatch(displayId, paths.map { GestureDescription.StrokeDescription(it, 0, durationMs.coerceAtLeast(1)) }, valid)
+
+    /** 在同一点上连点 [count] 下(一次手势里先后几笔)。 */
+    suspend fun taps(displayId: Int, x: Float, y: Float, count: Int, holdMs: Long, gapMs: Long): Boolean =
+        tapsResult(displayId, x, y, count, holdMs, gapMs).sent
+
+    internal suspend fun tapsResult(
+        displayId: Int, x: Float, y: Float, count: Int, holdMs: Long, gapMs: Long, valid: () -> Boolean = gestureWindow(displayId),
+    ): GestureDelivery {
+        val at = Path().apply { moveTo(x, y) }
+        val strokes = (0 until count).map { i -> GestureDescription.StrokeDescription(at, i * (holdMs + gapMs), holdMs.coerceAtLeast(1)) }
+        return dispatch(displayId, strokes, valid)
+    }
+
+    private suspend fun dispatch(
+        displayId: Int, strokes: List<GestureDescription.StrokeDescription>, valid: () -> Boolean,
+    ): GestureDelivery {
+        if (displayId < 0 || !valid()) return GestureDelivery.BLOCKED
+        val service = instance.value ?: return GestureDelivery.NOT_SENT
         val builder = GestureDescription.Builder()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) builder.setDisplayId(displayId)
-        else if (displayId != Display.DEFAULT_DISPLAY) return false
-        val gesture = builder
-            .apply { strokes.forEach(::addStroke) }
-            .build()
-        suspend fun send(): Boolean {
-            // 系统不保证一定回音(手势下发后服务被重新绑定、目标那块虚拟屏没了):等过整段手势加一段余量就按已下发处理,
-            // 成没成由动作后核对看画面;不按失败,失败会让调用方换通道再注入一次
-            val waitMs = gestureResultWaitMs(strokes.map { it.startTime to it.duration })
-            val result = awaitSystemCallback(waitMs) { done ->
-                val callback = object : GestureResultCallback() {
-                    override fun onCompleted(gestureDescription: GestureDescription) { done(true) }
-
-                    override fun onCancelled(gestureDescription: GestureDescription) { done(false) }
-                }
-                if (!service.dispatchGesture(gesture, callback, null)) done(false)
-            }
-            if (result != null) return result
-            // 等过余量仍没回音:先看服务是不是在这期间被重新绑定/清掉了——若是,这次手势其实被系统丢了,
-            // 报失败让调用方换通道再试,而不是当成已下发、成没成只看画面(画面没变会让「能点不能滚」静默成 ok)
-            if (instance.value !== service) {
-                MikaLog.w(TAG, "gesture dropped: accessibility service disconnected while dispatching")
-                return false
-            }
-            MikaLog.w(TAG, "gesture result not reported within $waitMs ms; continuing as delivered")
-            return true
+        else if (displayId != Display.DEFAULT_DISPLAY) return GestureDelivery.NOT_SENT
+        val gesture = builder.apply { strokes.forEach(::addStroke) }.build()
+        val waitMs = gestureResultWaitMs(strokes.map { it.startTime to it.duration })
+        val result = awaitGesture(
+            waitMs,
+            valid = valid,
+            isolate = { send ->
+                if (displayId == Display.DEFAULT_DISPLAY) service.overlays().passInjectedGesturesThrough {
+                    SelfInputWindow.main.during(displayId) { send() }
+                } else send()
+            },
+        ) { done ->
+            service.dispatchGesture(gesture, object : GestureResultCallback() {
+                override fun onCompleted(gestureDescription: GestureDescription) = done(true)
+                override fun onCancelled(gestureDescription: GestureDescription) = done(false)
+            }, null)
         }
-        // 注入是在用户屏幕上操作别的 App,不是操作 Mika 自己的浮层;所有单点、双击和拖动统一隔离
-        return service.overlayHost?.passInjectedGesturesThrough { send() } ?: send()
+        if (result == GestureDelivery.UNCONFIRMED) MikaLog.w(TAG, "gesture delivery unconfirmed on display $displayId")
+        return result
     }
 
     /** 截一张用户屏幕(主屏)的结果:画面,或屏上有防截屏窗口,或截不到(错误码)。 */

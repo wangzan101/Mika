@@ -191,7 +191,7 @@ class AndroidScreen(
     override val splashMemory: com.wangzan101.mika.core.screen.uistate.SplashMemory get() = SplashButtons.of(a11y)
     override suspend fun clickSkip(key: Int): Boolean = splash.click(key)
     override suspend fun pageContent(cap: Int): Int? = splash.content(cap)
-    override suspend fun tapSkip(x: Int, y: Int): Boolean = withContext(Dispatchers.IO) { hasDisplay && tapAt(x, y) }
+    override suspend fun tapSkip(x: Int, y: Int): Boolean = withContext(Dispatchers.IO) { hasDisplay && tapAt(x, y).sent }
     override fun uiChanges(): Flow<Unit> = kotlinx.coroutines.flow.flow {
         if (hasDisplay) emitAll(a11y.eventsFor(displayId).filter { it.eventType and IGNORED_EVENTS == 0 }.map { })
     }
@@ -328,7 +328,7 @@ class AndroidScreen(
             screenWidth, screenHeight,
             quiet = { q, cap -> withEventClock { it.awaitQuiet(q, cap) } },
             // 慢拖:按节奏走时末尾减速到停、松手不甩,免得转过头;慢拖拖不动时换成快快划一下
-            drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false) },
+            drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false) == GestureDelivery.COMPLETED },
             ocr = { readVisibleText() },
             imeShown = { textInput.imeBox() != null },
             back = { injectKey(KeyEvent.KEYCODE_BACK) },
@@ -411,11 +411,11 @@ class AndroidScreen(
      */
     internal suspend fun verified(
         relocatedTo: String? = null,
-        fallback: (suspend (EventClock) -> Boolean)? = null,
+        fallback: (suspend (EventClock) -> GestureDelivery)? = null,
         retryWhenUnchanged: Boolean = true,
         /** 这一下落在屏幕上的位置(像素);给了就在粗格子判「没变」后再比一比它周围的一小块画面(见 [spotSettled])。 */
         spot: Pair<Int, Int>? = null,
-        action: suspend () -> Boolean,
+        action: suspend () -> GestureDelivery,
     ): ActionResult {
         spill.lateSpill()?.let { return ActionResult.Failed("opened_elsewhere", spill.hintLateSpill(it.opened)) }
         val beforeTree = treeHash()
@@ -426,19 +426,23 @@ class AndroidScreen(
         val beforePkg = backup?.let { ScreenReader.topPackage(windows()) }
         val beforeIme = if (backup != null) textInput.imeBounds() else null
         val w = spill.armSpillWatch()
+        var delivery = GestureDelivery.NOT_SENT
         val changed = withEventClock { clock ->
             clock.mark()
-            if (StepTimer.measure(StepTimer.Part.Gesture) { action() }) {
-                val retry: (suspend () -> Boolean)? = if (backup != null) {
+            delivery = StepTimer.measure(StepTimer.Part.Gesture) { action() }
+            if (delivery.sent) {
+                val retry: (suspend () -> Boolean)? = if (backup != null && delivery == GestureDelivery.COMPLETED) {
                     {
                         if (!handedOver() && ScreenReader.topPackage(windows()) == beforePkg && textInput.imeBounds() == beforeIme) {
-                            backup(clock)
+                            delivery = backup(clock)
+                            delivery.sent
                         } else false
                     }
                 } else null
                 awaitChange(clock, beforeTree, beforeFrame, retry)
-            } else if (fallback != null) {
-                if (fallback(clock)) awaitChange(clock, beforeTree, beforeFrame) else null
+            } else if (fallback != null && delivery == GestureDelivery.NOT_SENT) {
+                delivery = fallback(clock)
+                if (delivery.sent) awaitChange(clock, beforeTree, beforeFrame) else null
             } else {
                 null
             }
@@ -448,7 +452,12 @@ class AndroidScreen(
         // 从挪回来的任务里又打开了一个的,一并算进去
         val profile = spill.adoptFromAdopted(w)
         val spilled = spill.takeSpill(w)
-        return ok(changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile)
+        val unconfirmed = delivery == GestureDelivery.UNCONFIRMED
+        return ok(
+            changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile,
+            verification = if (unconfirmed) Verification.UNKNOWN else null,
+            hint = if (unconfirmed) "The gesture may have taken effect. Check the screen before trying again." else null,
+        )
     }
 
     // ---------- 开到用户主屏上的 ----------

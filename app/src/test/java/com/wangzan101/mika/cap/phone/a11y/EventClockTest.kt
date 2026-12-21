@@ -223,4 +223,79 @@ class EventClockTest {
         assertTrue(wait.isCancelled)
         assertEquals(0L, testScheduler.currentTime)
     }
+
+    @Test fun windowDisplayCacheHitsWithoutReloadAndRefreshesAfterInvalidate() {
+        val cache = WindowDisplayCache(invalidDisplay = -1)
+        var windows = mapOf(10 to 0, 20 to 2)
+        var loads = 0
+        val load = { loads++; windows }
+
+        assertEquals(-1, cache.resolve(-1, load))
+        assertEquals(0, loads)
+
+        assertEquals(0, cache.resolve(10, load))
+        assertEquals(2, cache.resolve(20, load))
+        repeat(20) {
+            assertEquals(0, cache.resolve(10, load))
+            assertEquals(2, cache.resolve(20, load))
+        }
+        assertEquals("窗口稳定期高频查询只应加载一次", 1, loads)
+
+        // 窗口挪到另一块屏并在窗口变化时失效缓存
+        windows = mapOf(10 to 2, 20 to 0)
+        cache.invalidate()
+        assertEquals(2, cache.resolve(10, load))
+        assertEquals(0, cache.resolve(20, load))
+        assertEquals(2, loads)
+    }
+
+    @Test fun windowDisplayCacheControlsMissRefreshesAndCachesMissingWindows() {
+        val cache = WindowDisplayCache(invalidDisplay = -1, maxMissRefreshes = 2)
+        var windows = mapOf(10 to 0)
+        var loads = 0
+        val load = { loads++; windows }
+
+        assertEquals(0, cache.resolve(10, load))
+        assertEquals(1, loads)
+
+        // 窗口变化事件尚未到达时新窗口触发一次受控刷新
+        windows = mapOf(10 to 0, 20 to 2)
+        assertEquals(2, cache.resolve(20, load))
+        assertEquals(2, cache.resolve(20, load))
+        assertEquals(2, loads)
+
+        // 已关闭/未列出的窗口未命中后缓存为无效屏号,重复事件不再触发 IPC
+        assertEquals(-1, cache.resolve(99, load))
+        repeat(10) { assertEquals(-1, cache.resolve(99, load)) }
+        assertEquals(3, loads)
+
+        // 超过本周期未命中刷新上限后停止继续刷新,直到下次窗口变化失效
+        assertEquals(-1, cache.resolve(100, load))
+        assertEquals(3, loads)
+
+        windows = mapOf(10 to 0, 20 to 2, 100 to 3)
+        cache.invalidate()
+        assertEquals(3, cache.resolve(100, load))
+        assertEquals(4, loads)
+    }
+
+    @Test fun windowDisplayCacheDiscardsSnapshotInvalidatedDuringLoad() {
+        val cache = WindowDisplayCache(invalidDisplay = -1)
+        var loads = 0
+        val first = cache.resolve(10) {
+            loads++
+            cache.invalidate()
+            mapOf(10 to 0)
+        }
+        assertEquals(0, first)
+        assertEquals(1, loads)
+
+        // 加载中途已失效的旧快照不得落盘,下次查询必须重读新表
+        val second = cache.resolve(10) {
+            loads++
+            mapOf(10 to 2)
+        }
+        assertEquals(2, second)
+        assertEquals(2, loads)
+    }
 }

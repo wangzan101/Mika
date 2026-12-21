@@ -47,6 +47,7 @@ open class ScreenAccessibility : AccessibilityService() {
         }
         uiEvents.incrementAndGet()
         eventClocks.resetAll()
+        windowDisplays.invalidate()
         _instance.value = this
         splash = MainSplashSkip(this) { pkg ->
             val app = application as? com.wangzan101.mika.MikaApp
@@ -71,6 +72,7 @@ open class ScreenAccessibility : AccessibilityService() {
     private fun clearInstance() {
         _instance.compareAndSet(this, null)
         eventClocks.resetAll()
+        windowDisplays.invalidate()
         overlayHost?.closeAll()
         overlayHost = null
         splash?.close()
@@ -96,6 +98,11 @@ open class ScreenAccessibility : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+            (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        ) {
+            windowDisplays.invalidate()
+        }
         var cachedDisplayId = UNRESOLVED_DISPLAY
         fun resolvedDisplayId(): Int {
             if (cachedDisplayId == UNRESOLVED_DISPLAY) cachedDisplayId = displayOf(event)
@@ -274,17 +281,23 @@ open class ScreenAccessibility : AccessibilityService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return event.displayId
         val windowId = event.windowId
         if (windowId == -1) return Display.INVALID_DISPLAY
+        return windowDisplays.resolve(windowId, ::loadWindowDisplays)
+    }
+
+    private fun loadWindowDisplays(): Map<Int, Int> {
+        val map = HashMap<Int, Int>()
         // 安卓 11 起才有「各屏的窗口」;更早的系统只有主屏一份,只在主屏里找。
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             @Suppress("DEPRECATION")
-            val main = windows
-            return if (main.any { it.id == windowId }) Display.DEFAULT_DISPLAY else Display.INVALID_DISPLAY
+            for (w in windows.orEmpty()) map[w.id] = Display.DEFAULT_DISPLAY
+            return map
         }
         val all = windowsOnAllDisplays
         for (i in 0 until all.size()) {
-            if (all.valueAt(i).any { it.id == windowId }) return all.keyAt(i)
+            val displayId = all.keyAt(i)
+            for (w in all.valueAt(i).orEmpty()) map[w.id] = displayId
         }
-        return Display.INVALID_DISPLAY
+        return map
     }
 
     companion object {
@@ -307,10 +320,14 @@ open class ScreenAccessibility : AccessibilityService() {
         internal fun uiRevision(): Long? = if (instance.value == null) null else uiEvents.get()
 
         private val eventClocks = DisplayEventClocks(android.os.SystemClock::uptimeMillis)
+        private val windowDisplays = WindowDisplayCache(invalidDisplay = Display.INVALID_DISPLAY)
         /** 指定屏的持久界面事件时钟;通道跨服务实例保留。 */
         internal fun eventClock(displayId: Int): EventClock = eventClocks.clockFor(displayId)
         /** 虚拟屏释放时移除其持久事件时钟。 */
-        internal fun releaseDisplayClock(displayId: Int) = eventClocks.release(displayId)
+        internal fun releaseDisplayClock(displayId: Int) {
+            eventClocks.release(displayId)
+            windowDisplays.invalidate()
+        }
 
         private val windowGeneration = java.util.concurrent.atomic.AtomicLong()
 

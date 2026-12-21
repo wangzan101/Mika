@@ -242,12 +242,16 @@ class AndroidScreen(
     /** 这一个动作里有按键被系统以缺权限拒绝。 */
     @Volatile internal var keyDenied = false
 
-    internal fun injectKey(keyCode: Int): Boolean =
-        runCatching { shell.injectKey(displayId, keyCode) }.getOrDefault(false).also { if (!it) noteKeyFailure() }
+    internal fun injectKey(keyCode: Int): Boolean {
+        markEventClock()
+        return runCatching { shell.injectKey(displayId, keyCode) }.getOrDefault(false).also { if (!it) noteKeyFailure() }
+    }
 
-    internal fun injectCtrlKey(keyCode: Int): Int =
-        runCatching { shell.injectCtrlKey(displayId, keyCode) }.getOrDefault(AsciiTextKeys.UNCONFIRMED)
+    internal fun injectCtrlKey(keyCode: Int): Int {
+        markEventClock()
+        return runCatching { shell.injectCtrlKey(displayId, keyCode) }.getOrDefault(AsciiTextKeys.UNCONFIRMED)
             .also { if (it != AsciiTextKeys.DISPATCHED) noteKeyFailure() }
+    }
 
     /** 按键没投递成功时调:助手说是被系统以缺权限拒绝的,就记下。 */
     internal fun noteKeyFailure() {

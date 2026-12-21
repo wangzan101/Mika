@@ -112,3 +112,47 @@ internal class DisplayEventClocks(
         clocks.values.forEach(EventClock::reset)
     }
 }
+
+/**
+ * API 33 以下用的 windowId → displayId 轻量缓存。
+ * 窗口列表稳定期间高频内容事件直接命中内存映射,避免在无障碍主线程上反复做 Binder IPC;
+ * 窗口变化、服务断开/重连或屏释放时整表失效。未命中的 windowId 在每次失效周期内受控刷新,
+ * 未找到时记录无效屏号,避免已关闭窗口的残留事件反复触发 IPC。
+ */
+internal class WindowDisplayCache(
+    private val invalidDisplay: Int = -1,
+    private val maxMissRefreshes: Int = 8,
+) {
+    private class Snapshot(val displays: Map<Int, Int>, val missRefreshes: Int)
+
+    private val epoch = AtomicLong()
+    @Volatile private var current: Snapshot? = null
+
+    fun invalidate() {
+        epoch.incrementAndGet()
+        current = null
+    }
+
+    fun resolve(windowId: Int, load: () -> Map<Int, Int>): Int {
+        if (windowId < 0) return invalidDisplay
+        current?.displays?.get(windowId)?.let { return it }
+        synchronized(this) {
+            val snap = current
+            snap?.displays?.get(windowId)?.let { return it }
+            if (snap != null && snap.missRefreshes >= maxMissRefreshes) return invalidDisplay
+            val beforeEpoch = epoch.get()
+            val fresh = load()
+            val found = fresh[windowId]
+            if (epoch.get() == beforeEpoch) {
+                val next = if (found != null && snap == null) fresh else HashMap<Int, Int>(fresh.size + maxMissRefreshes + 1).apply {
+                    snap?.displays?.forEach { (id, display) -> if (display == invalidDisplay) put(id, display) }
+                    putAll(fresh)
+                    if (found == null) put(windowId, invalidDisplay)
+                }
+                val misses = if (snap == null) 0 else snap.missRefreshes + 1
+                current = Snapshot(next, misses)
+            }
+            return found ?: invalidDisplay
+        }
+    }
+}

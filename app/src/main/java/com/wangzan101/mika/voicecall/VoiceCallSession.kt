@@ -52,7 +52,7 @@ enum class EndReason { Hangup, Notification, IncomingCall, Idle, Background;
     }
 }
 
-enum class VoiceCallError { Auth, ConnectTimeout, Disconnected, RateLimited, Provider, MicSilent, AudioFocus, Playback, Busy }
+enum class VoiceCallError { Auth, ModelUnavailable, ConnectTimeout, Disconnected, RateLimited, Provider, MicSilent, AudioFocus, Playback, Busy }
 
 /**
  * 应用内实时语音通话编排。一次接通的全链:等前台 RESUMED → 电话忙检测 → 音频焦点 → 连接实时会话 →
@@ -606,6 +606,7 @@ class VoiceCallSession(
 
 private fun VolcRealtimeException.Kind.toVoiceCallError(): VoiceCallError = when (this) {
     VolcRealtimeException.Kind.AUTH -> VoiceCallError.Auth
+    VolcRealtimeException.Kind.MODEL_UNAVAILABLE -> VoiceCallError.ModelUnavailable
     VolcRealtimeException.Kind.TIMEOUT -> VoiceCallError.ConnectTimeout
     VolcRealtimeException.Kind.RATE_LIMITED -> VoiceCallError.RateLimited
     VolcRealtimeException.Kind.NETWORK -> VoiceCallError.Disconnected

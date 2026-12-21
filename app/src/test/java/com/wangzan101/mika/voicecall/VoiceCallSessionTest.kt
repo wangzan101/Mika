@@ -344,6 +344,12 @@ class VoiceCallSessionTest {
         assertEquals(VoiceCallState.Failed(VoiceCallError.Auth, 1), h.session.state.value)
     }
 
+    @Test fun `connect model failure maps to model unavailable`() = runTest {
+        val h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { throw VolcRealtimeException(VolcRealtimeException.Kind.MODEL_UNAVAILABLE) })
+        runCurrent()
+        assertEquals(VoiceCallState.Failed(VoiceCallError.ModelUnavailable, 1), h.session.state.value)
+    }
+
     @Test fun `connect timeout maps to connect timeout`() = runTest {
         val h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { throw VolcRealtimeException(VolcRealtimeException.Kind.TIMEOUT) })
         runCurrent()

@@ -42,3 +42,4 @@ service	com.wangzan101.mika.task.TaskService
 service	com.wangzan101.mika.telegram.TelegramService
 service	com.wangzan101.mika.voicecall.VoiceCallService
 service	com.wangzan101.mika.wechat.WechatService
+activity	com.wangzan101.mika.skydive.SkydiveHomeActivity

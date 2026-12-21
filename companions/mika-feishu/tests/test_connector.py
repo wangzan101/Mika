@@ -224,6 +224,15 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.api.writes, [])
         self.assertEqual(self.store.session("oc_chat:ou_owner")["uncertain"], 1)
 
+    def test_plain_answer_reports_rejection_from_phone(self):
+        self.deliver()
+        self.api.status.update(status="waiting_for_answer", question="Which city?")
+        self.bridge.poll_once()
+        with patch.object(self.api, "action", return_value={"accepted": False}) as action:
+            self.deliver("Shanghai", "om_rejected")
+        action.assert_called_once_with("task_1", "answer", "Shanghai")
+        self.assertIn("not accepted", self.sent[-1][1])
+
     def test_questions_answered_but_phone_approvals_cannot_be_answered(self):
         self.deliver()
         self.api.status.update(status="waiting_on_phone")

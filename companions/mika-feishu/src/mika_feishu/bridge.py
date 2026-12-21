@@ -232,7 +232,9 @@ class Bridge:
             return self.reply(e, "This reply does not match the current question. Use /status to see it before answering.")
         if active:
             if task["status"] == "waiting_for_answer":
-                self.api.action(task["task_id"], "answer", text)
+                result = self.api.action(task["task_id"], "answer", text)
+                if result.get("accepted") is not True:
+                    return self.reply(e, "The request was not accepted. Check /status.")
                 return self.reply(e, "Answer submitted.")
             return self.reply(e, "A task is already active. Use /steer TEXT or /status; no duplicate task was created.")
         # Persist intent before POST. A crash or malformed success response leaves the barrier set.

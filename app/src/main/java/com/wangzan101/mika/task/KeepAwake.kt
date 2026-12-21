@@ -64,6 +64,8 @@ class KeepAwake(
             pendingRelease = scope.launch {
                 delay(GRACE_MS)
                 synchronized(this@KeepAwake) {
+                    // delay 已返回时取消协程不能阻止它进入同步块，只允许当前计时器放锁。
+                    if (pendingRelease !== coroutineContext[Job]) return@synchronized
                     pendingRelease = null
                     release()
                 }

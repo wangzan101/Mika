@@ -41,6 +41,7 @@ import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.voice.cascade.CallUse
 import com.wangzan101.mika.voice.cascade.CascadeEngine
 import com.wangzan101.mika.voice.model.CallEngine
+import com.wangzan101.mika.voice.model.VoiceErrorCategory
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import com.wangzan101.mika.voice.model.VoiceModelError
 import com.wangzan101.mika.voice.ui.MicDenial
@@ -333,7 +334,11 @@ class VoiceCallController(
                             VoiceErrorCategory.RATE_LIMITED -> VolcRealtimeException.Kind.RATE_LIMITED
                             VoiceErrorCategory.TIMEOUT -> VolcRealtimeException.Kind.TIMEOUT
                             VoiceErrorCategory.NETWORK -> VolcRealtimeException.Kind.NETWORK
-                            else -> VolcRealtimeException.Kind.AUTH
+                            VoiceErrorCategory.MISSING_CREDENTIALS,
+                            VoiceErrorCategory.INCOMPLETE_CONFIG -> VolcRealtimeException.Kind.AUTH
+                            VoiceErrorCategory.PROTOCOL_ERROR,
+                            VoiceErrorCategory.SYSTEM_UNAVAILABLE,
+                            VoiceErrorCategory.CANCELLED -> VolcRealtimeException.Kind.PROTOCOL
                         }
                         throw VolcRealtimeException(kind)
                     }

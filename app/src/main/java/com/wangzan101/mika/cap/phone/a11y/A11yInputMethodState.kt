@@ -65,6 +65,52 @@ internal fun resolveUniqueFocusedEditor(
     return owner
 }
 
+/** 窗口内从 FOCUS_INPUT 容器扫描唯一聚焦可编辑后代的节点上限。 */
+internal const val MAX_FOCUS_SCAN_NODES = 4_096
+
+/**
+ * 从窗口的 FOCUS_INPUT 起点解析唯一的焦点编辑节点:
+ * - 若起点自身已聚焦且可编辑,直接校核可见/可用/窗口归属后返回(不扫描子树);
+ * - 否则(如 WebView / Chromium 外层容器 FrameLayout / WebView 或自绘编辑器容器)广度优先扫描子树,
+ *   寻找聚焦且可编辑的后代节点:
+ *   - 出现多个匹配或遍历超过 [maxNodes] 无法证明唯一性时,一律 fail-closed 返回 null;
+ *   - 恰有唯一匹配时,仅当其可见、可用且属于目标窗口时返回该后代(不回落容器);
+ *   - 无匹配后代时,仅当起点自身聚焦、可见、可用且属于目标窗口(自绘自定义编辑器)才返回起点。
+ */
+internal fun <T : Any> resolveFocusedEditorNode(
+    root: T,
+    isFocused: (T) -> Boolean,
+    isEditable: (T) -> Boolean,
+    isVisible: (T) -> Boolean,
+    isEnabled: (T) -> Boolean,
+    isInWindow: (T) -> Boolean,
+    childrenOf: (T) -> List<T>,
+    maxNodes: Int = MAX_FOCUS_SCAN_NODES,
+): T? {
+    if (isFocused(root) && isEditable(root)) {
+        return root.takeIf { isVisible(it) && isEnabled(it) && isInWindow(it) }
+    }
+    val visited = HashSet<T>().apply { add(root) }
+    val queue = ArrayDeque<T>().apply { addAll(childrenOf(root)) }
+    var candidate: T? = null
+    while (queue.isNotEmpty()) {
+        val node = queue.removeFirst()
+        if (!visited.add(node)) continue
+        if (visited.size > maxNodes) return null
+        if (isFocused(node) && isEditable(node)) {
+            if (candidate != null) return null
+            candidate = node
+        }
+        for (child in childrenOf(node)) {
+            if (child !in visited) queue.add(child)
+        }
+    }
+    if (candidate != null) {
+        return candidate.takeIf { isVisible(it) && isEnabled(it) && isInWindow(it) }
+    }
+    return root.takeIf { isFocused(it) && isVisible(it) && isEnabled(it) && isInWindow(it) }
+}
+
 /** onStartInput 入口尽早拦截空包、禁用名单应用与自身敏感页,避免主线程跨包查询。 */
 internal fun shouldBlockInputPackage(
     pkg: String?,
@@ -117,17 +163,52 @@ internal interface EditorConnection {
 
 /** 每次 start(包括同框重启)都创建新会话。慢查询不持有状态锁,允许 finish / 断连立即作废旧会话。 */
 internal class A11yInputMethodState {
-    internal class Session(val owner: A11yInputEditorKey, val connection: EditorConnection, val secret: Boolean) {
+    internal class Session(
+        val packageName: String,
+        val fieldId: Int,
+        val connection: EditorConnection,
+        initialOwner: A11yInputEditorKey?,
+        initialSecret: Boolean,
+    ) {
+        @Volatile var owner: A11yInputEditorKey? = initialOwner
+            internal set
+        @Volatile var secret: Boolean = initialSecret
+            internal set
         @Volatile var pendingReadback = false
     }
 
     @Volatile private var current: Session? = null
 
     @Synchronized
-    fun start(pkg: String?, inputType: Int, observed: A11yInputEditorKey?, connection: EditorConnection?) {
+    fun start(
+        pkg: String?,
+        inputType: Int,
+        observed: A11yInputEditorKey?,
+        connection: EditorConnection?,
+        fieldId: Int = 0,
+    ) {
         current = if (observed == null || observed.displayId < 0 || observed.windowId < 0 ||
             pkg.isNullOrBlank() || observed.packageName != pkg || inputType == InputType.TYPE_NULL || connection == null
-        ) null else Session(observed, connection, observed.secret || passwordInput(inputType))
+        ) null else Session(pkg, fieldId, connection, observed, observed.secret || passwordInput(inputType))
+    }
+
+    /**
+     * IMMS onStartInput 可能早于 AMS 刷新 windowsOnAllDisplays(尤其跨屏首次点选)。
+     * 先保留有效连接与属性,真正使用前再实时核实唯一焦点归属与 fieldId 后单次绑定;
+     * 密码框属性从 onStartInput 刻起即生效,未完成延迟绑定期间同样受 protects() 保护。
+     */
+    @Synchronized
+    fun startPending(
+        pkg: String?,
+        inputType: Int,
+        connection: EditorConnection?,
+        fieldId: Int = 0,
+    ) {
+        current = if (pkg.isNullOrBlank() || inputType == InputType.TYPE_NULL || connection == null) {
+            null
+        } else {
+            Session(pkg, fieldId, connection, initialOwner = null, initialSecret = passwordInput(inputType))
+        }
     }
 
     @Synchronized
@@ -135,20 +216,40 @@ internal class A11yInputMethodState {
         current = null
     }
 
-    fun protects(node: Any): Boolean {
+    fun protects(node: Any, packageName: String? = null): Boolean {
         val session = current ?: return false
-        return session.secret && session.owner.node == node
+        if (!session.secret) return false
+        val owner = session.owner
+        if (owner != null) return owner.node == node
+        return packageName.isNullOrBlank() || packageName == session.packageName
     }
 
     internal fun activeOwner(): A11yInputEditorKey? = current?.owner
 
+    internal fun hasPendingFor(pkg: String): Boolean {
+        val session = current ?: return false
+        return session.owner == null && session.packageName == pkg
+    }
+
     internal val hasPendingReadback: Boolean get() = current?.pendingReadback == true
 
     @Synchronized
-    fun focusChanged(displayId: Int, windowId: Int, node: Any?, packageName: String? = null) {
-        val owner = current?.owner ?: return
+    fun focusChanged(
+        displayId: Int,
+        windowId: Int,
+        node: Any?,
+        packageName: String? = null,
+        containerKeepingOwner: Boolean = false,
+    ) {
+        val session = current ?: return
         if (displayId < 0) {
             current = null
+            return
+        }
+        val owner = session.owner
+        if (owner == null) {
+            // 延迟绑定期间不因等待 AMS 刷新的焦点事件或他屏无关包事件丢弃有效连接;未知包按 fail-closed 失效。
+            if (packageName.isNullOrBlank()) current = null
             return
         }
         if (displayId != owner.displayId) {
@@ -156,15 +257,42 @@ internal class A11yInputMethodState {
             if (packageName.isNullOrBlank() || packageName == owner.packageName) current = null
             return
         }
-        if (windowId != owner.windowId || node != owner.node) current = null
+        if (windowId != owner.windowId) {
+            current = null
+            return
+        }
+        if (node != owner.node && !containerKeepingOwner) current = null
     }
 
     val active get() = current != null
 
-    fun editor(target: A11yInputEditorKey, observe: () -> A11yInputEditorKey?): Editor? {
+    fun editor(
+        target: A11yInputEditorKey,
+        verifyFieldId: (fieldId: Int, owner: A11yInputEditorKey) -> Boolean = { _, _ -> true },
+        observe: () -> A11yInputEditorKey?,
+    ): Editor? {
         val session = current ?: return null
-        if (session.owner != target) return null
-        return Editor(session, observe)
+        val boundOwner = session.owner
+        if (boundOwner != null) {
+            if (boundOwner != target) return null
+            return Editor(session, boundOwner, observe)
+        }
+        if (target.displayId < 0 || target.windowId < 0 || target.packageName != session.packageName) return null
+        val focused = runCatching { observe() }.getOrNull() ?: return null
+        if (focused != target) return null
+        if (!runCatching { verifyFieldId(session.fieldId, focused) }.getOrDefault(false)) return null
+        val owner = synchronized(this) {
+            if (current !== session) return@synchronized null
+            val existing = session.owner
+            if (existing != null) {
+                existing.takeIf { it == target }
+            } else {
+                session.secret = session.secret || focused.secret
+                session.owner = focused
+                focused
+            }
+        } ?: return null
+        return Editor(session, owner, observe)
     }
 
     enum class Delivery {
@@ -185,16 +313,20 @@ internal class A11yInputMethodState {
     }
 
     /** 一次动作拿到的连接固定在 start 时,即使同包同框重新 start 也绝不改用新连接。 */
-    inner class Editor(private val session: Session, private val observe: () -> A11yInputEditorKey?) {
+    inner class Editor(
+        private val session: Session,
+        private val owner: A11yInputEditorKey,
+        private val observe: () -> A11yInputEditorKey?,
+    ) {
         val secret get() = session.secret
         private var attempted = false
 
         private fun valid(): Boolean {
-            if (current !== session) return false
+            if (current !== session || session.owner != owner) return false
             val focused = runCatching { observe() }.getOrNull()
             return synchronized(this@A11yInputMethodState) {
-                if (current !== session) return@synchronized false
-                if (focused != session.owner) current = null
+                if (current !== session || session.owner != owner) return@synchronized false
+                if (focused != owner) current = null
                 current === session
             }
         }
@@ -251,7 +383,7 @@ internal class A11yInputMethodState {
             }
             if (!valid()) return Delivery.NotSent
             synchronized(this@A11yInputMethodState) {
-                if (current !== session) return Delivery.NotSent
+                if (current !== session || session.owner != owner) return Delivery.NotSent
                 attempted = true
                 try {
                     connection.commit(text)

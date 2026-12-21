@@ -112,14 +112,22 @@ open class ScreenAccessibility : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED) {
+            event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED && editorState.active) {
+            val pkg = event.packageName?.toString()
             val owner = editorState.activeOwner()
-            if (owner != null) {
-                val pkg = event.packageName?.toString()
-                val node = if (event.displayId == owner.displayId && event.windowId == owner.windowId) {
-                    runCatching { event.source }.getOrNull()
-                } else null
-                editorState.focusChanged(event.displayId, event.windowId, node, pkg)
+            if (owner != null && event.displayId == owner.displayId && event.windowId == owner.windowId) {
+                val source = runCatching { event.source }.getOrNull()
+                val keeping = isContainerKeepingFocusedOwner(source, owner.node)
+                editorState.focusChanged(event.displayId, event.windowId, source, pkg, keeping)
+            } else if (owner == null && pkg != null && editorState.hasPendingFor(pkg)) {
+                val source = runCatching { event.source }.getOrNull()
+                val ownerNow = editorState.activeOwner()
+                val keeping = if (ownerNow != null && event.displayId == ownerNow.displayId && event.windowId == ownerNow.windowId) {
+                    isContainerKeepingFocusedOwner(source, ownerNow.node)
+                } else false
+                editorState.focusChanged(event.displayId, event.windowId, source, pkg, keeping)
+            } else {
+                editorState.focusChanged(event.displayId, event.windowId, null, pkg)
             }
         }
         // 所有屏共用计数。其他屏的事件至多让连续点击多等一次,不用为此查询屏号或复制事件。

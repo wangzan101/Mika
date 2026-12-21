@@ -322,4 +322,168 @@ class A11yInputMethodStateTest {
         assertEquals(Delivery.Uncertain, editor.replace("one"))
         assertEquals(listOf("one"), connection.commits)
     }
+
+    private class FakeTreeNode(
+        val id: String,
+        val focused: Boolean = false,
+        val editable: Boolean = false,
+        val visible: Boolean = true,
+        val enabled: Boolean = true,
+        val inWindow: Boolean = true,
+        val children: List<FakeTreeNode> = emptyList(),
+    )
+
+    private fun resolveNode(root: FakeTreeNode, maxNodes: Int = MAX_FOCUS_SCAN_NODES): FakeTreeNode? =
+        resolveFocusedEditorNode(
+            root = root,
+            isFocused = { it.focused },
+            isEditable = { it.editable },
+            isVisible = { it.visible },
+            isEnabled = { it.enabled },
+            isInWindow = { it.inWindow },
+            childrenOf = { it.children },
+            maxNodes = maxNodes,
+        )
+
+    @Test fun webViewContainerResolvesUniqueFocusedEditableChildAndFailsClosedOnAmbiguity() {
+        val direct = FakeTreeNode("native", focused = true, editable = true)
+        assertEquals(direct, resolveNode(direct))
+
+        // WebView / FrameLayout 外层容器 isFocused=false, isEditable=false 时解析唯一聚焦可编辑虚拟子节点。
+        val input = FakeTreeNode("dom-input", focused = true, editable = true)
+        val other = FakeTreeNode("dom-other", focused = false, editable = true)
+        val webView = FakeTreeNode("webview", focused = false, editable = false, children = listOf(other, input))
+        val frame = FakeTreeNode("frame", focused = false, editable = false, children = listOf(webView))
+        assertEquals(input, resolveNode(frame))
+
+        // 容器自身 isFocused=true 但不可编辑时,也应优先解析内部唯一聚焦可编辑子节点。
+        val focusedContainer = FakeTreeNode("focused-webview", focused = true, editable = false, children = listOf(input))
+        assertEquals(input, resolveNode(focusedContainer))
+
+        // 子树出现多个聚焦可编辑节点时必须 fail-closed。
+        val secondInput = FakeTreeNode("dom-input-2", focused = true, editable = true)
+        val ambiguous = FakeTreeNode("ambiguous-webview", focused = false, editable = false, children = listOf(input, secondInput))
+        assertNull(resolveNode(ambiguous))
+
+        // 唯一聚焦可编辑子节点不可见/不可用/跨窗口时必须 fail-closed,不得回落到外层容器。
+        val hiddenInput = FakeTreeNode("hidden-input", focused = true, editable = true, visible = false)
+        assertNull(resolveNode(FakeTreeNode("focused-wrap", focused = true, editable = false, children = listOf(hiddenInput))))
+        val wrongWindowInput = FakeTreeNode("wrong-win", focused = true, editable = true, inWindow = false)
+        assertNull(resolveNode(FakeTreeNode("focused-wrap-2", focused = true, editable = false, children = listOf(wrongWindowInput))))
+
+        // 无聚焦可编辑后代时:自绘自定义编辑器(自身聚焦)可解析,未聚焦容器则 fail-closed。
+        val customCanvas = FakeTreeNode("custom-editor", focused = true, editable = false, children = listOf(other))
+        assertEquals(customCanvas, resolveNode(customCanvas))
+        val unfocusedContainer = FakeTreeNode("unfocused-frame", focused = false, editable = false, children = listOf(other))
+        assertNull(resolveNode(unfocusedContainer))
+
+        // 超过扫描上限无法证明唯一性时 fail-closed。
+        assertNull(resolveNode(frame, maxNodes = 2))
+    }
+
+    @Test fun webViewContainerFocusEventKeepsSessionOnlyWhileChildStaysFocused() {
+        start()
+        val container = Any()
+        state.focusChanged(owner.displayId, owner.windowId, container, owner.packageName, containerKeepingOwner = true)
+        assertTrue(state.active)
+
+        state.focusChanged(owner.displayId, owner.windowId, container, owner.packageName, containerKeepingOwner = false)
+        assertFalse(state.active)
+    }
+
+    @Test fun pendingSessionSurvivesAmsLagBindsOnceAfterVerificationAndProtectsSecretsEarly() {
+        val virtualOwner = A11yInputEditorKey(7, 42, "com.agent.shop", Any(), resourceId = "com.agent.shop:id/search")
+        val mainWindow = FocusedWindowSnapshot(0, 0, 10, true, "com.user.launcher", A11yInputEditorKey(0, 10, "com.user.launcher", Any()))
+        var windows = listOf(mainWindow)
+
+        // IMMS onStartInput 先于 AMS 刷新 windowsOnAllDisplays:先保留待绑定会话,不丢失连接。
+        state.startPending("com.agent.shop", InputType.TYPE_CLASS_TEXT, connection, fieldId = 101)
+        assertTrue(state.active)
+        assertTrue(state.hasPendingFor("com.agent.shop"))
+        assertNull(state.activeOwner())
+
+        // AMS 尚未切到虚拟屏时无法绑定,但不销毁待绑定连接。
+        assertNull(state.editor(virtualOwner, observe = { resolveUniqueFocusedEditor("com.agent.shop", windows) }))
+        assertTrue(state.hasPendingFor("com.agent.shop"))
+
+        // 期间主屏无关包事件与目标包 AMS 聚焦到达事件均不误杀待绑定会话。
+        state.focusChanged(displayId = 0, windowId = 10, node = Any(), packageName = "com.user.launcher")
+        state.focusChanged(displayId = 7, windowId = 42, node = virtualOwner.node, packageName = "com.agent.shop")
+        assertTrue(state.hasPendingFor("com.agent.shop"))
+
+        // AMS 更新后,若仍存在同包双屏焦点冲突或 fieldId 冲突则继续 fail-closed。
+        val virtualWindow = FocusedWindowSnapshot(7, 7, 42, true, "com.agent.shop", virtualOwner)
+        val samePkgOnMain = FocusedWindowSnapshot(0, 0, 11, true, "com.agent.shop", A11yInputEditorKey(0, 11, "com.agent.shop", Any()))
+        windows = listOf(samePkgOnMain, virtualWindow)
+        assertNull(state.editor(virtualOwner, observe = { resolveUniqueFocusedEditor("com.agent.shop", windows) }))
+
+        windows = listOf(mainWindow, virtualWindow)
+        assertNull(state.editor(
+            virtualOwner,
+            observe = { resolveUniqueFocusedEditor("com.agent.shop", windows) },
+            verifyFieldId = { _, _ -> false },
+        ))
+        assertTrue(connection.commits.isEmpty())
+
+        // 唯一焦点与 fieldId 校验通过后完成单次绑定并正常提交读回,且不能改绑其他目标。
+        val editor = state.editor(
+            virtualOwner,
+            observe = { resolveUniqueFocusedEditor("com.agent.shop", windows) },
+            verifyFieldId = { id, key -> id == 101 && key.resourceId == "com.agent.shop:id/search" },
+        )!!
+        assertFalse(state.hasPendingFor("com.agent.shop"))
+        assertEquals(virtualOwner, state.activeOwner())
+        assertNull(state.editor(virtualOwner.copy(node = Any()), observe = { virtualOwner }))
+        assertEquals(Delivery.Sent, editor.replace("手机壳"))
+        assertEquals("手机壳", editor.read())
+
+        // 延迟绑定期间密码框属性同样立即生效:未绑定前即保护目标包(不误伤无关包),绑定后仍只写不读。
+        val secretConn = FakeConnection()
+        state.startPending("com.agent.bank", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, secretConn)
+        val pwdNode = Any()
+        assertTrue(state.protects(pwdNode, "com.agent.bank"))
+        assertTrue(state.protects(pwdNode, null))
+        assertFalse(state.protects(pwdNode, "com.user.other"))
+        val pwdOwner = A11yInputEditorKey(7, 50, "com.agent.bank", pwdNode)
+        val secretEditor = state.editor(pwdOwner, observe = { pwdOwner })!!
+        assertTrue(secretEditor.secret)
+        assertTrue(state.protects(pwdNode, "com.agent.bank"))
+        assertFalse(state.protects(Any(), "com.agent.bank"))
+        assertNull(secretEditor.read())
+        assertEquals(Delivery.Sent, secretEditor.replace("s3cr3t"))
+        assertEquals(0, secretConn.reads)
+        assertEquals(listOf("s3cr3t"), secretConn.commits)
+    }
+
+    @Test fun pendingSessionFinishOrInvalidFocusRaceNeverBindsStaleConnection() {
+        val observing = CountDownLatch(1)
+        val resume = CountDownLatch(1)
+        state.startPending(owner.packageName, InputType.TYPE_CLASS_TEXT, connection)
+        var bound: A11yInputMethodState.Editor? = null
+        val worker = thread {
+            bound = state.editor(owner, observe = {
+                observing.countDown()
+                resume.await(5, TimeUnit.SECONDS)
+                owner
+            })
+        }
+        try {
+            assertTrue(observing.await(5, TimeUnit.SECONDS))
+            state.finish()
+        } finally {
+            resume.countDown()
+            worker.join(5_000)
+        }
+        assertFalse(worker.isAlive)
+        assertNull(bound)
+        assertFalse(state.active)
+
+        state.startPending(owner.packageName, InputType.TYPE_CLASS_TEXT, connection)
+        state.focusChanged(displayId = 0, windowId = 1, node = null, packageName = null)
+        assertFalse(state.active)
+
+        state.startPending(owner.packageName, InputType.TYPE_CLASS_TEXT, connection)
+        state.focusChanged(displayId = -1, windowId = 1, node = null, packageName = owner.packageName)
+        assertFalse(state.active)
+    }
 }

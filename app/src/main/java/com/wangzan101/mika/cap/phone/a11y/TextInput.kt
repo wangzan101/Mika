@@ -55,7 +55,8 @@ internal class TextInput(private val screen: AndroidScreen) {
         var original = AndroidScreen.FieldShape.of(field)
         var focusUncertain = false
         var replaced = false
-        if (!field.isFocused) {
+        val wasFocused = field.isFocused
+        if (!wasFocused) {
             field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
             field.refresh()
             // ACTION_FOCUS 的返回值和焦点标志都可能不可靠:没确认拿到焦点时,再按普通输入框点一下。
@@ -83,7 +84,7 @@ internal class TextInput(private val screen: AndroidScreen) {
             focusUncertain = !field.isFocused
         }
         val web = screen.inWebView(field)
-        val editor = if (field == found.node || replaced) screen.inputEditor(field) else null
+        val editor = if (field == found.node || replaced) screen.awaitInputEditor(field, waitForStart = !wasFocused || found.tapped) else null
         val secret = field.secretEditor || editor?.secret == true
         var pasteUnavailable = web && secret
         var frozen = false
@@ -184,7 +185,7 @@ internal class TextInput(private val screen: AndroidScreen) {
     }
 
     private suspend fun typeCustomEditor(node: AccessibilityNodeInfo, text: String): ActionResult? {
-        val editor = screen.inputEditor(node)
+        val editor = screen.awaitInputEditor(node)
         val secret = node.secretEditor || editor?.secret == true
         when (val attempt = editor?.let { commitAndVerify(it, text) }) {
             is CommitAttempt.Done -> return screen.ok(verification = attempt.verification, secret = secret)
@@ -215,7 +216,7 @@ internal class TextInput(private val screen: AndroidScreen) {
 
     internal suspend fun clearField(found: AndroidScreen.Field.Found): ActionResult {
         val field = found.node
-        val editor = screen.inputEditor(field)
+        val editor = screen.awaitInputEditor(field)
         if (editor != null) {
             when (val attempt = commitAndVerify(editor, "")) {
                 is CommitAttempt.Done -> return screen.ok(verification = attempt.verification, secret = editor.secret, relocatedTo = found.relocatedTo)

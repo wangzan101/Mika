@@ -8,6 +8,8 @@ import com.wangzan101.mika.calls.VolcRealtimeEvent
 import com.wangzan101.mika.calls.VolcRealtimeException
 import com.wangzan101.mika.calls.VolcRealtimeProtocol
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
+import com.wangzan101.mika.core.frontdesk.DeskToolSet
+import com.wangzan101.mika.core.frontdesk.DeskTools
 import com.wangzan101.mika.voice.model.RealtimeProtocol
 import com.wangzan101.mika.voice.model.ResolvedVoiceModel
 import com.wangzan101.mika.voice.model.adapters.ConfiguredRealtimeProvider
@@ -56,8 +58,12 @@ internal object GeminiLiveProtocol {
     // Live parts observed around 5.7 KB; the cap only rejects absurd frames, it is not a chunk size.
     const val MAX_AUDIO_BYTES = OUTPUT_RATE * 2 * 4 // Four seconds of audio in one part at most.
 
-    /** Sent right after the socket opens; only fields the Live API documents go in here. */
-    fun setup(model: String, systemPrompt: String, voice: String): String = buildJsonObject {
+    /**
+     * Sent right after the socket opens; only fields the Live API documents go in here.
+     * [toolSpecs] are the desk tools in Volc/OpenAI shape ({type,function,name,description,parameters});
+     * the Live API wants them as `setup.tools[].functionDeclarations` without the `type` wrapper.
+     */
+    fun setup(model: String, systemPrompt: String, voice: String, toolSpecs: List<JsonObject> = emptyList()): String = buildJsonObject {
         putJsonObject("setup") {
             put("model", "models/$model")
             putJsonObject("generationConfig") {
@@ -68,6 +74,13 @@ internal object GeminiLiveProtocol {
                     }
                 }
             }
+            if (toolSpecs.isNotEmpty()) putJsonArray("tools") {
+                add(buildJsonObject {
+                    putJsonArray("functionDeclarations") {
+                        toolSpecs.forEach { spec -> add(declaration(spec)) }
+                    }
+                })
+            }
             // Without these, serverContent.inputTranscription/outputTranscription never arrive and
             // the call UI has no captions. Empty objects = defaults (auto language detection).
             putJsonObject("inputAudioTranscription") { }
@@ -77,6 +90,31 @@ internal object GeminiLiveProtocol {
             }
         }
     }.toString()
+
+    /**
+     * Volc-shaped spec ({type,function,name,description,parameters}) to a Live API
+     * FunctionDeclaration. The `type` wrapper goes away and the strict parameters Schema only keeps
+     * keys it knows — the server 1007-closes the socket on unknown ones (additionalProperties).
+     */
+    private fun declaration(spec: JsonObject): JsonObject = buildJsonObject {
+        spec.forEach { (key, value) ->
+            when {
+                key == "type" -> Unit
+                key == "parameters" -> (value as? JsonObject)?.let { params ->
+                    putJsonObject("parameters") {
+                        params.forEach { (pkey, pvalue) ->
+                            if (pkey in PARAMETER_KEYS) put(pkey, pvalue)
+                        }
+                    }
+                }
+                else -> put(key, value)
+            }
+        }
+    }
+
+    private val PARAMETER_KEYS = setOf(
+        "type", "properties", "required", "description", "items", "enum", "format",
+    )
 
     /** Typed words into the live session; the model answers them like it would spoken words. */
     fun userText(text: String): String = buildJsonObject {
@@ -102,6 +140,23 @@ internal object GeminiLiveProtocol {
         }
     }
 
+    /** One `functionCall` part ({id?, name, args}); null when the part carries no usable call. */
+    fun functionCall(part: JsonObject?): JsonObject? =
+        (part?.get("functionCall") as? JsonObject)?.takeIf { it.string("name") != null }
+
+    /** The client's half of a tool call: {toolResponse:{functionResponses:[{id?,name,response}]}}. */
+    fun toolResponse(callId: String, name: String, result: JsonObject): String = buildJsonObject {
+        putJsonObject("toolResponse") {
+            putJsonArray("functionResponses") {
+                add(buildJsonObject {
+                    put("id", callId)
+                    put("name", name)
+                    put("response", result)
+                })
+            }
+        }
+    }.toString()
+
     /** One `inlineData` part: decoded PCM when it is audio, null for anything else. */
     fun audio(inline: JsonObject): ByteArray? {
         if (!inline.string("mimeType").orEmpty().startsWith("audio/pcm")) return null
@@ -119,13 +174,16 @@ internal object GeminiLiveProtocol {
 class GeminiLiveRealtimeClient internal constructor(
     http: OkHttpClient,
     private val connectTimeoutMs: Long = 10_000,
+    /** Desk tools declared to the model; the same set the Volc/OpenAI realtime paths attach. */
+    private val tools: List<JsonObject> = DeskTools.specs(DeskToolSet.User),
 ) : CallRealtimeProvider {
     constructor() : this(defaultHttp)
 
     private val client = http.newBuilder().followRedirects(false).followSslRedirects(false)
         .retryOnConnectionFailure(false).build()
 
-    // The live session carries no tool channel: [enablePhoneDtmf] and [languageTag] are ignored.
+    // The desk tools ride the setup frame as function declarations; [enablePhoneDtmf] and
+    // [languageTag] stay ignored (no keypad channel on the Live API).
     override suspend fun connect(
         profile: CallVoiceProfile,
         credentials: VolcRealtimeCredentials,
@@ -145,7 +203,7 @@ class GeminiLiveRealtimeClient internal constructor(
         }
         val url = (endpoint.toHttpUrlOrNull() ?: throw VolcRealtimeException(VolcRealtimeException.Kind.PROVIDER))
             .newBuilder().addQueryParameter("key", apiKey).build()
-        val session = GeminiLiveSession(profile.model, profile.speaker, systemPrompt)
+        val session = GeminiLiveSession(profile.model, profile.speaker, systemPrompt, tools)
         try {
             session.attach(client.newWebSocket(Request.Builder().url(url).build(), session.listener))
             if (withTimeoutOrNull(connectTimeoutMs) { session.awaitReady() } == null) {
@@ -181,6 +239,7 @@ internal class GeminiLiveSession(
     private val model: String,
     private val speaker: String,
     private val systemPrompt: String,
+    private val tools: List<JsonObject>,
 ) : CallRealtimeSession {
     private enum class Phase { CONNECTING, ACTIVE, ENDED }
     private var phase = Phase.CONNECTING
@@ -192,6 +251,9 @@ internal class GeminiLiveSession(
     /** The running user transcript; finalized when the server marks the turn complete. */
     private var userTranscript = StringBuilder()
     private var audioActive = false
+    /** Outstanding tool calls: call id to tool name, so [sendToolResult] can name the response. */
+    private val pendingToolCalls = mutableMapOf<String, String>()
+    private var toolCallCounter = 0
 
     /** Single consumer; the terminal event arrives after the channel closes. */
     override val events: Flow<VolcRealtimeEvent> = flow {
@@ -228,7 +290,7 @@ internal class GeminiLiveSession(
     @Synchronized private fun opened(webSocket: WebSocket) {
         if (phase != Phase.CONNECTING) { webSocket.cancel(); return }
         socket = webSocket
-        send(GeminiLiveProtocol.setup(model, systemPrompt, speaker))
+        send(GeminiLiveProtocol.setup(model, systemPrompt, speaker, tools))
     }
 
     /**
@@ -289,21 +351,49 @@ internal class GeminiLiveSession(
             abort(errorOf(frame))
             return
         }
+        // Function calls can arrive as their own top-level frame too, not only inside modelTurn.
+        (frame["toolCall"] as? JsonObject)?.let { handleToolCallFrame(it); return }
         val content = frame["serverContent"] as? JsonObject ?: return
         handleServerContent(content)
+    }
+
+    /** {functionCalls:[{id?,name,args},…]} — one event per call. */
+    private fun handleToolCallFrame(toolCall: JsonObject) {
+        ((toolCall["functionCalls"] as? JsonArray).orEmpty()).forEach { element ->
+            emitFunctionCall(element as? JsonObject)
+        }
+    }
+
+    /** Registers one model tool call and publishes it; the id rides back with the response. */
+    private fun emitFunctionCall(call: JsonObject?) {
+        val name = call?.string("name") ?: return
+        val id = call.string("id") ?: "gemini-tool-%d".format(++toolCallCounter)
+        pendingToolCalls[id] = name
+        publish(VolcRealtimeEvent.FunctionCall(id, name, (call["args"] as? JsonObject) ?: JsonObject(emptyMap())))
+    }
+
+    /** One tool result per call id, in the Live API's toolResponse shape. */
+    @Synchronized override fun sendToolResult(callId: String, result: JsonObject): Boolean {
+        val name = pendingToolCalls[callId] ?: return false
+        if (result.toString().length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
+        pendingToolCalls.remove(callId)
+        return send(GeminiLiveProtocol.toolResponse(callId, name, result))
     }
 
     private fun handleServerContent(content: JsonObject) {
         // modelTurn audio: base64 PCM16 at 24 kHz; the first chunk of a turn opens the audio lane.
         val parts = ((content["modelTurn"] as? JsonObject)?.get("parts") as? JsonArray).orEmpty()
         for (element in parts) {
-            val inline = (element as? JsonObject)?.get("inlineData") as? JsonObject ?: continue
-            val pcm = GeminiLiveProtocol.audio(inline) ?: continue
-            if (!audioActive) {
-                audioActive = true
-                publish(VolcRealtimeEvent.AssistantAudioStarted)
+            val part = element as? JsonObject ?: continue
+            (part["inlineData"] as? JsonObject)?.let { inline ->
+                val pcm = GeminiLiveProtocol.audio(inline) ?: return@let
+                if (!audioActive) {
+                    audioActive = true
+                    publish(VolcRealtimeEvent.AssistantAudioStarted)
+                }
+                publish(VolcRealtimeEvent.Audio(pcm))
             }
-            publish(VolcRealtimeEvent.Audio(pcm))
+            GeminiLiveProtocol.functionCall(part)?.let { emitFunctionCall(it) }
         }
         // Transcripts ride inside objects: interimInputTranscription updates while the user talks,
         // inputTranscription finalizes each spoken chunk, outputTranscription mirrors the model.

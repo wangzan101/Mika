@@ -4,9 +4,11 @@ import java.util.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,5 +67,52 @@ class GeminiLiveProtocolTest {
         assertNull(GeminiLiveProtocol.parse("{\"a\":" + "1".repeat(GeminiLiveProtocol.MAX_FRAME_CHARS) + "}"))
         assertNull(GeminiLiveProtocol.parse("not json at all"))
         assertEquals("{\"setupComplete\":{}}", GeminiLiveProtocol.parse("{\"setupComplete\":{}}")?.toString())
+    }
+
+    @Test fun toolSpecsRideTheSetupFrameAsFunctionDeclarations() {
+        val spec = buildJsonObject {
+            put("type", "function")
+            put("name", "dispatch_task")
+            put("description", "do it")
+            putJsonObject("parameters") {
+                put("type", "object")
+                // The Live API's strict Schema rejects this key with a 1007 close; it must be stripped.
+                put("additionalProperties", false)
+            }
+        }
+        val setup = Json.parseToJsonElement(GeminiLiveProtocol.setup("m", "", "", listOf(spec)))
+            .jsonObject["setup"]!!.jsonObject
+        val decl = setup["tools"]!!.jsonArray[0].jsonObject["functionDeclarations"]!!.jsonArray[0].jsonObject
+        assertEquals("dispatch_task", decl["name"]!!.jsonPrimitive.content)
+        // The Live API's FunctionDeclaration has no "type" wrapper; the Volc-shaped spec must lose it.
+        assertFalse(decl.containsKey("type"))
+        assertFalse(decl["parameters"]!!.jsonObject.containsKey("additionalProperties"))
+        // No tools declared -> no tools key at all.
+        assertFalse(Json.parseToJsonElement(GeminiLiveProtocol.setup("m", "", ""))
+            .jsonObject["setup"]!!.jsonObject.containsKey("tools"))
+    }
+
+    @Test fun functionCallPartsAreExtractedAndJunkRejected() {
+        val part = buildJsonObject {
+            put("functionCall", buildJsonObject {
+                put("id", "c1")
+                put("name", "open_app")
+                putJsonObject("args") { put("app", "Kayak") }
+            })
+        }
+        val parsed = GeminiLiveProtocol.functionCall(part)
+        assertEquals("open_app", parsed!!["name"]!!.jsonPrimitive.content)
+        assertNull(GeminiLiveProtocol.functionCall(buildJsonObject { put("text", "hi") }))
+        assertNull(GeminiLiveProtocol.functionCall(buildJsonObject { put("functionCall", buildJsonObject { put("args", 1) }) }))
+        assertNull(GeminiLiveProtocol.functionCall(null))
+    }
+
+    @Test fun toolResponseFrameCarriesIdNameAndResult() {
+        val frame = Json.parseToJsonElement(GeminiLiveProtocol.toolResponse("c1", "dispatch_task", buildJsonObject { put("ok", true) }))
+            .jsonObject["toolResponse"]!!.jsonObject
+        val resp = frame["functionResponses"]!!.jsonArray[0].jsonObject
+        assertEquals("c1", resp["id"]!!.jsonPrimitive.content)
+        assertEquals("dispatch_task", resp["name"]!!.jsonPrimitive.content)
+        assertEquals("true", resp["response"]!!.jsonObject["ok"]!!.jsonPrimitive.content)
     }
 }

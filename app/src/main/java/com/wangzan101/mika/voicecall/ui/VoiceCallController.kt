@@ -338,8 +338,13 @@ class VoiceCallController(
                 // 之后的变化由前台汇报念给它听。
                 val board = deps.desks.background(conversation).opening(deps.turns(conversation)).orEmpty().take(MAX_OPENING_BOARD_CHARS)
                 if (profile.protocol == CallVoiceProtocol.GEMINI_LIVE) {
-                    // Gemini Live 走 BidiGenerateContent 自己的通道,Volc 客户端带不动;前台工具它也不带。
-                    GeminiLiveRealtimeClient().connect(profile, credentials, board).also { currentRealtime = it }
+                    // Gemini Live 走 BidiGenerateContent 自己的通道,Volc 客户端带不动;
+                    // 前台工具在 setup 帧里声明,functionCall/toolResponse 由会话自己处理。
+                    val prompt = listOf(
+                        DeskPrompt.user(spoken = true, persona = deps.persona(), toolIndex = DeskToolIndex.text),
+                        board,
+                    ).filter { it.isNotBlank() }.joinToString("\n\n")
+                    GeminiLiveRealtimeClient().connect(profile, credentials, prompt).also { currentRealtime = it }
                 } else {
                     VolcRealtimeClient(endpoint = profile.endpoint).connect(
                         credentials,

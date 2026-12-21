@@ -1,6 +1,7 @@
 package com.wangzan101.mika.voice.cascade
 
 import com.wangzan101.mika.calls.VolcRealtimeEvent
+import com.wangzan101.mika.calls.VolcRealtimeException
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.frontdesk.DeskBrain
 import com.wangzan101.mika.core.frontdesk.LlmBrain

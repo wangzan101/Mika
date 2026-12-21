@@ -44,6 +44,7 @@ import com.wangzan101.mika.voice.model.CallEngine
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import com.wangzan101.mika.voice.model.VoiceModelError
 import com.wangzan101.mika.voice.ui.MicDenial
+import com.wangzan101.mika.voice.vendors.GeminiLiveRealtimeClient
 import com.wangzan101.mika.voicecall.AndroidVoiceCallAudio
 import com.wangzan101.mika.voicecall.EndReason
 import com.wangzan101.mika.voicecall.VoiceCallAudioRoute
@@ -336,17 +337,22 @@ class VoiceCallController(
                 // 实时模型没有每轮的背景附注:开场时把任务板和相关记忆放进说明(记忆按这条会话最近一句用户原话检索一次),
                 // 之后的变化由前台汇报念给它听。
                 val board = deps.desks.background(conversation).opening(deps.turns(conversation)).orEmpty().take(MAX_OPENING_BOARD_CHARS)
-                VolcRealtimeClient(endpoint = profile.endpoint).connect(
-                    credentials,
-                    VolcRealtimeConfig(
-                        systemPrompt = board,
-                        speaker = profile.speaker,
-                        model = profile.model,
-                        agentTools = true,
-                        protocol = profile.protocol,
-                        deskPersona = deps.persona(),
-                    ),
-                ).also { currentRealtime = it }
+                if (profile.protocol == CallVoiceProtocol.GEMINI_LIVE) {
+                    // Gemini Live 走 BidiGenerateContent 自己的通道,Volc 客户端带不动;前台工具它也不带。
+                    GeminiLiveRealtimeClient().connect(profile, credentials, board).also { currentRealtime = it }
+                } else {
+                    VolcRealtimeClient(endpoint = profile.endpoint).connect(
+                        credentials,
+                        VolcRealtimeConfig(
+                            systemPrompt = board,
+                            speaker = profile.speaker,
+                            model = profile.model,
+                            agentTools = true,
+                            protocol = profile.protocol,
+                            deskPersona = deps.persona(),
+                        ),
+                    ).also { currentRealtime = it }
+                }
             },
             greeting = tr(R.string.voicecall_greeting),
             echoWindow = echoWindow,

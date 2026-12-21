@@ -2,6 +2,7 @@ package com.wangzan101.mika.cap.phone.a11y
 
 import android.text.InputType
 import com.wangzan101.mika.cap.phone.a11y.A11yInputMethodState.Delivery
+import com.wangzan101.mika.core.screen.uistate.UiElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,6 +24,7 @@ class A11yInputMethodStateTest {
         val commits = mutableListOf<String>()
         var duringRead = {}
         var afterSelect = {}
+        var onSelectAll = {}
         var onCommit = {}
 
         override fun surrounding(): EditorText? {
@@ -39,6 +41,7 @@ class A11yInputMethodStateTest {
 
         override fun selectAll() {
             selects++
+            onSelectAll()
             afterSelect()
         }
 
@@ -52,6 +55,12 @@ class A11yInputMethodStateTest {
     private fun start(target: A11yInputEditorKey = owner, type: Int = InputType.TYPE_CLASS_TEXT) {
         state.start(target.packageName, type, target, connection)
     }
+
+    private fun uiField(name: String, hint: Boolean = false, placeholder: String? = null) = UiElement(
+        ref = "@e1", role = "EditText", name = name, centerX = 100, centerY = 100,
+        bounds = listOf(10, 10, 200, 100), resourceId = "input", clickable = true,
+        editable = true, scrollable = false, hint = hint, focused = true, placeholder = placeholder,
+    )
 
     @Test fun missingOrInconsistentStartNeverBindsToTheRequestedTarget() {
         assertNull(state.editor(owner) { owner })
@@ -88,9 +97,13 @@ class A11yInputMethodStateTest {
             val target = owner.copy(displayId = display)
             start(target)
             val editor = state.editor(target) { target.copy() }!!
+            assertFalse(state.hasPendingReadback)
             assertEquals(Delivery.Sent, editor.replace("你好👋"))
+            assertTrue(state.hasPendingReadback)
             assertEquals("你好👋", editor.read())
+            assertTrue(state.hasPendingReadback)
             assertEquals("你好👋", state.editor(target) { target }!!.readAfterCommit())
+            assertFalse(state.hasPendingReadback)
             assertNull(editor.readAfterCommit())
             assertEquals(Delivery.Uncertain, editor.replace("你好👋"))
         }
@@ -112,6 +125,7 @@ class A11yInputMethodStateTest {
         val editor = state.editor(secret) { secret }!!
         assertNull(editor.read())
         assertEquals(Delivery.Sent, editor.replace("密码🔑"))
+        assertFalse(state.hasPendingReadback)
         assertNull(editor.read())
         assertEquals(0, connection.reads)
         assertEquals(1, connection.selects)
@@ -125,20 +139,45 @@ class A11yInputMethodStateTest {
             EditorText("x", 0, 2, 0), EditorText("x".repeat(SURROUNDING_LIMIT), 0, 0, 0))) {
             connection.value = value
             assertNull(editor.read())
-            assertNull(editor.replace("new"))
+            assertEquals(Delivery.Fallback, editor.replace("new"))
         }
         connection.value = EditorText("old", 0, 1, 1)
         connection.afterSelect = { connection.value = EditorText("old", 0, 1, 1) }
-        assertNull(editor.replace("new"))
+        assertEquals(Delivery.Fallback, editor.replace("new"))
         assertTrue(connection.commits.isEmpty())
     }
 
-    @Test fun focusMovesAfterSelectionOrDuringRead() {
+    @Test fun secretSelectAllFailureNeverReportsUncertain() {
+        val secret = owner.copy(secret = true)
+        start(secret)
+        val editor = state.editor(secret) { secret }!!
+        connection.onSelectAll = { error("selectAll unsupported") }
+        assertEquals(Delivery.Fallback, editor.replace("secret1"))
+        assertTrue(connection.commits.isEmpty())
+
+        var focused: A11yInputEditorKey? = secret
+        val drifting = state.editor(secret) { focused }!!
+        connection.onSelectAll = { focused = secret.copy(displayId = 0); error("focus lost") }
+        assertEquals(Delivery.NotSent, drifting.replace("secret2"))
+        assertTrue(connection.commits.isEmpty())
+        assertFalse(state.active)
+    }
+
+    @Test fun focusMovesAfterSelectionOrDuringReadReportsNotSent() {
         start()
         var focused = owner
         val editor = state.editor(owner) { focused }!!
         connection.afterSelect = { focused = owner.copy(displayId = 0) }
-        editor.replace("wrong screen")
+        assertEquals(Delivery.NotSent, editor.replace("wrong screen"))
+        assertTrue(connection.commits.isEmpty())
+        assertFalse(state.active)
+
+        val secret = owner.copy(secret = true)
+        start(secret)
+        var secretFocused = secret
+        val secretEditor = state.editor(secret) { secretFocused }!!
+        connection.afterSelect = { secretFocused = secret.copy(displayId = 0) }
+        assertEquals(Delivery.NotSent, secretEditor.replace("wrong screen secret"))
         assertTrue(connection.commits.isEmpty())
         assertFalse(state.active)
 
@@ -146,15 +185,21 @@ class A11yInputMethodStateTest {
         connection.duringRead = { state.focusChanged(owner.displayId, owner.windowId, Any()) }
         assertNull(state.editor(owner) { owner }!!.read())
         assertFalse(state.active)
+
+        start()
+        connection.duringRead = { state.focusChanged(owner.displayId, owner.windowId, Any()) }
+        assertEquals(Delivery.NotSent, state.editor(owner) { owner }!!.replace("drifted during read"))
+        assertTrue(connection.commits.isEmpty())
+        assertFalse(state.active)
     }
 
-    @Test fun restartBetweenValidationAndDispatchCannotRedirectEitherConnection() {
+    @Test fun restartBetweenValidationAndDispatchReportsNotSentAndCannotRedirectEitherConnection() {
         val next = FakeConnection()
         val secret = owner.copy(secret = true)
         start(secret)
         val editor = state.editor(secret) { secret }!!
         connection.afterSelect = { state.start(secret.packageName, InputType.TYPE_CLASS_TEXT, secret, next) }
-        assertEquals(Delivery.Uncertain, editor.replace("no"))
+        assertEquals(Delivery.NotSent, editor.replace("no"))
         assertTrue(connection.commits.isEmpty())
         assertTrue(next.commits.isEmpty())
         assertEquals(Delivery.Sent, state.editor(secret) { secret }!!.replace("yes"))
@@ -164,12 +209,85 @@ class A11yInputMethodStateTest {
     @Test fun focusReturnsToTheSameNodeAfterAWindowSwitchButTheOldSessionStaysInvalid() {
         start()
         val old = state.editor(owner) { owner }!!
-        state.focusChanged(owner.displayId, owner.windowId + 1, owner.node)
-        state.focusChanged(owner.displayId, owner.windowId, owner.node)
+        state.focusChanged(owner.displayId, owner.windowId + 1, owner.node, owner.packageName)
+        state.focusChanged(owner.displayId, owner.windowId, owner.node, owner.packageName)
         assertNull(old.read())
-        assertNull(old.replace("stale"))
+        assertEquals(Delivery.NotSent, old.replace("stale"))
         assertTrue(connection.commits.isEmpty())
         assertFalse(state.active)
+    }
+
+    @Test fun multiDisplayFocusEventsOnlyInvalidateOnSameDisplaySamePackageOrUnknownPackage() {
+        start()
+        state.focusChanged(displayId = 0, windowId = 99, node = Any(), packageName = "com.user.other")
+        assertTrue(state.active)
+
+        state.focusChanged(displayId = 0, windowId = 99, node = Any(), packageName = owner.packageName)
+        assertFalse(state.active)
+
+        start()
+        state.focusChanged(displayId = 0, windowId = 99, node = Any(), packageName = null)
+        assertFalse(state.active)
+
+        start()
+        state.focusChanged(displayId = -1, windowId = owner.windowId, node = owner.node, packageName = "com.user.other")
+        assertFalse(state.active)
+    }
+
+    @Test fun multiDisplayOwnFocusResolvesUniqueMainAndVirtualDisplayEditorsAndFailsClosedOnAmbiguity() {
+        val mainEditor = A11yInputEditorKey(0, 10, "com.user.chat", Any())
+        val virtualEditor = A11yInputEditorKey(7, 42, "com.agent.shop", Any())
+        val mainWindow = FocusedWindowSnapshot(0, 0, 10, true, "com.user.chat", mainEditor)
+        val virtualWindow = FocusedWindowSnapshot(7, 7, 42, true, "com.agent.shop", virtualEditor)
+
+        // Android 14+ 主屏与虚拟屏同时存在 isFocused 窗口时,可各自唯一解析。
+        assertEquals(virtualEditor, resolveUniqueFocusedEditor("com.agent.shop", listOf(mainWindow, virtualWindow)))
+        assertEquals(mainEditor, resolveUniqueFocusedEditor("com.user.chat", listOf(mainWindow, virtualWindow)))
+
+        // 主屏焦点为系统窗口时不影响虚拟屏唯一应用焦点解析。
+        val systemWindow = FocusedWindowSnapshot(0, 0, 1, false, "com.android.systemui", null)
+        assertEquals(virtualEditor, resolveUniqueFocusedEditor("com.agent.shop", listOf(systemWindow, virtualWindow)))
+
+        // 同包在主屏和虚拟屏同时存在焦点窗口(即使另一屏没有可读编辑器)时必须 fail-closed。
+        val samePkgOnMainWithEditor = FocusedWindowSnapshot(0, 0, 11, true, "com.agent.shop", A11yInputEditorKey(0, 11, "com.agent.shop", Any()))
+        val samePkgOnMainNoEditor = FocusedWindowSnapshot(0, 0, 11, true, "com.agent.shop", null)
+        assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(samePkgOnMainWithEditor, virtualWindow)))
+        assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(samePkgOnMainNoEditor, virtualWindow)))
+
+        // 存在不可读焦点应用窗口(包名未知,无法证明不是同一应用)时必须 fail-closed。
+        val unreadableAppWindow = FocusedWindowSnapshot(0, 0, 12, true, null, null)
+        assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(unreadableAppWindow, virtualWindow)))
+
+        // 同屏多个相关焦点窗口或屏号不一致时必须 fail-closed。
+        val secondOnVirtual = FocusedWindowSnapshot(7, 7, 43, true, "com.agent.shop", A11yInputEditorKey(7, 43, "com.agent.shop", Any()))
+        assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(virtualWindow, secondOnVirtual)))
+        val mismatchedDisplay = virtualWindow.copy(windowDisplayId = 0)
+        assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(mismatchedDisplay)))
+    }
+
+    @Test fun applyCommitReadbackUpdatesFrozenTextWithoutClobberingEmptyHintSemantics() {
+        val hintField = uiField(name = "搜索商品", hint = true, placeholder = "搜索商品")
+        assertEquals(hintField.copy(name = "蓝牙耳机", hint = false), applyCommitReadback(hintField, "蓝牙耳机"))
+        assertEquals(hintField.copy(name = "搜索商品", hint = false), applyCommitReadback(hintField, "搜索商品"))
+        assertEquals(hintField, applyCommitReadback(hintField, ""))
+
+        val hintWithoutPlaceholder = uiField(name = "请输入", hint = true, placeholder = null)
+        assertEquals(hintWithoutPlaceholder, applyCommitReadback(hintWithoutPlaceholder, ""))
+
+        val frozenWithPlaceholder = uiField(name = "旧文字", hint = false, placeholder = "搜索商品")
+        assertEquals(frozenWithPlaceholder.copy(name = "搜索商品", hint = true), applyCommitReadback(frozenWithPlaceholder, ""))
+
+        val frozenWithoutPlaceholder = uiField(name = "旧文字", hint = false, placeholder = null)
+        assertEquals(frozenWithoutPlaceholder.copy(name = "", hint = false), applyCommitReadback(frozenWithoutPlaceholder, ""))
+    }
+
+    @Test fun shouldBlockInputPackageStopsBlankDeniedAndSensitiveOwnUiEarly() {
+        assertTrue(shouldBlockInputPackage(null, "com.wangzan101.mika", sensitiveUi = false, denied = false))
+        assertTrue(shouldBlockInputPackage("  ", "com.wangzan101.mika", sensitiveUi = false, denied = false))
+        assertTrue(shouldBlockInputPackage("com.bank.app", "com.wangzan101.mika", sensitiveUi = false, denied = true))
+        assertTrue(shouldBlockInputPackage("com.wangzan101.mika", "com.wangzan101.mika", sensitiveUi = true, denied = false))
+        assertFalse(shouldBlockInputPackage("com.wangzan101.mika", "com.wangzan101.mika", sensitiveUi = false, denied = false))
+        assertFalse(shouldBlockInputPackage("com.agent.shop", "com.wangzan101.mika", sensitiveUi = true, denied = false))
     }
 
     @Test fun disconnectWhileReadingDropsTheResultAndDoesNotBlockTheNewSession() {
@@ -192,7 +310,7 @@ class A11yInputMethodStateTest {
         }
         assertFalse(worker.isAlive)
         assertNull(result)
-        assertNull(editor.replace("late"))
+        assertEquals(Delivery.NotSent, editor.replace("late"))
     }
 
     @Test fun concurrentRetriesAndLostCommitReplyNeverSendTwice() {

@@ -112,8 +112,15 @@ open class ScreenAccessibility : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED && editorState.active) {
-            editorState.focusChanged(event.displayId, event.windowId, runCatching { event.source }.getOrNull())
+            event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED) {
+            val owner = editorState.activeOwner()
+            if (owner != null) {
+                val pkg = event.packageName?.toString()
+                val node = if (event.displayId == owner.displayId && event.windowId == owner.windowId) {
+                    runCatching { event.source }.getOrNull()
+                } else null
+                editorState.focusChanged(event.displayId, event.windowId, node, pkg)
+            }
         }
         // 所有屏共用计数。其他屏的事件至多让连续点击多等一次,不用为此查询屏号或复制事件。
         if (event.eventType and AndroidScreen.IGNORED_EVENTS == 0) uiEvents.incrementAndGet()

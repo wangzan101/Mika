@@ -3,6 +3,7 @@ package com.wangzan101.mika.cap.phone.a11y
 import android.accessibilityservice.InputMethod
 import android.graphics.Rect
 import android.os.Build
+import android.text.InputType
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.EditorInfo
@@ -13,9 +14,12 @@ internal class MikaInputMethod(private val service: ScreenAccessibility) : Input
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
         if (service.inputMethod !== this || ScreenAccessibility.instance.value !== service) return
         service.editorState.finish()
+        val pkg = attribute.packageName?.takeIf { it.isNotBlank() } ?: return
+        if (attribute.inputType == InputType.TYPE_NULL) return
+        if (service.inputBlocked(pkg)) return
         val connection = currentInputConnection ?: return
-        val owner = runCatching { service.inputFocus() }.getOrNull() ?: return
-        if (owner.packageName != attribute.packageName) return
+        val owner = runCatching { service.inputFocus(pkg) }.getOrNull() ?: return
+        if (owner.packageName != pkg) return
         // 有资源 ID 的原生框还要和 EditorInfo 对上。WebView 的虚拟子节点常常没有自己的资源 ID。
         if (attribute.fieldId > 0 && owner.resourceId != null) {
             val name = runCatching {
@@ -23,7 +27,7 @@ internal class MikaInputMethod(private val service: ScreenAccessibility) : Input
             }.getOrNull()
             if (name != owner.resourceId) return
         }
-        service.editorState.start(attribute.packageName, attribute.inputType, owner, object : EditorConnection {
+        service.editorState.start(pkg, attribute.inputType, owner, object : EditorConnection {
             override fun surrounding(): EditorText? {
                 val value = connection.getSurroundingText(SURROUNDING_LIMIT, SURROUNDING_LIMIT, 0) ?: return null
                 return EditorText(value.text.toString(), value.offset, value.selectionStart, value.selectionEnd)
@@ -40,6 +44,16 @@ internal class MikaInputMethod(private val service: ScreenAccessibility) : Input
     }
 }
 
+internal fun ScreenAccessibility.inputBlocked(pkg: String?): Boolean {
+    val app = application as? com.wangzan101.mika.MikaApp
+    return shouldBlockInputPackage(
+        pkg = pkg,
+        ownPackage = app?.packageName,
+        sensitiveUi = app?.appAccess?.sensitiveUi == true,
+        denied = app?.appAccess?.current()?.denial(pkg) != null,
+    )
+}
+
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun AccessibilityNodeInfo.editorKey(displayId: Int): A11yInputEditorKey? {
     val pkg = packageName?.toString() ?: return null
@@ -51,28 +65,38 @@ private fun AccessibilityNodeInfo.editorKey(displayId: Int): A11yInputEditorKey?
 }
 
 /**
- * EditorInfo 没有窗口和屏号。同包可能同时开在主屏和任务屏,从系统全局输入焦点反查窗口和屏,
- * 再核对该窗口自己的焦点。这里不接受任务提供的屏号或节点。
+ * EditorInfo 没有窗口和屏号。Android 14+ 虚拟屏带 OWN_FOCUS | STEAL_TOP_FOCUS_DISABLED 时,
+ * 主屏和虚拟屏会同时存在 isFocused 窗口且全局 findFocus 留在主屏。
+ * 这里逐屏检查全部焦点窗口并按 [targetPackage] 解析唯一归属,同包在多屏同时获焦或存在不可读焦点应用窗口时 fail-closed。
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun ScreenAccessibility.inputFocus(): A11yInputEditorKey? {
-    val focus = findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return null
-    if (!focus.refresh()) return null
+private fun ScreenAccessibility.inputFocus(targetPackage: String): A11yInputEditorKey? {
+    if (targetPackage.isBlank()) return null
     val windows = windowsOnAllDisplays
-    var focusedWindow: AccessibilityWindowInfo? = null
+    val focused = mutableListOf<FocusedWindowSnapshot>()
     for (i in 0 until windows.size()) {
+        val displayId = windows.keyAt(i)
         for (window in windows.valueAt(i)) {
             if (!window.isFocused) continue
-            if (focusedWindow != null || window.displayId != windows.keyAt(i)) return null
-            focusedWindow = window
+            val isApp = window.type == AccessibilityWindowInfo.TYPE_APPLICATION
+            val root = window.root
+            val rootPkg = root?.packageName?.toString()
+            val editor = if (isApp && root != null && rootPkg == targetPackage && window.displayId == displayId) {
+                root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf {
+                    it.refresh() && it.windowId == window.id && it.packageName?.toString() == targetPackage
+                }?.editorKey(displayId)
+            } else null
+            focused += FocusedWindowSnapshot(
+                displayId = displayId,
+                windowDisplayId = window.displayId,
+                windowId = window.id,
+                isApplication = isApp,
+                rootPackageName = rootPkg,
+                editor = editor,
+            )
         }
     }
-    val window = focusedWindow ?: return null
-    if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION || window.id != focus.windowId) return null
-    val root = window.root ?: return null
-    if (root.packageName?.toString() != focus.packageName?.toString() ||
-        root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) != focus) return null
-    return focus.editorKey(window.displayId)
+    return resolveUniqueFocusedEditor(targetPackage, focused)
 }
 
 /** 任务侧独立指定目标。服务重连、交还用户、目标屏销毁或任一焦点变化时旧连接失效。 */
@@ -83,10 +107,10 @@ internal fun AndroidScreen.inputEditor(node: AccessibilityNodeInfo): A11yInputMe
     val target = runCatching { node.editorKey(displayAtStart.displayId) }.getOrNull() ?: return null
     return service.editorState.editor(target) {
         if (ScreenAccessibility.instance.value !== service || service.inputMethod == null || display.current !== displayAtStart ||
-            handedOver() || appAccess.current().denial(target.packageName) != null ||
+            handedOver() || service.inputBlocked(target.packageName) || appAccess.current().denial(target.packageName) != null ||
             !node.refresh() || node.editorKey(displayId) != target ||
             !Rect().also(node::getBoundsInScreen).intersect(0, 0, screenWidth, screenHeight)
-        ) null else service.inputFocus()
+        ) null else service.inputFocus(target.packageName)
     }
 }
 

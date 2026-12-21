@@ -91,6 +91,9 @@ internal object GeminiLiveProtocol {
         }
     }.toString()
 
+    fun tools(phoneCall: Boolean, languageTag: String?): List<JsonObject> =
+        if (phoneCall) VolcRealtimeProtocol.phoneCallTools(languageTag).map { it as JsonObject } else DeskTools.specs(DeskToolSet.User)
+
     /**
      * Volc-shaped spec ({type,function,name,description,parameters}) to a Live API
      * FunctionDeclaration. The `type` wrapper goes away and the strict parameters Schema only keeps
@@ -174,16 +177,14 @@ internal object GeminiLiveProtocol {
 class GeminiLiveRealtimeClient internal constructor(
     http: OkHttpClient,
     private val connectTimeoutMs: Long = 10_000,
-    /** Desk tools declared to the model; the same set the Volc/OpenAI realtime paths attach. */
-    private val tools: List<JsonObject> = DeskTools.specs(DeskToolSet.User),
 ) : CallRealtimeProvider {
     constructor() : this(defaultHttp)
 
     private val client = http.newBuilder().followRedirects(false).followSslRedirects(false)
         .retryOnConnectionFailure(false).build()
 
-    // The desk tools ride the setup frame as function declarations; [enablePhoneDtmf] and
-    // [languageTag] stay ignored (no keypad channel on the Live API).
+    // The tools ride the setup frame as function declarations: a carrier phone call gets the keypad and
+    // phone desk tools, an in-app call the user's desk tools, the same split as the Volc/OpenAI paths.
     override suspend fun connect(
         profile: CallVoiceProfile,
         credentials: VolcRealtimeCredentials,
@@ -203,7 +204,8 @@ class GeminiLiveRealtimeClient internal constructor(
         }
         val url = (endpoint.toHttpUrlOrNull() ?: throw VolcRealtimeException(VolcRealtimeException.Kind.PROVIDER))
             .newBuilder().addQueryParameter("key", apiKey).build()
-        val session = GeminiLiveSession(profile.model, profile.speaker, systemPrompt, tools)
+        val session = GeminiLiveSession(profile.model, profile.speaker, systemPrompt,
+            GeminiLiveProtocol.tools(enablePhoneDtmf, languageTag))
         try {
             session.attach(client.newWebSocket(Request.Builder().url(url).build(), session.listener))
             if (withTimeoutOrNull(connectTimeoutMs) { session.awaitReady() } == null) {
@@ -248,8 +250,7 @@ internal class GeminiLiveSession(
     private val ready = CompletableDeferred<Unit>()
     private val output = Channel<VolcRealtimeEvent>(32)
     private var terminal: VolcRealtimeEvent = VolcRealtimeEvent.Closed
-    /** The running user transcript; finalized when the server marks the turn complete. */
-    private var userTranscript = StringBuilder()
+    private val userTurn = GeminiLiveUserTurn(::publish)
     private var audioActive = false
     /** Outstanding tool calls: call id to tool name, so [sendToolResult] can name the response. */
     private val pendingToolCalls = mutableMapOf<String, String>()
@@ -315,6 +316,7 @@ internal class GeminiLiveSession(
 
     private fun sendText(text: String): Boolean {
         if (phase != Phase.ACTIVE || text.isBlank() || text.length > MAX_TEXT_CHARS) return false
+        userTurn.onTyped()
         return send(GeminiLiveProtocol.userText(text))
     }
 
@@ -367,6 +369,7 @@ internal class GeminiLiveSession(
     /** Registers one model tool call and publishes it; the id rides back with the response. */
     private fun emitFunctionCall(call: JsonObject?) {
         val name = call?.string("name") ?: return
+        userTurn.onToolCall()
         val id = call.string("id") ?: "gemini-tool-%d".format(++toolCallCounter)
         pendingToolCalls[id] = name
         publish(VolcRealtimeEvent.FunctionCall(id, name, (call["args"] as? JsonObject) ?: JsonObject(emptyMap())))
@@ -381,12 +384,18 @@ internal class GeminiLiveSession(
     }
 
     private fun handleServerContent(content: JsonObject) {
+        // Transcripts ride inside objects: interimInputTranscription updates while the user talks,
+        // inputTranscription finalizes each spoken chunk, outputTranscription mirrors the model.
+        // They go first: a frame may carry the user's words together with the reply to them.
+        transcriptOf(content, "interimInputTranscription")?.let(userTurn::onInterim)
+        transcriptOf(content, "inputTranscription")?.let(userTurn::onChunk)
         // modelTurn audio: base64 PCM16 at 24 kHz; the first chunk of a turn opens the audio lane.
         val parts = ((content["modelTurn"] as? JsonObject)?.get("parts") as? JsonArray).orEmpty()
         for (element in parts) {
             val part = element as? JsonObject ?: continue
             (part["inlineData"] as? JsonObject)?.let { inline ->
                 val pcm = GeminiLiveProtocol.audio(inline) ?: return@let
+                userTurn.onModelOutput()
                 if (!audioActive) {
                     audioActive = true
                     publish(VolcRealtimeEvent.AssistantAudioStarted)
@@ -395,25 +404,17 @@ internal class GeminiLiveSession(
             }
             GeminiLiveProtocol.functionCall(part)?.let { emitFunctionCall(it) }
         }
-        // Transcripts ride inside objects: interimInputTranscription updates while the user talks,
-        // inputTranscription finalizes each spoken chunk, outputTranscription mirrors the model.
-        // Each one replaces the running user transcript; turnComplete finalizes it.
-        transcriptOf(content, "interimInputTranscription")?.let { publishUserTranscript(it) }
-        transcriptOf(content, "inputTranscription")?.let { publishUserTranscript(it) }
         transcriptOf(content, "outputTranscription")?.takeIf { it.isNotEmpty() }?.let {
+            userTurn.onModelOutput()
             publish(VolcRealtimeEvent.AssistantTranscript(it))
         }
         if ((content["interrupted"] as? JsonPrimitive)?.booleanOrNull == true) {
             audioActive = false
             publish(VolcRealtimeEvent.AssistantInterrupted)
+            userTurn.onInterrupted()
         }
         if ((content["turnComplete"] as? JsonPrimitive)?.booleanOrNull == true) {
-            val text = userTranscript.toString()
-            userTranscript.setLength(0)
-            if (text.isNotBlank()) {
-                publish(VolcRealtimeEvent.UserTranscript(text, isFinal = true, isCompleteFinal = true))
-            }
-            publish(VolcRealtimeEvent.UserSpeechEnded)
+            userTurn.onTurnComplete()
             publish(VolcRealtimeEvent.AssistantTextEnded)
             if (audioActive) {
                 audioActive = false
@@ -425,14 +426,6 @@ internal class GeminiLiveSession(
     /** Reads `{text: ...}` off a nested transcription object; null when absent or not text. */
     private fun transcriptOf(content: JsonObject, key: String): String? =
         (content[key] as? JsonObject)?.string("text")
-
-    /** Replaces the running user transcript with [text] and publishes it as non-final. */
-    private fun publishUserTranscript(text: String) {
-        if (text.isEmpty()) return
-        userTranscript.setLength(0)
-        userTranscript.append(text, 0, minOf(MAX_TRANSCRIPT_CHARS, text.length))
-        publish(VolcRealtimeEvent.UserTranscript(userTranscript.toString(), isFinal = false))
-    }
 
     private fun errorOf(frame: JsonObject): VolcRealtimeException {
         val code = VolcRealtimeProtocol.errorCode(frame)
@@ -493,8 +486,112 @@ internal class GeminiLiveSession(
 
     private companion object {
         const val MAX_SEND_QUEUE_BYTES = 32 * 1024 // Well below OkHttp's 16 MiB default WebSocket queue.
-        const val MAX_TRANSCRIPT_CHARS = 16_384
         const val MAX_TEXT_CHARS = 1024
+    }
+}
+
+/**
+ * The user's side of one Live turn. The API has no "user started / finished speaking" events and sends the
+ * transcript in chunks with no ordering guarantee against the reply, so both are derived here: the first chunk
+ * opens the turn, and the first model output or tool call closes it with everything heard so far, because a tool
+ * call is only allowed against the current turn's final transcript.
+ */
+internal class GeminiLiveUserTurn(private val publish: (VolcRealtimeEvent) -> Unit) {
+    private val heard = StringBuilder()
+    private var open = false
+    private var closed = false
+    private var awaitingWords = false
+    private var replying = false
+    /** Typed words drive this turn; nothing spoken needs to back its tool calls. */
+    private var typed = false
+    /** Typed while the model was still replying: they drive the next turn. */
+    private var typedNext = false
+    private var interrupted = false
+
+    fun onTyped() { if (replying) typedNext = true else typed = true }
+
+    /** Words still being recognized: shown, never kept. */
+    fun onInterim(text: String) {
+        if (text.isBlank() || closed) return
+        begin()
+        publish(VolcRealtimeEvent.UserTranscript((heard.toString() + text).take(MAX_CHARS), isFinal = false))
+    }
+
+    /** One recognized piece of the sentence; the pieces add up to the whole. */
+    fun onChunk(text: String) {
+        if (text.isEmpty()) return
+        heard.append(text.take(MAX_CHARS - heard.length))
+        if (closed || heard.isBlank()) return
+        begin()
+        if (awaitingWords) close()
+        else publish(VolcRealtimeEvent.UserTranscript(heard.toString(), isFinal = false))
+    }
+
+    fun onModelOutput() {
+        replying = true
+        if (closed) return
+        if (heard.isNotBlank()) { close(); return }
+        // A reply to typed words has no spoken ones to wait for; whatever is heard now cuts in on it.
+        if (typed) { closed = true; return }
+        // The words are late: take them when they come, without announcing a speaker over the reply.
+        open = true
+        awaitingWords = true
+    }
+
+    /** The call may outrun the words behind it: open the turn so the call waits for them. */
+    fun onToolCall() {
+        if (closed || typed) return
+        if (heard.isNotBlank()) { close(); return }
+        begin()
+        awaitingWords = true
+    }
+
+    /** The user cut in. Pieces that arrived after the last turn closed already belong to the new one. */
+    fun onInterrupted() {
+        interrupted = true
+        val carried = if (closed) heard.toString() else ""
+        reset()
+        if (typed) return
+        begin()
+        if (carried.isNotBlank()) onChunk(carried)
+    }
+
+    fun onTurnComplete() {
+        // This ends the reply that was cut off; the user's new turn is still running.
+        if (interrupted) { interrupted = false; return }
+        // Late or unanswered words are history: the turn they belong to is over.
+        if (heard.isNotBlank()) publish(VolcRealtimeEvent.UserTranscript(heard.toString(), isFinal = true, isCurrentTurn = false))
+        reset()
+    }
+
+    private fun begin() {
+        if (open) return
+        open = true
+        publish(VolcRealtimeEvent.UserSpeaking)
+    }
+
+    private fun close() {
+        if (closed) return
+        closed = true
+        awaitingWords = false
+        val text = heard.toString()
+        heard.setLength(0)
+        publish(VolcRealtimeEvent.UserSpeechEnded)
+        publish(VolcRealtimeEvent.UserTranscript(text, isFinal = true))
+    }
+
+    private fun reset() {
+        heard.setLength(0)
+        open = false
+        closed = false
+        awaitingWords = false
+        replying = false
+        typed = typedNext
+        typedNext = false
+    }
+
+    private companion object {
+        const val MAX_CHARS = 16_384
     }
 }
 

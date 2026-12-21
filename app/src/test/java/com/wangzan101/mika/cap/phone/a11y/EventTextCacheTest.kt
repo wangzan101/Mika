@@ -382,4 +382,90 @@ class EventTextCacheTest {
         assertEquals("0", ScreenReader.ownLabelFrom(null, null, "0", fallbackText = null))
         assertTrue(ScreenReader.isShowingHint(false, null, null, "0", fallbackText = null))
     }
+
+    @Test fun windowScopedFlushSkipsUnrelatedWindowsAndPreservesOtherInvalidations() {
+        val resolvedIds = mutableListOf<Int>()
+        val cache = newCache(onResolve = { resolvedIds += it.id })
+
+        // 主屏窗口 20 有用户输入事件，虚拟屏窗口 10 仅有自己的事件；窗口 10 读屏不应触发窗口 20 的 resolve
+        cache.record(20, "com.user.chat", "typing", FakeEvent(1, "chatInput", windowId = 20, packageName = "com.user.chat"))
+        cache.record(10, "com.oem.calculator", "42", FakeEvent(2, "display", windowId = 10, packageName = "com.oem.calculator"))
+        cache.record(EventTextCache.NO_WINDOW, "com.oem.calculator", "42+1", FakeEvent(3, "display", windowId = 10, packageName = "com.oem.calculator"))
+
+        assertEquals("42+1", cache.textFor("display", "com.oem.calculator", windowId = 10))
+        assertEquals(listOf(2, 3), resolvedIds)
+
+        // 窗口 10 再次查询时无待解析事件，不触发窗口 20 解析
+        assertNull(cache.textFor("emptyLayout", "com.oem.calculator", windowId = 10))
+        assertEquals(listOf(2, 3), resolvedIds)
+
+        // 切回查询窗口 20 时才懒解析窗口 20 的积压事件
+        assertEquals("typing", cache.textFor("chatInput", "com.user.chat", windowId = 20))
+        assertEquals(listOf(2, 3, 1), resolvedIds)
+
+        // 验证按窗口局部排空不会误清其他窗口尚未消费完的作废水位：
+        // 事件 4（较旧，暂挂窗口 30，解析后归属窗口 20）早于窗口 20 的未解析清空事件 5；
+        // 先排空窗口 20（记录窗口 20 作废水位），再排空窗口 10，最后排空窗口 30 时事件 4 仍须被拦截
+        cache.record(30, "com.user.chat", "stale-after-clear", FakeEvent(4, "chatInput", windowId = 20, packageName = "com.user.chat"))
+        cache.record(20, "com.user.chat", null, FakeEvent(5, nodeKey = null, windowId = 20, packageName = "com.user.chat"))
+        cache.record(10, "com.oem.calculator", "99", FakeEvent(6, "display", windowId = 10, packageName = "com.oem.calculator"))
+
+        assertNull(cache.textFor("chatInput", "com.user.chat", windowId = 20))
+        assertEquals("99", cache.textFor("display", "com.oem.calculator", windowId = 10))
+        assertNull(cache.textFor("other", "com.user.chat", windowId = 30))
+        assertNull(cache.textFor("chatInput", "com.user.chat", windowId = 20))
+    }
+
+    @Test fun emptyCacheFastPathSkipsResolveAndAllowReadChecks() {
+        val resolves = AtomicInteger(0)
+        val allowChecks = AtomicInteger(0)
+        val cache = newCache(resolvedCount = resolves)
+
+        assertTrue(cache.isEmpty)
+        assertNull(
+            cache.textFor("layout", "com.oem.calculator", windowId = 10) {
+                allowChecks.incrementAndGet()
+                true
+            },
+        )
+        assertEquals(0, resolves.get())
+        assertEquals(0, allowChecks.get())
+
+        cache.record(10, "com.oem.calculator", "123", FakeEvent(1, "display", windowId = 10))
+        assertFalse(cache.isEmpty)
+        assertEquals("123", cache.textFor("display", "com.oem.calculator", windowId = 10))
+
+        // 清空事件覆盖移除唯一缓存项后回到空缓存快路径
+        cache.record(10, "com.oem.calculator", null, FakeEvent(2, "display", windowId = 10))
+        assertNull(cache.textFor("display", "com.oem.calculator", windowId = 10))
+        assertTrue(cache.isEmpty)
+
+        val resolvesAfterClear = resolves.get()
+        assertNull(
+            cache.textFor("layout", "com.oem.calculator", windowId = 10) {
+                allowChecks.incrementAndGet()
+                true
+            },
+        )
+        assertEquals(resolvesAfterClear, resolves.get())
+        assertEquals(0, allowChecks.get())
+    }
+
+    @Test fun showingHintNodeSkipsEventTextFallback() {
+        var calls = 0
+        val fallback: () -> String? = { calls++; "stale-event-text" }
+
+        // 节点已显式标出 isShowingHintText=true 时，绝不查询或回填历史事件文本，保持提示语语义一致
+        val fb = ScreenReader.resolveFallbackText(
+            text = null,
+            description = null,
+            isPassword = false,
+            isShowingHintText = true,
+            fallback = fallback,
+        )
+        assertNull(fb)
+        assertEquals(0, calls)
+        assertEquals("Search", ScreenReader.ownLabelFrom(null, null, "Search", fallbackText = fb))
+        assertTrue(ScreenReader.isShowingHint(true, null, null, "Search", fallbackText = fb))
+    }
 }

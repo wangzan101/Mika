@@ -356,13 +356,19 @@ open class ScreenAccessibility : AccessibilityService() {
             dispose = { disposeEventCopy(it) },
         )
 
-        /** 读屏遇到自身无 text/description 的非密码节点时，在工作线程懒解析并查询近期事件补盲文本。 */
+        /** 读屏遇到自身无 text/description 的非密码节点时，在工作线程按窗口局部懒解析并查询近期事件补盲文本。 */
         internal fun fallbackTextFor(node: AccessibilityNodeInfo): String? {
+            if (eventTexts.isEmpty) return null
             val service = instance.value ?: return null
-            if (node.isPassword) return null
+            if (node.isPassword || node.isShowingHintText) return null
             val pkg = node.packageName?.toString()
             if (!isPackageAllowed(service, pkg)) return null
-            return eventTexts.textFor(node, pkg) { cachedPkg -> isPackageAllowed(service, cachedPkg) }
+            return eventTexts.textFor(
+                key = node,
+                packageName = pkg,
+                windowId = node.windowId,
+                allowRead = { cachedPkg -> isPackageAllowed(service, cachedPkg) },
+            )
         }
 
         private fun copyEvent(event: AccessibilityEvent): AccessibilityEvent =
@@ -378,7 +384,10 @@ open class ScreenAccessibility : AccessibilityService() {
 
         private fun resolveEventTextSource(event: AccessibilityEvent): EventTextCache.ResolvedNode<AccessibilityNodeInfo>? {
             val service = instance.value ?: return null
-            val source = runCatching { event.source }.getOrNull() ?: return null
+            val source = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) event.getSource(0)
+                else event.source
+            }.getOrNull() ?: return null
             val pkg = source.packageName?.toString() ?: event.packageName?.toString()
             val windowId = source.windowId.takeIf { it != EventTextCache.NO_WINDOW } ?: event.windowId
             return EventTextCache.ResolvedNode(

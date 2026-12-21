@@ -66,10 +66,14 @@ internal class EventTextCache<E, K : Any>(
     private val windowInvalidatedSeq = LinkedHashMap<Int, Long>()
     private var globalInvalidatedSeq = 0L
     private var nextSeq = 0L
-    private var flushing = false
+    private var flushingWindowId: Int? = null
 
     @Volatile
-    private var pendingOrResolving = false
+    private var hasAnyData = false
+
+    /** O(1) 无锁快路径：待解析队列、已解析缓存及进行中的刷新均为空时为 true。 */
+    val isEmpty: Boolean
+        get() = !hasAnyData
 
     /** 主线程轻量入队；[text] 为 null 表示文本已清空。队列满时丢弃最旧事件并作废其所属窗口的旧缓存。 */
     fun record(windowId: Int, packageName: String?, text: String?, event: E) {
@@ -82,31 +86,34 @@ internal class EventTextCache<E, K : Any>(
             }
             val seq = ++nextSeq
             pending.addLast(Pending(seq, windowId, packageName, text, event))
-            pendingOrResolving = true
+            updateHasDataLocked()
         }
         dropped?.let { dispose(it.event) }
     }
 
     /**
-     * 查询节点 [key] 的事件补盲文本。若有未解析事件，先在当前（工作）线程批量懒解析再读取。
+     * 查询节点 [key] 的事件补盲文本。仅在存在目标窗口（[windowId]）或未知窗口的待解析事件时，
+     * 才在当前（工作）线程局部排空并懒解析，避免无关窗口（如用户主屏打字）触发跨进程源节点解析。
      * [allowRead] 用于读取时复核敏感界面与禁用应用策略，避免策略收紧后仍返回历史缓存。
      */
     fun textFor(
         key: K,
         packageName: String? = null,
+        windowId: Int = NO_WINDOW,
         allowRead: (String?) -> Boolean = { true },
     ): String? {
-        flush()
+        if (isEmpty) return null
+        var shouldFlush = false
         synchronized(stateLock) {
-            val entry = resolved[key] ?: return null
-            if (packageName != null && entry.packageName != null && entry.packageName != packageName) {
-                return null
+            if (needsFlushLocked(windowId)) {
+                shouldFlush = true
+            } else {
+                return lookupLocked(key, packageName, allowRead)
             }
-            if (!allowRead(entry.packageName) || (packageName != null && !allowRead(packageName))) {
-                resolved.remove(key)
-                return null
-            }
-            return entry.text
+        }
+        if (shouldFlush) flush(windowId)
+        synchronized(stateLock) {
+            return lookupLocked(key, packageName, allowRead)
         }
     }
 
@@ -119,24 +126,67 @@ internal class EventTextCache<E, K : Any>(
             resolved.clear()
             windowInvalidatedSeq.clear()
             globalInvalidatedSeq = ++nextSeq
-            pendingOrResolving = flushing
+            updateHasDataLocked()
         }
         for (item in toDispose) dispose(item.event)
     }
 
-    private fun flush() {
-        if (!pendingOrResolving) return
+    private fun lookupLocked(
+        key: K,
+        packageName: String?,
+        allowRead: (String?) -> Boolean,
+    ): String? {
+        val entry = resolved[key] ?: return null
+        if (packageName != null && entry.packageName != null && entry.packageName != packageName) {
+            return null
+        }
+        if (!allowRead(entry.packageName) || (packageName != null && !allowRead(packageName))) {
+            resolved.remove(key)
+            updateHasDataLocked()
+            return null
+        }
+        return entry.text
+    }
+
+    private fun matchesWindow(eventWindowId: Int, targetWindowId: Int): Boolean =
+        targetWindowId == NO_WINDOW || eventWindowId == NO_WINDOW || eventWindowId == targetWindowId
+
+    private fun needsFlushLocked(targetWindowId: Int): Boolean {
+        val active = flushingWindowId
+        if (active != null && matchesWindow(active, targetWindowId)) return true
+        return pending.any { matchesWindow(it.windowId, targetWindowId) }
+    }
+
+    private fun updateHasDataLocked() {
+        hasAnyData = pending.isNotEmpty() || resolved.isNotEmpty() || flushingWindowId != null
+    }
+
+    private fun flush(targetWindowId: Int) {
         synchronized(flushLock) {
             val batch: List<Pending<E>>
             synchronized(stateLock) {
                 if (pending.isEmpty()) {
-                    pendingOrResolving = false
+                    updateHasDataLocked()
                     return
                 }
-                batch = ArrayList(pending)
+                val selected = ArrayList<Pending<E>>()
+                val remaining = ArrayDeque<Pending<E>>(pending.size)
+                for (item in pending) {
+                    if (matchesWindow(item.windowId, targetWindowId)) {
+                        selected += item
+                    } else {
+                        remaining.addLast(item)
+                    }
+                }
+                if (selected.isEmpty()) {
+                    updateHasDataLocked()
+                    return
+                }
                 pending.clear()
-                flushing = true
-                pendingOrResolving = true
+                pending.addAll(remaining)
+                batch = selected
+                flushingWindowId = targetWindowId
+                updateHasDataLocked()
             }
             val outcomes = ArrayList<Pair<Pending<E>, ResolvedNode<K>?>>(batch.size)
             var index = 0
@@ -157,14 +207,13 @@ internal class EventTextCache<E, K : Any>(
                     index++
                 }
                 synchronized(stateLock) {
-                    flushing = false
-                    pendingOrResolving = pending.isNotEmpty()
+                    flushingWindowId = null
+                    updateHasDataLocked()
                 }
                 throw t
             }
             synchronized(stateLock) {
                 try {
-                    val batchMaxSeq = batch.last().seq
                     for ((item, node) in outcomes) {
                         if (item.seq <= globalInvalidatedSeq) continue
                         if (item.windowId != NO_WINDOW && item.seq <= (windowInvalidatedSeq[item.windowId] ?: 0L)) continue
@@ -195,10 +244,12 @@ internal class EventTextCache<E, K : Any>(
                             }
                         }
                     }
-                    windowInvalidatedSeq.entries.removeAll { it.value <= batchMaxSeq }
+                    // 仅清理严格小于剩余最早待解析序号的作废水位，避免误删未排空窗口的有效作废水位
+                    val minPendingSeq = pending.firstOrNull()?.seq ?: Long.MAX_VALUE
+                    windowInvalidatedSeq.entries.removeAll { it.value < minPendingSeq }
                 } finally {
-                    flushing = false
-                    pendingOrResolving = pending.isNotEmpty()
+                    flushingWindowId = null
+                    updateHasDataLocked()
                 }
             }
         }

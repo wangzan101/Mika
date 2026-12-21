@@ -274,14 +274,15 @@ internal object ScreenReader {
         return mixInt(h, n.textSelectionEnd)
     }
 
-    /** 仅当节点非密码且自身 `text` 与 `contentDescription` 均为空时，才查询事件补盲文本。 */
+    /** 仅当节点非密码、未显式处于提示语态且自身 `text` 与 `contentDescription` 均为空时，才查询事件补盲文本。 */
     internal fun resolveFallbackText(
         text: CharSequence?,
         description: CharSequence?,
         isPassword: Boolean,
+        isShowingHintText: Boolean = false,
         fallback: () -> String?,
     ): String? {
-        if (isPassword) return null
+        if (isPassword || isShowingHintText) return null
         if (!text.isNullOrBlank() || !description.isNullOrBlank()) return null
         return fallback()?.trim()?.ifEmpty { null }
     }
@@ -318,7 +319,7 @@ internal object ScreenReader {
     private fun fallbackTextOf(
         n: AccessibilityNodeInfo,
         fallback: (AccessibilityNodeInfo) -> String?,
-    ): String? = resolveFallbackText(n.text, n.contentDescription, n.isPassword) { fallback(n) }
+    ): String? = resolveFallbackText(n.text, n.contentDescription, n.isPassword, n.isShowingHintText) { fallback(n) }
 
     /** 节点自己的名字:文字(提示语也算,输入框靠它说明用途),没有就用内容描述;两者皆空时再查事件文本补盲。 */
     fun ownLabel(n: AccessibilityNodeInfo): String? =

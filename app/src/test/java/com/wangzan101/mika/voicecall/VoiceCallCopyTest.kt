@@ -18,6 +18,7 @@ class VoiceCallCopyTest {
     @Test
     fun `每类错误各占一条文案`() {
         assertEquals("实时语音凭据没过，去配置里检查", voiceCallErrorText(VoiceCallError.Auth))
+        assertEquals("\u9009\u5b9a\u7684\u8bed\u97f3\u6a21\u578b\u4e0d\u53ef\u7528\uff0c\u8bf7\u6362\u4e00\u4e2a\u6a21\u578b", voiceCallErrorText(VoiceCallError.ModelUnavailable))
         assertEquals("连接超时，再试一次", voiceCallErrorText(VoiceCallError.ConnectTimeout))
         assertEquals("连接断开了", voiceCallErrorText(VoiceCallError.Disconnected))
         assertEquals("请求太密，稍后再试", voiceCallErrorText(VoiceCallError.RateLimited))

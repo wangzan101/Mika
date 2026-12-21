@@ -327,7 +327,15 @@ class VoiceCallController(
                             meter = deps.meter(conversation),
                         ).also { currentRealtime = it }
                     } catch (e: VoiceModelError) {
-                        throw VolcRealtimeException(VolcRealtimeException.Kind.AUTH)
+                        val kind = when (e.category) {
+                            VoiceErrorCategory.UNSUPPORTED -> VolcRealtimeException.Kind.MODEL_UNAVAILABLE
+                            VoiceErrorCategory.AUTH_FAILED -> VolcRealtimeException.Kind.AUTH
+                            VoiceErrorCategory.RATE_LIMITED -> VolcRealtimeException.Kind.RATE_LIMITED
+                            VoiceErrorCategory.TIMEOUT -> VolcRealtimeException.Kind.TIMEOUT
+                            VoiceErrorCategory.NETWORK -> VolcRealtimeException.Kind.NETWORK
+                            else -> VolcRealtimeException.Kind.AUTH
+                        }
+                        throw VolcRealtimeException(kind)
                     }
                 }
                 val profile = profile!!

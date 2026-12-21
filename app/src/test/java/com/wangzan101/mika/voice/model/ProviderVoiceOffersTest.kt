@@ -22,6 +22,7 @@ class ProviderVoiceOffersTest {
     @Test fun `gemini account offers inline recognition and tts`() {
         val offers = ProviderVoiceOffers.offers(provider(ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com"))
         assertEquals(SttProtocol.GeminiInline, offers.single { it.stt != null }.stt?.protocol)
+        assertEquals("gemini-flash-latest", offers.single { it.stt != null }.id)
         assertTrue(offers.filter { it.tts != null }.all { it.tts?.protocol == TtsProtocol.GeminiTts })
         assertTrue(offers.none { it.realtime != null })
     }

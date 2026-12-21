@@ -190,8 +190,8 @@ internal class UserExchange(
         return ToolExecution(buildJsonObject {
             put("ok", false)
             put("outcome", "unavailable")
-            put("error", "takeover_unavailable")
-            put("reason", "takeover_unavailable")
+            put("error", TAKEOVER_UNAVAILABLE)
+            put("reason", TAKEOVER_UNAVAILABLE)
             put("message", message)
             put("recoverable", false)
             put("counts_as_failure", false)
@@ -276,6 +276,7 @@ internal class UserExchange(
         val USER_FINISHED_PROMPT: String get() = Feedback["user_finished_prompt"]
         val CONFIRMATION_DECLINED: String get() = Feedback["confirmation_declined"]
         val CONFIRMATION_APPROVED: String get() = Feedback["confirmation_approved"]
+        internal const val TAKEOVER_UNAVAILABLE = "takeover_unavailable"
         internal const val UNATTENDED_TAKEOVER_MESSAGE =
             "This run cannot hand control to the user because no user is present. Try another way, or call end_not_done explaining what blocked the task."
         internal const val TAKEOVER_DELIVERY_FAILED_MESSAGE =

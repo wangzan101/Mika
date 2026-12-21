@@ -10,7 +10,7 @@ import kotlinx.serialization.json.put
 /** 给模型看的手机窗口层级;节点只留结构与状态位(role/ref/children/交互态),文字、位置、resourceId 都在 elements 里按 ref 对应,省去重复序列化。 */
 object UiTreeJson {
     fun windows(s: ScreenSnapshot): JsonArray = buildJsonArray {
-        for (w in projectedWindows(s.windows)) add(buildJsonObject {
+        for (w in s.windows) add(buildJsonObject {
             put("id", w.id)
             put("type", w.type)
             put("layer", w.layer)
@@ -18,26 +18,25 @@ object UiTreeJson {
             w.packageName?.let { put("packageName", it) }
             if (w.active) put("active", true)
             if (w.focused) put("focused", true)
-            put("nodes", JsonArray(w.nodes.map(::node)))
+            put("nodes", JsonArray(w.nodes.mapNotNull(::project).map(::node)))
         })
     }
 
     private fun node(n: UiTreeNode): JsonObject = JsonObject(shallow(n) +
         (if (n.children.isEmpty()) emptyMap() else mapOf("children" to JsonArray(n.children.map(::node)))))
 
-    /** The model sees the same projected hierarchy used by tree diffs and OCR path mapping. */
-    internal fun projectedWindows(windows: List<UiWindowTree>): List<UiWindowTree> = windows.map { window ->
-        window.copy(nodes = projectNodes(window.nodes))
+    /** 先去掉空叶子,只透传剩一个子节点的空壳。多个子节点仍靠这一层分组,例如列表里的一行。 */
+    private fun project(node: UiTreeNode): UiTreeNode? {
+        if (node.children.isEmpty()) return node.takeUnless { it.isLayoutShell() }
+        val children = node.children.mapNotNull(::project)
+        if (children.size <= 1 && node.isLayoutShell()) return children.singleOrNull()
+        return node.copy(children = children)
     }
 
-    internal fun projectNodes(nodes: List<UiTreeNode>): List<UiTreeNode> = nodes.flatMap { node ->
-        val children = projectNodes(node.children)
-        if (node.isLayoutShell()) children else listOf(node.copy(children = children))
-    }
-
+    // resourceId 只在元素表里输出,布局自身的 id 不影响折叠。
     private fun UiTreeNode.isLayoutShell(): Boolean =
         ref == null && text.isNullOrBlank() && description.isNullOrBlank() && hintText.isNullOrBlank() &&
-            resourceId.isNullOrBlank() && !clickable && !longClickable && !editable && !scrollable &&
+            !clickable && !longClickable && !editable && !scrollable &&
             !checkable && !checked && !selected && enabled && !focused && !secret && !wheel
 
     private fun shallow(n: UiTreeNode): JsonObject = buildJsonObject {
@@ -82,14 +81,19 @@ object UiTreeJson {
             b.windows.map { listOf(it.id, it.type, it.layer, it.title, it.packageName, it.active, it.focused) }
 
     private fun index(windows: List<UiWindowTree>): LinkedHashMap<String, UiTreeNode> = LinkedHashMap<String, UiTreeNode>().also { out ->
-        fun walk(prefix: String, nodes: List<UiTreeNode>) {
+        forEachNode(windows) { path, node, _ -> out[path] = node }
+    }
+
+    /** 增量差异和 OCR 都按模型看到的树编号,包括折叠后的窗口根节点。 */
+    internal fun forEachNode(windows: List<UiWindowTree>, visit: (String, UiTreeNode, Int) -> Unit) {
+        fun walk(prefix: String, nodes: List<UiTreeNode>, layer: Int) {
             nodes.forEachIndexed { i, node ->
                 val path = "$prefix/$i"
-                out[path] = node
-                walk(path, node.children)
+                visit(path, node, layer)
+                walk(path, node.children, layer)
             }
         }
-        projectedWindows(windows).forEach { walk("w${it.id}", it.nodes) }
+        windows.forEach { walk("w${it.id}", it.nodes.mapNotNull(::project), it.layer) }
     }
 
     private fun parent(path: String): String = path.substringBeforeLast('/', "")

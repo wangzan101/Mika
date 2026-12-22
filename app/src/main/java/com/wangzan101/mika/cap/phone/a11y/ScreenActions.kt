@@ -183,6 +183,13 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified { screen.injectKey(keyCode) }
     }
 
+    /** 内置助手现在只会按住 Ctrl。 */
+    suspend fun pressChord(modifiers: Set<com.wangzan101.mika.core.screen.uistate.KeyModifier>, keyCode: Int): ActionResult = withContext(Dispatchers.IO) {
+        if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
+        if (modifiers != setOf(com.wangzan101.mika.core.screen.uistate.KeyModifier.Control)) return@withContext ActionResult.Failed(com.wangzan101.mika.core.screen.uistate.CHORD_UNSUPPORTED)
+        screen.verified { screen.injectCtrlKey(keyCode) >= com.wangzan101.mika.cap.phone.shell.AsciiTextKeys.DISPATCHED }
+    }
+
     private suspend fun touchIn(rect: Rect): Boolean =
         screen.touch(screen.pacing.within(rect.left, rect.top, rect.right, rect.bottom))
 

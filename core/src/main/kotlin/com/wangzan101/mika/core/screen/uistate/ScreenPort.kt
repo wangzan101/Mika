@@ -11,6 +11,8 @@ import kotlin.math.roundToInt
 
 const val DOUBLE_TAP_UNSUPPORTED = "double_tap_unsupported"
 
+const val CHORD_UNSUPPORTED = "key_chord_unsupported"
+
 const val LONG_PRESS_UNSUPPORTED = "long_press_unsupported"
 
 /** 两次点击之间的间隔:够短才会被认成双击(安卓的双击时限是 300 毫秒)。 */
@@ -273,6 +275,9 @@ interface ScreenPort {
     suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = ActionResult.Failed("unsupported")
     suspend fun back(): ActionResult
     suspend fun pressKey(keyCode: Int): ActionResult
+
+    /** 快捷键:按住 [modifiers] 按 [keyCode](如 Ctrl+A 全选)。按不了这个组合的端口返回 [CHORD_UNSUPPORTED]。 */
+    suspend fun pressChord(modifiers: Set<KeyModifier>, keyCode: Int): ActionResult = ActionResult.Failed(CHORD_UNSUPPORTED)
     suspend fun openApp(packageName: String, cold: Boolean = false): ActionResult
 
     /**

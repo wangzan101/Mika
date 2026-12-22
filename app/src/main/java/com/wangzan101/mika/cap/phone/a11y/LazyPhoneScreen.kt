@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.core.screen.uistate.KeyModifier
 import com.wangzan101.mika.core.screen.uistate.PressKeys
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.device.access.AppAccessPolicy
@@ -116,6 +117,7 @@ class LazyPhoneScreen(
     override suspend fun back() = port?.back() ?: NO_APP_OPEN
     override suspend fun pressKey(keyCode: Int) =
         deviceKey?.takeIf { PressKeys.isDeviceKey(keyCode) }?.invoke(keyCode) ?: port?.pressKey(keyCode) ?: NO_APP_OPEN
+    override suspend fun pressChord(modifiers: Set<KeyModifier>, keyCode: Int) = port?.pressChord(modifiers, keyCode) ?: NO_APP_OPEN
     override suspend fun uiRevision(): Long? = port?.uiRevision()
     override suspend fun waitStable(timeoutMs: Long) = port?.waitStable(timeoutMs) ?: true
     override suspend fun awaitChange(timeoutMs: Long): Boolean = port?.awaitChange(timeoutMs) ?: super.awaitChange(timeoutMs)

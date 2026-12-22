@@ -223,27 +223,22 @@ internal object SkydiveController {
     @Volatile private var labels: List<Pair<String, String>>? = null
 
     /**
-     * 说一句。话里点了手机上某个 App 的名字(取最长的那个,比如「微信读书」不当成「微信」),而它不在屏的最上面,
-     * 就先由内置助手直接打开它,Skydive 一上来就在那个 App 里,不用回桌面一屏屏找。
+     * 说一句。话里提到了手机上装着的 App 时,把它的准确名字附上;开不开、开哪个由 Skydive 按意思决定,
+     * 它用 Cmd+空格 搜名字、回车就能打开。
      */
     fun say(text: String) {
         touch()
         _lastSaid.value = text
-        val stage = _stage.value
         val live = _live.value ?: return
-        if (stage == null) { live.say(text); return }
+        val context = _stage.value?.context
+        if (context == null) { live.say(text); return }
         scope.launch {
-            val pkg = withContext(Dispatchers.IO) {
-                val all = labels ?: appLabels(stage.context).also { labels = it }
-                namedApp(text, all)?.takeIf { it != stage.topPackage() }?.also { stage.openAppNow(it) }
+            val said = withContext(Dispatchers.IO) {
+                withAppHint(text, mentionedApps(text, labels ?: appLabels(context).also { labels = it }))
             }
-            if (pkg != null) kotlinx.coroutines.delay(OPEN_SETTLE_MS)
-            live.say(text)
+            live.say(said)
         }
     }
-
-    /** 打开 App 后等它起来再把话交给 Skydive,它看到的第一帧就是那个 App。 */
-    private const val OPEN_SETTLE_MS = 900L
 
     private fun appLabels(context: Context): List<Pair<String, String>> {
         val pm = context.packageManager

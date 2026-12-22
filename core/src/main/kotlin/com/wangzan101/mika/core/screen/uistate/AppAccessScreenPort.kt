@@ -118,6 +118,7 @@ class AppAccessScreenPort(
     override suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long) = checked { inner.gesture(paths, durationMs) }
     override suspend fun back() = checked { inner.back() }
     override suspend fun pressKey(keyCode: Int) = checked { inner.pressKey(keyCode) }
+    override suspend fun pressChord(modifiers: Set<KeyModifier>, keyCode: Int) = checked { inner.pressChord(modifiers, keyCode) }
     override suspend fun setWheel(ref: String, snapshotId: String, value: String) = checked { inner.setWheel(ref, snapshotId, value) }
 
     // ---------- 等待与事件 ----------

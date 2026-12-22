@@ -31,7 +31,6 @@ import com.wangzan101.mika.core.capability.Paced
 import com.wangzan101.mika.core.capability.PromptEnv
 import com.wangzan101.mika.core.capability.PromptSections
 import com.wangzan101.mika.core.safety.guard.OffScreenGuard
-import com.wangzan101.mika.core.screen.uistate.interfaces
 
 /**
  * 工具调用的入口:解析参数,按名字在 [ToolRegistry] 里找到工具执行,再做所有工具共用的收尾
@@ -330,7 +329,6 @@ class ToolDispatcher internal constructor(
             withScreenControl(call.name, successful = { it: ToolExecution -> it.content["ok"] != JsonPrimitive(false) }) {
                 val current = registry[call.name] ?: return@withScreenControl unknown(call.name, parseArgs(call.argsJson))
                 tool = current
-                interfaces.checkAppAccess(current)
                 validated(current, call) { a ->
                     args = a
                     invokeTool(current, a, local)

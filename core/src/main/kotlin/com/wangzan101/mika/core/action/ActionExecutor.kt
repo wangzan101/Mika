@@ -290,6 +290,7 @@ class ActionExecutor(
                 async(timer) {
                     val started = recorder.now()
                     try {
+                        tools.interfaces.checkAppAccess(tools.declared(s.call.name))
                         val raw = exhausted?.let { ToolExecution(it) } ?: timed(s) { reads[i].execute() }
                         ReadResult(raw, timer, recorder.now() - started, null)
                     } catch (e: com.wangzan101.mika.core.device.access.AppAccessDenied) {

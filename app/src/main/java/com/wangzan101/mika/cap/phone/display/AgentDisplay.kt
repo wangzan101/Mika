@@ -203,6 +203,12 @@ class AgentDisplay(
         if (!hasFrame || bmp == null) null else uprightDisplayFrame(bmp, frameGeometry, paint = paint)
     }
 
+    /** 最新一帧转正后缩到宽 [width] 的副本(ChatGPT Skydive 推流用);还没有画面为 null。调用方负责 recycle。 */
+    fun latestFrameScaled(width: Int): Bitmap? = synchronized(frameLock) {
+        val bmp = fullFrame
+        if (!hasFrame || bmp == null || released) null else uprightDisplayFrame(bmp, frameGeometry, width, paint)
+    }
+
     /** 静态页面未触发新帧时，直接从缓存整帧按当前清晰度重新发布缩略预览帧。 */
     private fun refreshPreviewFrame(): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame

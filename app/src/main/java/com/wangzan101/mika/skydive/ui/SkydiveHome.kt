@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +34,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,13 +44,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.wangzan101.mika.ui.theme.MikaIcons
+import kotlinx.coroutines.flow.first
 
 /** 桌面上的一个 App;[english] 是它的英文名(和 [label] 一样时为 null)。 */
 class HomeApp(val packageName: String, val label: String, val icon: Bitmap, val english: String? = null) {
@@ -54,6 +61,9 @@ class HomeApp(val packageName: String, val label: String, val icon: Bitmap, val 
      * 搜索词对不对得上:中文名、英文名、包名任一包含它都算;搜索词里夹着英文名或中文名(比如 Skydive 先打了 WeChat 又补了半个「微」)也算。
      */
     fun matches(query: String): Boolean = homeAppMatches(label, english, packageName, query)
+
+    /** 搜的就是它的全名:排在只沾边的前面(搜「微信」时微信在微信读书前面)。 */
+    fun named(query: String): Boolean = listOfNotNull(label, english).any { it.trim().equals(query.trim(), ignoreCase = true) }
 }
 
 /** [HomeApp.matches] 的规则,单独拿出来好测。 */
@@ -99,12 +109,22 @@ private val Grey = Color(0xFF8E8E93)
  * 常用的不用滑就看得到,别的搜一下就有。[searchRequests] 变了就把光标放进搜索框。
  */
 @Composable
-fun SkydiveHome(apps: List<HomeApp>, recents: List<String>, searchRequests: Int, onOpen: (String) -> Unit) {
+fun SkydiveHome(apps: List<HomeApp>, recents: List<String>, searchRequests: Int, onSearchReady: () -> Unit = {}, onOpen: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(searchRequests) { if (searchRequests > 0) { query = ""; runCatching { focus.requestFocus() } } }
+    val window = LocalWindowInfo.current
+    LaunchedEffect(searchRequests) {
+        if (searchRequests > 0) {
+            query = ""
+            // 窗口先拿到焦点,按键才会送到这里
+            snapshotFlow { window.isWindowFocused }.first { it }
+            runCatching { focus.requestFocus() }
+            withFrameNanos {}
+            onSearchReady()
+        }
+    }
     val q = query.trim()
-    val shown = if (q.isEmpty()) apps else apps.filter { it.matches(q) }
+    val shown = if (q.isEmpty()) apps else apps.filter { it.matches(q) }.sortedByDescending { it.named(q) }
     val recent = if (q.isEmpty()) recents.mapNotNull { p -> apps.firstOrNull { it.packageName == p } } else emptyList()
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
@@ -123,7 +143,10 @@ fun SkydiveHome(apps: List<HomeApp>, recents: List<String>, searchRequests: Int,
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) Text("搜索 App / Search apps", fontSize = 18.sp, color = Grey, maxLines = 1)
                     BasicTextField(query, { query = it }, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
-                        textStyle = TextStyle(fontSize = 18.sp, color = Ink), cursorBrush = SolidColor(Ink))
+                        textStyle = TextStyle(fontSize = 18.sp, color = Ink), cursorBrush = SolidColor(Ink),
+                        // 回车打开排在最前面的那个
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                        keyboardActions = KeyboardActions(onGo = { if (q.isNotEmpty()) shown.firstOrNull()?.let { onOpen(it.packageName) } }))
                 }
             }
         }

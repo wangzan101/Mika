@@ -1,6 +1,7 @@
 package com.wangzan101.mika.cap.phone.skydive
 
 import android.content.Context
+import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.cap.phone.display.AgentDisplay
 import com.wangzan101.mika.core.cap.phone.skydive.SkydiveCredentials
 import com.wangzan101.mika.core.cap.phone.skydive.SkydiveLink
@@ -18,6 +19,9 @@ internal class AndroidSkydivePort(
     private val credentials: suspend (Boolean) -> SkydiveCredentials,
 ) : SkydivePort {
     override suspend fun credentials(fresh: Boolean): SkydiveCredentials = credentials.invoke(fresh)
+
+    override val clientVersion get() = (context.applicationContext as MikaApp).skydiveVersions.current
+    override suspend fun newerClientVersion() = (context.applicationContext as MikaApp).skydiveVersions.fetch()
 
     override suspend fun open(): SkydiveLink {
         val d = display() ?: error("phone screen not ready")

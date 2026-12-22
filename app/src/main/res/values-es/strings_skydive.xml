@@ -9,7 +9,7 @@
     <string name="skydive_signin_note">Not an official OpenAI API for third parties; it may stop working anytime</string>
     <string name="skydive_signin_failed">Sign-in didn’t finish</string>
     <string name="skydive_noplan_title">Esta cuenta no puede usar Skydive</string>
-    <string name="skydive_noplan_body">Por ahora ChatGPT solo abre Skydive a Pro y a los puestos Business Premium; Plus y Business Standard son rechazados. Con una cuenta Business, elige al iniciar sesión el espacio de trabajo donde tienes un puesto Premium.</string>
+    <string name="skydive_noplan_body">Puede que esta cuenta aún no tenga Skydive o que esta versión de Mika sea demasiado antigua. Actualiza Mika e inténtalo de nuevo, o usa otra cuenta. Con una cuenta Business, elige al iniciar sesión el espacio de trabajo donde tienes un puesto.</string>
     <string name="skydive_switch_account">Use another account</string>
     <string name="skydive_hint">Say or type something. Skydive acts right on this screen.</string>
     <string name="skydive_input">Tell Skydive what to do</string>
@@ -58,7 +58,7 @@
     <string name="skydive_signin_pause">Pause anytime; touch the screen to take over</string>
     <string name="skydive_signin_pause_eg">No quota is used while paused</string>
     <string name="skydive_signin_own">Uses your own ChatGPT account</string>
-    <string name="skydive_signin_own_eg">Requiere ChatGPT Pro o un puesto Business Premium; Plus aún no es compatible</string>
+    <string name="skydive_signin_own_eg">Funciona con cuentas Pro, Plus y Business que tengan Skydive</string>
     <string name="skydive_signin_retry">Try again</string>
     <string name="skydive_entry">Use ChatGPT Skydive in Mika</string>
     <string name="skydive_entry_new">New</string>

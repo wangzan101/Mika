@@ -43,6 +43,7 @@ import kotlin.coroutines.resumeWithException
  * 画面按长边 [MAX_LONG_EDGE] 缩小、宽高对齐到 16;模型的坐标按这个大小给。
  */
 internal object SkydiveWebRtc {
+    private val TYPES = Regex("\"type\":\"([a-z_.]+)\"")
     private const val TAG = "SkydiveWebRtc"
     /** 推给 Skydive 的画面长边:再小字和图标在它眼里只有十几像素,容易认错、点偏。 */
     const val MAX_LONG_EDGE = 1280
@@ -217,8 +218,8 @@ internal object SkydiveWebRtc {
                     if (buffer.binary) return
                     val bytes = ByteArray(buffer.data.remaining()).also { buffer.data.get(it) }
                     val text = String(bytes, Charsets.UTF_8)
-                    // 只记消息类型,不记内容(里面可能有用户要它打的字)
-                    android.util.Log.d(TAG, "recv " + (Regex("\"type\":\"([a-z_.]+)\"").find(text)?.groupValues?.get(1) ?: "?"))
+                    // 只记消息和指令的类型,不记内容(里面可能有用户要它打的字);协议里多了没见过的指令,从这里看得出来
+                    android.util.Log.d(TAG, "recv " + TYPES.findAll(text).joinToString(" ") { it.groupValues[1] }.ifEmpty { "?" }.take(300))
                     messages.trySend(text)
                 }
             })

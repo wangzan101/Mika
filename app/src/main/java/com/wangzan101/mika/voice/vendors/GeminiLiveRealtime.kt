@@ -255,6 +255,8 @@ internal class GeminiLiveSession(
     /** Outstanding tool calls: call id to tool name, so [sendToolResult] can name the response. */
     private val pendingToolCalls = mutableMapOf<String, String>()
     private var toolCallCounter = 0
+    /** 合成的 callId 的前缀,每次连接一个新值:通话重试会新建会话,而安全闸按 callId 认重放、跨重试不重置(同 CascadeVoiceSession 的 sessionTag)。 */
+    private val callIdTag = java.util.UUID.randomUUID().toString().take(8)
 
     /** Single consumer; the terminal event arrives after the channel closes. */
     override val events: Flow<VolcRealtimeEvent> = flow {
@@ -370,7 +372,7 @@ internal class GeminiLiveSession(
     private fun emitFunctionCall(call: JsonObject?) {
         val name = call?.string("name") ?: return
         userTurn.onToolCall()
-        val id = call.string("id") ?: "gemini-tool-%d".format(++toolCallCounter)
+        val id = call.string("id") ?: "gemini-$callIdTag-%d".format(++toolCallCounter)
         pendingToolCalls[id] = name
         publish(VolcRealtimeEvent.FunctionCall(id, name, (call["args"] as? JsonObject) ?: JsonObject(emptyMap())))
     }

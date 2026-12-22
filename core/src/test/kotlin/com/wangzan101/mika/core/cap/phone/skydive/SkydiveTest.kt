@@ -313,4 +313,19 @@ class SkydiveLiveTest {
         org.junit.Assert.assertEquals(1, screen.calls.size)
         live.close(); scope.cancel(); server.shutdown()
     }
+
+    /**
+     * 取令牌时要刷新,刷新遇上断网、令牌接口 5xx 这类不是「要重新登录」的失败:按连不上处理(Ended/Failed、带着原因),
+     * 不能让异常从 start() 飞出去——实时操控页的 connect 协程没有异常处理器,飞出去就是崩溃(任务那条路外面有 ToolDispatcher 兜着)。
+     */
+    @Test fun tokenRefreshFailureEndsAsFailedInsteadOfEscaping() = runBlocking {
+        val port = object : SkydivePort {
+            override val http = OkHttpClient()
+            override suspend fun credentials(fresh: Boolean): SkydiveCredentials = throw IllegalStateException("token http_500")
+            override suspend fun open(): SkydiveLink = throw AssertionError("must not open a session")
+        }
+        val live = SkydiveLive(port, FakeScreen(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default), url = "http://127.0.0.1:1/sd")
+        org.junit.Assert.assertFalse(live.start())
+        assertEquals(SkydiveLive.State.Ended(SkydiveEnd.Failed, "token http_500"), live.state.value)
+    }
 }

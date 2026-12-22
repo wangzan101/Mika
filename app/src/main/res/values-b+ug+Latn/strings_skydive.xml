@@ -9,7 +9,7 @@
     <string name="skydive_signin_note">Not an official OpenAI API for third parties; it may stop working anytime</string>
     <string name="skydive_signin_failed">Sign-in didn’t finish</string>
     <string name="skydive_noplan_title">Bu hésabat Skydive ni ishlitelmeydu</string>
-    <string name="skydive_noplan_body">ChatGPT hazir Skydive ni peqet Pro we Business Premium orunlirighila achqan; Plus we Business Standard ret qilinidu. Business hésabati bolsa, kirgende Premium orningiz bar xizmet boshluqini tallang.</string>
+    <string name="skydive_noplan_body">Bu hésabatqa Skydive téxi échilmighan yaki Mika neshri bek kona bolushi mumkin. Mika ni yéngilap qayta sinang yaki bashqa hésabat ishliting. Business hésabati bolsa, kirgende orningiz bar xizmet boshluqini tallang.</string>
     <string name="skydive_switch_account">Use another account</string>
     <string name="skydive_hint">Say or type something. Skydive acts right on this screen.</string>
     <string name="skydive_input">Tell Skydive what to do</string>
@@ -58,7 +58,7 @@
     <string name="skydive_signin_pause">Pause anytime; touch the screen to take over</string>
     <string name="skydive_signin_pause_eg">No quota is used while paused</string>
     <string name="skydive_signin_own">Uses your own ChatGPT account</string>
-    <string name="skydive_signin_own_eg">ChatGPT Pro yaki Business Premium orni kérek; Plus hazirche qollimaydu</string>
+    <string name="skydive_signin_own_eg">Skydive échilghan Pro, Plus we Business hésabatlirida ishleydu</string>
     <string name="skydive_signin_retry">Try again</string>
     <string name="skydive_entry">Use ChatGPT Skydive in Mika</string>
     <string name="skydive_entry_new">New</string>

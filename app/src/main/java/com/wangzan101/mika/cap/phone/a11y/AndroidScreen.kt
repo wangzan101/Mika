@@ -225,6 +225,7 @@ class AndroidScreen(
     override suspend fun idleScroll(fraction: Double): Boolean = actions.idleScroll(fraction)
     override suspend fun back(): ActionResult = keyed { actions.back() }
     override suspend fun pressKey(keyCode: Int): ActionResult = keyed { actions.pressKey(keyCode) }
+    override suspend fun pressChord(modifiers: Set<com.wangzan101.mika.core.screen.uistate.KeyModifier>, keyCode: Int): ActionResult = keyed { actions.pressChord(modifiers, keyCode) }
 
 
     /** 打字 / 粘贴 / 清空,见 [TextInput]。 */

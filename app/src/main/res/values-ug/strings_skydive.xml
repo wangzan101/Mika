@@ -9,7 +9,7 @@
     <string name="skydive_signin_note">Not an official OpenAI API for third parties; it may stop working anytime</string>
     <string name="skydive_signin_failed">Sign-in didn’t finish</string>
     <string name="skydive_noplan_title">بۇ ھېسابات Skydive نى ئىشلىتەلمەيدۇ</string>
-    <string name="skydive_noplan_body">ChatGPT ھازىر Skydive نى پەقەت Pro ۋە Business Premium ئورۇنلىرىغىلا ئاچقان؛ Plus ۋە Business Standard رەت قىلىنىدۇ. Business ھېساباتى بولسا، كىرگەندە Premium ئورنىڭىز بار خىزمەت بوشلۇقىنى تاللاڭ.</string>
+    <string name="skydive_noplan_body">بۇ ھېساباتقا Skydive تېخى ئېچىلمىغان ياكى Mika نەشرى بەك كونا بولۇشى مۇمكىن. Mika نى يېڭىلاپ قايتا سىناڭ ياكى باشقا ھېسابات ئىشلىتىڭ. Business ھېساباتى بولسا، كىرگەندە ئورنىڭىز بار خىزمەت بوشلۇقىنى تاللاڭ.</string>
     <string name="skydive_switch_account">Use another account</string>
     <string name="skydive_hint">Say or type something. Skydive acts right on this screen.</string>
     <string name="skydive_input">Tell Skydive what to do</string>
@@ -58,7 +58,7 @@
     <string name="skydive_signin_pause">Pause anytime; touch the screen to take over</string>
     <string name="skydive_signin_pause_eg">No quota is used while paused</string>
     <string name="skydive_signin_own">Uses your own ChatGPT account</string>
-    <string name="skydive_signin_own_eg">ChatGPT Pro ياكى Business Premium ئورنى كېرەك؛ Plus ھازىرچە قوللىمايدۇ</string>
+    <string name="skydive_signin_own_eg">Skydive ئېچىلغان Pro، Plus ۋە Business ھېساباتلىرىدا ئىشلەيدۇ</string>
     <string name="skydive_signin_retry">Try again</string>
     <string name="skydive_entry">Use ChatGPT Skydive in Mika</string>
     <string name="skydive_entry_new">New</string>

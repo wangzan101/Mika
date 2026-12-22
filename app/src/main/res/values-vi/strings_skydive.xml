@@ -9,7 +9,7 @@
     <string name="skydive_signin_note">Not an official OpenAI API for third parties; it may stop working anytime</string>
     <string name="skydive_signin_failed">Sign-in didn’t finish</string>
     <string name="skydive_noplan_title">Tài khoản này không dùng được Skydive</string>
-    <string name="skydive_noplan_body">Hiện ChatGPT chỉ mở Skydive cho Pro và ghế Business Premium; Plus và Business Standard sẽ bị từ chối. Với tài khoản Business, khi đăng nhập hãy chọn không gian làm việc mà bạn có ghế Premium.</string>
+    <string name="skydive_noplan_body">Có thể tài khoản này chưa được mở Skydive, hoặc phiên bản Mika quá cũ. Hãy cập nhật Mika rồi thử lại, hoặc dùng tài khoản khác. Với tài khoản Business, khi đăng nhập hãy chọn không gian làm việc mà bạn có ghế.</string>
     <string name="skydive_switch_account">Use another account</string>
     <string name="skydive_hint">Say or type something. Skydive acts right on this screen.</string>
     <string name="skydive_input">Tell Skydive what to do</string>
@@ -58,7 +58,7 @@
     <string name="skydive_signin_pause">Pause anytime; touch the screen to take over</string>
     <string name="skydive_signin_pause_eg">No quota is used while paused</string>
     <string name="skydive_signin_own">Uses your own ChatGPT account</string>
-    <string name="skydive_signin_own_eg">Cần ChatGPT Pro hoặc ghế Business Premium; Plus chưa được hỗ trợ</string>
+    <string name="skydive_signin_own_eg">Dùng được với tài khoản Pro, Plus và Business đã được mở Skydive</string>
     <string name="skydive_signin_retry">Try again</string>
     <string name="skydive_entry">Use ChatGPT Skydive in Mika</string>
     <string name="skydive_entry_new">New</string>

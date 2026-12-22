@@ -62,7 +62,6 @@ internal class CallPcmBridge(
         val finished = CompletableDeferred<Unit>()
         val toolJobs = ConcurrentHashMap<String, Job>()
         var dtmfToolJob: Job? = null
-        fun hasActiveToolJobs() = toolJobs.values.any { it.isActive }
         fun launchTool(callId: String, block: suspend () -> Unit): Job {
             val job = launch(start = CoroutineStart.LAZY) { block() }
             toolJobs[callId] = job
@@ -76,7 +75,8 @@ internal class CallPcmBridge(
         var farewellWaiter: Job? = null
         fun cancelFarewellWaiter() { farewellWaiter?.cancel(); farewellWaiter = null }
         fun checkFarewell() {
-            if (hasActiveToolJobs()) return
+            // 只有拨号键要等它按完;前台工具不挡自然挂断,它做完不会再来查一次
+            if (dtmfToolJob != null) return
             val fence = farewell.takeFence() ?: return
             farewellWaiter = launch {
                 if (awaitFarewellDrain(fence) && commitDrainedFarewell(commitFarewell)) finished.complete(Unit)
@@ -250,7 +250,7 @@ internal class CallPcmBridge(
                                 if (digits.isEmpty() || digits.length > 32 ||
                                     digits.any { it !in "0123456789*#" }) {
                                     reply(CallDtmfResult.rejected("invalid_digits"))
-                                } else if (dtmfToolJob?.isActive == true) {
+                                } else if (dtmfToolJob != null) { // 被取消的那次还没停下来也算在按
                                     reply(CallDtmfResult.rejected("busy", digits.length))
                                 } else {
                                     val job = launchTool(event.callId) {

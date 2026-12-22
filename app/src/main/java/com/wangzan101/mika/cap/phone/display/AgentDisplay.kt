@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.display
 
+import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.diag.MikaLog
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -84,6 +85,7 @@ class AgentDisplay(
             throw IllegalStateException("createDisplay failed")
         }
         displayId = id
+        ScreenAccessibility.eventClock(displayId)
         reader.setOnImageAvailableListener({ schedule() }, handler)
         // 建屏期间可能已经有帧排进来;先有正确的屏号,再处理这些帧。
         handler.post { schedule() }
@@ -221,6 +223,7 @@ class AgentDisplay(
     fun release() {
         if (released) return
         released = true
+        ScreenAccessibility.releaseDisplayClock(displayId)
         runCatching { shell.releaseDisplay(displayId) }
         closeLocal()
         _frames.value = null

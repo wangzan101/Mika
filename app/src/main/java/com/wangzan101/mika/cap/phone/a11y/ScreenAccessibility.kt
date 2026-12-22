@@ -212,15 +212,27 @@ open class ScreenAccessibility : AccessibilityService() {
     suspend fun gesture(displayId: Int, paths: List<Path>, durationMs: Long): Boolean =
         gestureResult(displayId, paths, durationMs).sent
 
-    /** 在落指前的停顿之前取一次,包括等待主线程和换通道的时间。 */
-    internal fun gestureWindow(displayId: Int): () -> Boolean {
+    /**
+     * 在落指前的停顿之前取一次:真要落指时,[points] 底下还是不是原来的窗口。
+     * 这块屏没有窗口事件就不用再看;有事件(弹提示、收键盘、别处开关窗口)也只在落点底下真换了窗口时才作废,
+     * 不因为屏上有动静就不点。读不到窗口时照常点。
+     */
+    internal fun gestureWindow(displayId: Int, points: List<Pair<Int, Int>>): () -> Boolean {
         val service = instance.value
-        val current = service?.gestureWindows?.snapshot(displayId)
-        return { instance.value === service && current?.invoke() != false }
+        val quiet = service?.gestureWindows?.snapshot(displayId)
+        val before = windowsUnder(displayId, points)
+        return { (instance.value === service && quiet?.invoke() != false) || sameTarget(before, windowsUnder(displayId, points)) }
+    }
+
+    /** 每个点上最上面的窗口编号;没有窗口为 null。无障碍浮层让注入的手势穿过去,不算。 */
+    private fun windowsUnder(displayId: Int, points: List<Pair<Int, Int>>): List<Int?> {
+        val rect = android.graphics.Rect()
+        val windows = windowsOn(displayId).filter { it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }.sortedByDescending { it.layer }
+        return points.map { (x, y) -> windows.firstOrNull { it.getBoundsInScreen(rect); rect.contains(x, y) }?.id }
     }
 
     internal suspend fun gestureResult(
-        displayId: Int, paths: List<Path>, durationMs: Long, valid: () -> Boolean = gestureWindow(displayId),
+        displayId: Int, paths: List<Path>, durationMs: Long, valid: () -> Boolean = { true },
     ): GestureDelivery = dispatch(displayId, paths.map { GestureDescription.StrokeDescription(it, 0, durationMs.coerceAtLeast(1)) }, valid)
 
     /** 在同一点上连点 [count] 下(一次手势里先后几笔)。 */
@@ -228,7 +240,7 @@ open class ScreenAccessibility : AccessibilityService() {
         tapsResult(displayId, x, y, count, holdMs, gapMs).sent
 
     internal suspend fun tapsResult(
-        displayId: Int, x: Float, y: Float, count: Int, holdMs: Long, gapMs: Long, valid: () -> Boolean = gestureWindow(displayId),
+        displayId: Int, x: Float, y: Float, count: Int, holdMs: Long, gapMs: Long, valid: () -> Boolean = gestureWindow(displayId, listOf(x.toInt() to y.toInt())),
     ): GestureDelivery {
         val at = Path().apply { moveTo(x, y) }
         val strokes = (0 until count).map { i -> GestureDescription.StrokeDescription(at, i * (holdMs + gapMs), holdMs.coerceAtLeast(1)) }
@@ -259,7 +271,13 @@ open class ScreenAccessibility : AccessibilityService() {
                 override fun onCancelled(gestureDescription: GestureDescription) = done(false)
             }, null)
         }
-        if (result == GestureDelivery.UNCONFIRMED) MikaLog.w(TAG, "gesture delivery unconfirmed on display $displayId")
+        if (result != GestureDelivery.UNCONFIRMED) return result
+        // 一直没回音,而服务在这期间被重新绑定了:这次手势其实被系统丢了,报没发出去,让调用方换通道再试
+        if (instance.value !== service) {
+            MikaLog.w(TAG, "gesture dropped: accessibility service disconnected while dispatching")
+            return GestureDelivery.NOT_SENT
+        }
+        MikaLog.w(TAG, "gesture delivery unconfirmed on display $displayId")
         return result
     }
 

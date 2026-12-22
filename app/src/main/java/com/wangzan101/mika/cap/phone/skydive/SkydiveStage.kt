@@ -9,14 +9,20 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.cap.phone.PhoneServices
+import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.cap.phone.display.AgentDisplay
 import com.wangzan101.mika.core.cap.phone.skydive.SkydiveCredentials
+import com.wangzan101.mika.core.cap.phone.skydive.SkydiveLauncher
 import com.wangzan101.mika.core.cap.phone.skydive.SkydivePort
 import com.wangzan101.mika.core.screen.uistate.ActionResult
+import com.wangzan101.mika.core.screen.uistate.CHORD_UNSUPPORTED
+import com.wangzan101.mika.core.screen.uistate.DOUBLE_TAP_GAP_MS
+import com.wangzan101.mika.core.screen.uistate.KeyModifier
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
 import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.shell.IMikaShell
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -71,9 +77,15 @@ internal class SkydiveStage private constructor(
             // 主页键在副屏上会把桌面叫到用户的主屏:这块屏的「主页」是 Mika 的桌面页
             when (keyCode) {
                 KeyEvent.KEYCODE_HOME -> io { showHome() }
-                KeyEvent.KEYCODE_SEARCH -> io { showHome(search = true) }
                 else -> io { shell.injectKey(displayId, keyCode) }.also { keepSomethingShown() }
             }
+        override suspend fun pressChord(modifiers: Set<KeyModifier>, keyCode: Int): ActionResult =
+            if (modifiers != setOf(KeyModifier.Control)) ActionResult.Failed(CHORD_UNSUPPORTED)
+            else io { shell.injectCtrlKey(displayId, keyCode) >= 1 }
+        override suspend fun doubleTapXY(x: Int, y: Int) = io {
+            val (tx, ty) = snapped(x, y)
+            shell.injectTap(displayId, tx, ty) && run { Thread.sleep(DOUBLE_TAP_GAP_MS); shell.injectTap(displayId, tx, ty) }
+        }
         override suspend fun openApp(packageName: String, cold: Boolean) = io { openAppNow(packageName) }
         override suspend fun waitStable(timeoutMs: Long) = true
         override suspend fun listApps(): List<Pair<String, String>> = emptyList()
@@ -178,8 +190,8 @@ internal class SkydiveStage private constructor(
         return io { shell.injectStroke(displayId, IntArray(pts.size) { pts[it].first }, IntArray(pts.size) { pts[it].second }, times) }
     }
 
-    private suspend fun io(block: () -> Boolean): ActionResult = withContext(Dispatchers.IO) {
-        val ok = runCatching(block).onFailure { MikaLog.w(TAG, "shell call failed: ${it.javaClass.simpleName}") }.getOrDefault(false)
+    private suspend fun io(block: suspend () -> Boolean): ActionResult = withContext(Dispatchers.IO) {
+        val ok = runCatching { block() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; MikaLog.w(TAG, "shell call failed: ${it.javaClass.simpleName}") }.getOrDefault(false)
         if (ok) ActionResult.Ok() else ActionResult.Failed("inject_failed")
     }
 
@@ -200,6 +212,22 @@ internal class SkydiveStage private constructor(
         val r = shell.runSystemCommand(displayId, "am start --display $displayId -n $component -f 0x10000000$extra")
         r?.getInt("exitCode", -1) == 0
     }.getOrDefault(false)
+
+    @Volatile private var searchReady: CompletableDeferred<Unit>? = null
+
+    /** 桌面页的搜索框拿到焦点、可以打字了(桌面页自己来说)。 */
+    fun onSearchReady() { searchReady?.complete(Unit) }
+
+    /** 这块屏的桌面。进搜索时等到搜索框真拿到焦点再返回:它常常紧接着就打字,早了字会丢。 */
+    private val launcher = SkydiveLauncher { search ->
+        val ready = CompletableDeferred<Unit>().also { searchReady = it }
+        io {
+            showHome(search) && run {
+                if (search) withTimeoutOrNull(SEARCH_FOCUS_MS) { ready.await() }
+                true
+            }
+        }
+    }
 
     /** 用户在页面上点了一下([nx]、[ny] 是 0–1 的比例)。 */
     /** 用户自己点:点在哪就是哪,不吸附。 */
@@ -222,6 +250,9 @@ internal class SkydiveStage private constructor(
     fun port(http: OkHttpClient, credentials: suspend (Boolean) -> SkydiveCredentials, mic: Boolean): SkydivePort = object : SkydivePort {
         override val http = http
         override suspend fun credentials(fresh: Boolean) = credentials(fresh)
+        override val launcher = this@SkydiveStage.launcher
+        override val clientVersion get() = (context.applicationContext as MikaApp).skydiveVersions.current
+        override suspend fun newerClientVersion() = (context.applicationContext as MikaApp).skydiveVersions.fetch()
         override suspend fun open() = SkydiveWebRtc.open(context, width, height, mic = mic) { w -> display.latestFrameScaled(w) }
     }
 
@@ -234,6 +265,8 @@ internal class SkydiveStage private constructor(
 
     companion object {
         private const val TAG = "SkydiveStage"
+        /** 等搜索框拿到焦点最多这么久。 */
+        private const val SEARCH_FOCUS_MS = 1_200L
         /** 桌面页的 intent extra:打开时直接进搜索。 */
         const val EXTRA_SEARCH = "skydive_search"
         @Volatile var current: SkydiveStage? = null

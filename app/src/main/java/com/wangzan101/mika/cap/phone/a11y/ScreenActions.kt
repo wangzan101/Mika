@@ -99,7 +99,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
 
     // 双击只能是一次手势里的两笔:分两次下发,中间的回调延迟可能超过系统认双击的时限
     internal suspend fun doubleTapAt(at: Pair<Int, Int>): GestureDelivery {
-        val valid = screen.gestureTarget()
+        val valid = screen.gestureTarget(at)
         delay(screen.pacing.approach())
         return screen.a11y.tapsResult(
             screen.displayId, at.first.toFloat(), at.second.toFloat(), 2, screen.pacing.doublePress(), screen.pacing.doubleGap(), valid,
@@ -117,7 +117,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified {
             // 一根手指照着画好的路径走,按节奏排快慢;几根手指一起动的只让时长浮动一点
             if (paths.size == 1) return@verified screen.drag(paths.single(), durationMs, bow = false)
-            val valid = screen.gestureTarget()
+            val valid = screen.gestureTarget(*paths.map { it.first() }.toTypedArray())
             delay(screen.pacing.approach())
             screen.a11y.gestureResult(screen.displayId, paths.map(screen::pathOf), screen.pacing.duration(durationMs), valid)
         }
@@ -185,6 +185,13 @@ internal class ScreenActions(private val screen: AndroidScreen) {
     suspend fun pressKey(keyCode: Int): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         screen.verified { screen.injectKey(keyCode).delivery() }
+    }
+
+    /** 内置助手现在只会按住 Ctrl。 */
+    suspend fun pressChord(modifiers: Set<com.wangzan101.mika.core.screen.uistate.KeyModifier>, keyCode: Int): ActionResult = withContext(Dispatchers.IO) {
+        if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
+        if (modifiers != setOf(com.wangzan101.mika.core.screen.uistate.KeyModifier.Control)) return@withContext ActionResult.Failed(com.wangzan101.mika.core.screen.uistate.CHORD_UNSUPPORTED)
+        screen.verified { (screen.injectCtrlKey(keyCode) >= com.wangzan101.mika.cap.phone.shell.AsciiTextKeys.DISPATCHED).delivery() }
     }
 
     private suspend fun touchIn(rect: Rect): GestureDelivery =

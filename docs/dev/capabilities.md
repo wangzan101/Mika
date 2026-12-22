@@ -226,17 +226,17 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 
 ### ChatGPT Skydive
 
-用户自己的 ChatGPT 账号(Mika 不预先按套餐拦,以 ChatGPT 回的为准;目前服务端只放行 Pro 和 Business Premium 席位,Plus、Business Standard 握手返回 403,页面写明这一点并给「重新连接」和「换一个账号」)接 OpenAI 的实时操作模型 Skydive:画面经 WebRTC 推过去,它回桌面鼠标键盘指令,Mika 换成触屏执行。Skydive 没有开放给第三方的接口,登录借用 Codex CLI 的公开 OAuth client(回调固定 `http://localhost:1455/auth/callback`),请求头按 OpenAI 自己的 macOS 客户端写,随时可能失效;默认没有,用户登录了才有。
+用户自己的 ChatGPT 账号(Mika 不预先按套餐拦,以 ChatGPT 回的为准;被拒 403 时可能是账号没有 Skydive,也可能是请求头里的客户端版本 `SkydiveProtocol.CLIENT_VERSION` 太旧——Plus 开放后旧版本号仍一律 403,换成新的才放行——两者应答相同,页面两种都提示;被拒时 `SkydiveClientVersions` 会去读仓库 main 上的 `docs/skydive-client.json`,有更新的版本号就记下并重试一次,所以官方客户端升级后改这个文件就行,不用发版,并给「重新连接」和「换一个账号」)接 OpenAI 的实时操作模型 Skydive:画面经 WebRTC 推过去,它回桌面鼠标键盘指令,Mika 换成触屏执行。Skydive 没有开放给第三方的接口,登录借用 Codex CLI 的公开 OAuth client(回调固定 `http://localhost:1455/auth/callback`),请求头按 OpenAI 自己的 macOS 客户端写,随时可能失效;默认没有,用户登录了才有。
 
-- 协议、指令换算、会话:`core/cap/phone/skydive/`(`SkydiveProtocol` 消息格式,`SkydiveDriver` 鼠标语义换触屏,`SkydiveSession` 任务里的一次性会话,`SkydiveLive` 实时操控页的常驻会话,`SkydiveSignIn` 登录与刷新)。
+- 协议、指令换算、会话:`core/cap/phone/skydive/`(`SkydiveProtocol` 消息格式,`SkydiveDriver` 鼠标语义换触屏,`SkydiveConnection` 握手、收消息、执行并回执,下面两种会话共用,`SkydiveSession` 任务里的一次性会话,`SkydiveLive` 实时操控页的常驻会话,`SkydiveSignIn` 登录与刷新)。
 - 安卓一侧:`app/cap/phone/skydive/`。`SkydiveWebRtc` 用 libwebrtc 推 H.264(编码器按 `org.webrtc.AnyH264EncoderFactory` 挑手机上有的 AVC 编码器,硬件优先;原生库只带 arm64-v8a,别的架构不提供 Skydive);`SkydiveStage` 是实时操控页自己的虚拟屏,指令和用户触摸都由内置助手直接注入,不走任务那套核实;令牌加密存在 `settings/SkydiveAccountStore`。
 - 任务里:登录了就有 `skydive_operate`(能力 id `skydive`),模型把手机屏上的一段操作整段交给它;用不了(套餐、登录失效)时回到普通手机工具。
 - 实时操控页(页面 `Route.Skydive`,`skydive/ui/SkydiveScreen.kt`,聊天页右上角 ⋯ 进入,设计稿 `docs/design/prototypes/2026-12-21-skydive-voice-v7.html`):独立一页、不进聊天记录;白底,虚拟屏上除了 Skydive 的手指(小黑箭头)什么都不放,状态写在屏下面两行。
-  - 虚拟屏上先放 Mika 的桌面页 `SkydiveHomeActivity`:顶上搜索框(中文名、英文名、包名都认;Skydive 按 Cmd+空格 直接进搜索)、一行「最近用过」(`SkydiveRecents`)、下面三列全部 App,整格可点。打字时话里点了 App 名(取最长,中英文名都认)就由内置助手直接打开(`NamedApp.kt`)。
+  - 虚拟屏上先放 Mika 的桌面页 `SkydiveHomeActivity`:顶上搜索框(中文名、英文名、包名都认;Skydive 按 Cmd+空格 直接进搜索)、一行「最近用过」(`SkydiveRecents`)、下面三列全部 App,整格可点。搜索后按回车打开排在最前面的那个。打字时话里提到了装着的 App,就把准确名字附给 Skydive(`NamedApp.kt`),开不开由它按意思决定。
   - 底部:左边打字,中间一颗主按钮管会话(在听点了暂停、干活点了停下、暂停点了继续),右边全屏(虚拟屏铺满,顶部一条半透明胶囊显示状态)。「点中间暂停」只教前 3 次(`SkydiveTeach`)。
   - 暂停是真正断开 Skydive(不推画面、不耗额度),虚拟屏留着;2 分钟没动静、Mika 退到后台也自动暂停,后者回来自动续上(`SkydiveController`)。
-  - 每次连上先发一条只给它看的说明(`SkydiveProtocol.PHONE_PRIMER`):这是安卓手机;点了输入框直接打字(虚拟屏上不弹键盘、不显示光标,它看不到就不敢打字);发消息点发送按钮;返回用左上角箭头。任务里的 `skydive_operate` 同样带上。
-  - 执行:滑动按距离定时长、终点停一下再抬手(不甩,`SkydiveDriver.settledStroke`);点在空白时靠到 24dp 内最近的可点控件(`TapSnap`);打字先用无障碍对焦点输入框粘贴、再直接写、最后才 Ctrl+V。
+  - 每次连上先发一条只给它看的说明(`SkydiveProtocol.phonePrimer`):这是安卓手机;点了输入框直接打字(虚拟屏上不弹键盘、不显示光标,它看不到就不敢打字);发消息点发送按钮;返回用左上角箭头。任务里的 `skydive_operate` 同样带上;怎么开 App 那句按这块屏有没有自己的桌面(`SkydivePort.launcher`)给,任务的屏没有。
+  - 执行:滑动按距离定时长、终点停一下再抬手(不甩,`SkydiveDriver.settledStroke`);点在空白时靠到 24dp 内最近的可点控件(`TapSnap`);打字先用无障碍对焦点输入框粘贴、再直接写、最后才 Ctrl+V。快捷键它分三条发(`computer.hold` cmd、`computer.press` character=a、`computer.release`,release 和松开鼠标是同一条;系统快捷键按名字发,如 `computer.hotkey` name=spotlight),走 `ScreenPort.pressChord`(Cmd 当 Ctrl;内置助手目前只会按住 Ctrl),按不了就回失败,不把字符打进输入框。
   - Skydive 在这个模式下不开口说话(实测没有声音),声音开关只在右上角 ⋯ 里。
 
 ## web:内置浏览器

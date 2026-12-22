@@ -6,11 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.lifecycle.lifecycleScope
 import com.wangzan101.mika.cap.phone.skydive.SkydiveRecents
 import com.wangzan101.mika.cap.phone.skydive.SkydiveStage
 import com.wangzan101.mika.skydive.ui.SkydiveHome
 import com.wangzan101.mika.skydive.ui.launchableApps
 import com.wangzan101.mika.ui.theme.MikaTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 实时操控页那块虚拟屏上的「桌面」:顶上一个搜索框、一行最近用过,下面是手机上能打开的全部 App;点哪个就在这块屏上打开哪个。
@@ -30,13 +34,16 @@ class SkydiveHomeActivity : ComponentActivity() {
         val recents = SkydiveRecents.list(this)
         setContent {
             MikaTheme(dark = false) {
-                SkydiveHome(apps, recents, searchRequests.intValue) { pkg ->
-                    val stage = SkydiveStage.current
-                    if (stage == null || !stage.openAppNow(pkg)) {
-                        packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }
-                }
+                SkydiveHome(apps, recents, searchRequests.intValue, onSearchReady = { SkydiveStage.current?.onSearchReady() }, onOpen = ::open)
             }
+        }
+    }
+
+    /** 启动 App 要等一会儿,不能占着主线程:按键注入在等这一下处理完,等久了会被当成没按成。 */
+    private fun open(pkg: String) {
+        lifecycleScope.launch {
+            val opened = withContext(Dispatchers.IO) { SkydiveStage.current?.openAppNow(pkg) == true }
+            if (!opened) packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
     }
 

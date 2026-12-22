@@ -79,15 +79,16 @@ internal suspend fun AndroidScreen.tapAt(x: Int, y: Int): GestureDelivery = touc
 internal suspend fun AndroidScreen.holdAt(at: Pair<Int, Int>, holdMs: Long): GestureDelivery =
     drag(listOf(at, at), holdMs.coerceAtLeast(1), bow = false)
 
-internal fun AndroidScreen.gestureTarget(): () -> Boolean {
+/** 落指前的停顿之前记下 [points] 各落在哪个窗口;真要落指时还是那个窗口才点(见 [ScreenAccessibility.gestureWindow])。 */
+internal fun AndroidScreen.gestureTarget(vararg points: Pair<Int, Int>): () -> Boolean {
     val id = displayId
-    val current = a11y.gestureWindow(id)
+    val current = a11y.gestureWindow(id, points.asList())
     return { id >= 0 && id == displayId && !handedOver() && current() }
 }
 
 /** 在这一点上点一下:先停一会儿再落指,按住随机的一小会儿。无障碍手势不行时由内置助手注入触摸。 */
 internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): GestureDelivery {
-    val valid = gestureTarget()
+    val valid = gestureTarget(at)
     val (x, y) = at
     delay(pacing.approach())
     val press = pacing.press()
@@ -110,7 +111,7 @@ internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): GestureDelivery {
  * 助手注不了时退回无障碍手势沿同一条弧线走(系统按路径匀速走,只少了快慢)。不加节奏时和以前一样:无障碍手势按给定时长匀速走折线。
  */
 internal suspend fun AndroidScreen.drag(points: List<Pair<Int, Int>>, durationMs: Long, bow: Boolean): GestureDelivery {
-    val valid = gestureTarget()
+    val valid = gestureTarget(points.first())
     if (!pacing.paced) return a11y.gestureResult(displayId, listOf(pathOf(points)), durationMs, valid)
     delay(pacing.approach())
     val stroke = pacing.stroke(points.map { it.first.toDouble() to it.second.toDouble() }, durationMs, bow, screenWidth to screenHeight)

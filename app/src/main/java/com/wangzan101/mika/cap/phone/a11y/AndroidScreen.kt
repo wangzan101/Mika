@@ -168,7 +168,10 @@ class AndroidScreen(
     internal fun treeHash() = capture.treeHash()
 
     suspend fun accessPackages(): List<String?> = capture.accessPackages()
-    suspend fun ensureDisplay() { capture.ensureDisplay() }
+    override suspend fun ensureDisplay(): ActionResult {
+        capture.ensureDisplay()
+        return ActionResult.Ok()
+    }
 
     // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
     override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }
@@ -225,6 +228,7 @@ class AndroidScreen(
     override suspend fun idleScroll(fraction: Double): Boolean = actions.idleScroll(fraction)
     override suspend fun back(): ActionResult = keyed { actions.back() }
     override suspend fun pressKey(keyCode: Int): ActionResult = keyed { actions.pressKey(keyCode) }
+    override suspend fun pressChord(modifiers: Set<com.wangzan101.mika.core.screen.uistate.KeyModifier>, keyCode: Int): ActionResult = keyed { actions.pressChord(modifiers, keyCode) }
 
 
     /** 打字 / 粘贴 / 清空,见 [TextInput]。 */
@@ -330,7 +334,7 @@ class AndroidScreen(
             screenWidth, screenHeight,
             quiet = { q, cap -> eventClock().let { it.mark(); it.awaitQuiet(q, cap) } },
             // 慢拖:按节奏走时末尾减速到停、松手不甩,免得转过头;慢拖拖不动时换成快快划一下
-            drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false) == GestureDelivery.COMPLETED },
+            drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false).sent },
             ocr = { readVisibleText() },
             imeShown = { textInput.imeBox() != null },
             back = { injectKey(KeyEvent.KEYCODE_BACK) },
@@ -431,8 +435,9 @@ class AndroidScreen(
         val clock = eventClock()
         clock.mark()
         var delivery = StepTimer.measure(StepTimer.Part.Gesture) { action() }
+        if (delivery == GestureDelivery.BLOCKED) return ActionResult.Failed("action_failed", "The window under the target changed before the touch landed, so nothing was touched. Read the screen again.")
         val changed = if (delivery.sent) {
-            val retry: (suspend () -> Boolean)? = if (backup != null && delivery == GestureDelivery.COMPLETED) {
+            val retry: (suspend () -> Boolean)? = if (backup != null) {
                 {
                     if (!handedOver() && ScreenReader.topPackage(windows()) == beforePkg && textInput.imeBounds() == beforeIme) {
                         delivery = backup(clock)

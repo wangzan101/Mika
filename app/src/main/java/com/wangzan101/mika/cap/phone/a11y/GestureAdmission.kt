@@ -16,7 +16,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 只有系统明确拒收才可换通道。窗口过期、排队超时等也没发出,但不能再用旧坐标。 */
+/** 系统拒收、或回报手势被取消(App 收到的是取消,不会当成点击)时可以换通道。窗口过期、排队超时等也没发出,但不能再用旧坐标。 */
 internal enum class GestureDelivery {
     BLOCKED, NOT_SENT, UNCONFIRMED, COMPLETED;
 
@@ -68,7 +68,11 @@ internal class GestureAdmission {
             return stop()
         }
         if (!accepted) state.compareAndSet(Phase.DISPATCHING, Phase.REJECTED)
-        else if (withTimeoutOrNull(waitMs) { callback.await() } == true) state.compareAndSet(Phase.DISPATCHING, Phase.COMPLETED)
+        else when (withTimeoutOrNull(waitMs) { callback.await() }) {
+            true -> state.compareAndSet(Phase.DISPATCHING, Phase.COMPLETED)
+            false -> state.compareAndSet(Phase.DISPATCHING, Phase.REJECTED)
+            null -> Unit
+        }
         return stop()
     }
 }
@@ -102,7 +106,11 @@ internal suspend fun awaitGesture(
     }
 }
 
-/** 只为有待发手势的屏保留标记。窗口变化只作废本屏的坐标,屏号未知时一并作废。 */
+/** 落点底下的窗口前后一样吗;一开始就读不到的点不拦。 */
+internal fun sameTarget(before: List<Int?>, now: List<Int?>): Boolean =
+    before.withIndex().all { (i, id) -> id == null || id == now.getOrNull(i) }
+
+/** 只为有待发手势的屏保留标记。窗口变化只动本屏的标记,屏号未知时一并动。 */
 internal class GestureWindows {
     private val tokens = ConcurrentHashMap<Int, Any>()
 

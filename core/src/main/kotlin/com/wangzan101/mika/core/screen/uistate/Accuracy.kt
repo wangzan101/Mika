@@ -99,8 +99,22 @@ interface TextField {
     fun retry(text: String): Boolean = write(text)
 }
 
-/** 比较前去掉所有空白:输入框可能自动给号码分组加空格。 */
-private fun normText(s: String) = s.filterNot { it.isWhitespace() }
+/** 比较前去掉所有空白:输入框可能自动给号码分组加空格;全角半角先统一(NFKC),输入法自动转成全角时不算打错。 */
+private fun normText(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC).filterNot { it.isWhitespace() }
+
+/** 打错了重打之前先清空,最多这么多次,每次读回确认是空的。 */
+const val CLEAR_TRIES = 2
+
+/** 尽量清空到读回是空的,最多 [CLEAR_TRIES] 次(有的框会自己带上「¥」,永远清不空)。清的时候读不回了回 false。 */
+private suspend fun clearToEmpty(field: TextField, settle: suspend () -> Unit): Boolean {
+    repeat(CLEAR_TRIES) {
+        if (!field.write("")) return@repeat
+        settle()
+        val now = field.read() ?: return false
+        if (normText(now).isEmpty()) return true
+    }
+    return true
+}
 
 /**
  * 读回是不是「原提示语 + 空白 + 目标文字」这种有歧义的形式。
@@ -151,14 +165,18 @@ suspend fun typeAndVerify(
     }
     var stuck = true
     var wrote = false
+    var garbled = false
     repeat(attempts) { attempt ->
+        // 上一次写进去了但字不对(框里还有别的字):先清空再重打。清不空也照旧重打,不能把已经打好的字清掉就走
+        if (attempt > 0 && garbled && !clearToEmpty(field, settle)) return Verification.UNKNOWN
         val accepted = if (attempt == 0) field.write(text) else field.retry(text)
         if (!accepted) return@repeat
         wrote = true
         settle()
         val actual = field.read() ?: return Verification.UNKNOWN
         if (normText(actual) == want) return Verification.MATCH
-        if (actual != baseline) stuck = false
+        garbled = actual != baseline
+        if (garbled) stuck = false
     }
     return if (wrote && stuck && reacted()) Verification.UNKNOWN else Verification.MISMATCH
 }

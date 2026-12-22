@@ -266,7 +266,7 @@ internal class TextInput(private val screen: AndroidScreen) {
             runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
         } else -1
         val tapped = screen.verified { screen.tapAt(x, y) }
-        if (tapped !is ActionResult.Ok || tapped.verification == Verification.UNKNOWN) return@withContext tapped
+        if (tapped !is ActionResult.Ok) return@withContext tapped
         // 点了开出了别的 App(开到用户主屏上又挪回来的也是):不打字,照实报这一下点的结果
         if (tapped.opened != null) return@withContext tapped
         tapped.appSwitched?.takeIf { !tapped.switchedByTarget }?.let { return@withContext UnseenField.tapSwitched(it) }
@@ -367,7 +367,7 @@ internal class TextInput(private val screen: AndroidScreen) {
         val hit = pointHit(x, y)
         val target = hit?.node?.takeIf(ScreenReader::canSetText) ?: hit?.contextPasteAnchor()
         val tapped = screen.verified { screen.tapAt(x, y) }
-        if (tapped !is ActionResult.Ok || tapped.verification == Verification.UNKNOWN) return@withContext tapped
+        if (tapped !is ActionResult.Ok) return@withContext tapped
         // 点了开出了别的 App(开到用户主屏上又挪回来的也是):不清空,照实报这一下点的结果
         if (tapped.opened != null) return@withContext tapped
         tapped.appSwitched?.takeIf { !tapped.switchedByTarget }?.let { return@withContext UnseenField.tapSwitched(it) }

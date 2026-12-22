@@ -35,6 +35,14 @@ class GestureAdmissionTest {
         assertFalse(next())
     }
 
+    @Test fun onlyAnotherWindowUnderTheFingerBlocksTheTouch() {
+        assertTrue(sameTarget(listOf(5), listOf(5)))
+        assertFalse(sameTarget(listOf(5), listOf(8)))
+        assertFalse(sameTarget(listOf(5, 6), listOf(5, null)))
+        // 一开始就读不到窗口:照常点
+        assertTrue(sameTarget(listOf(null), listOf(8)))
+    }
+
     @Test fun queuedWindowChangeAndCancellationBothPreventDispatch() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -108,7 +116,8 @@ class GestureAdmissionTest {
     @Test fun rejectionCancellationAndDuplicateCallbacksAreDistinct() = runTest {
         suspend fun send(dispatch: ((Boolean) -> Unit) -> Boolean) = GestureAdmission().send(100, { true }, dispatch)
         assertEquals(GestureDelivery.NOT_SENT, send { false })
-        assertEquals(GestureDelivery.UNCONFIRMED, send { done -> done(false); done(true); true })
+        // 系统回报取消:App 收到的是取消,可以换通道再点
+        assertEquals(GestureDelivery.NOT_SENT, send { done -> done(false); done(true); true })
         assertEquals(GestureDelivery.COMPLETED, send { done -> done(true); done(false); true })
         assertEquals(GestureDelivery.UNCONFIRMED, send { error("disconnected during dispatch") })
     }

@@ -87,6 +87,7 @@ class AppAccessScreenPort(
     }
 
     // ---------- 读屏 ----------
+    override suspend fun ensureDisplay() = checked { inner.ensureDisplay() }
     override suspend fun snapshot() = observed { inner.snapshot() }
     override suspend fun peek() = observed { inner.peek() }
     override suspend fun screenshotPng() = checked { inner.screenshotPng() }

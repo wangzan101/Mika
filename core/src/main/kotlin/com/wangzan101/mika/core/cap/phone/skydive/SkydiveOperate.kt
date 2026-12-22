@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.cap.phone.skydive
 
 import com.wangzan101.mika.core.prompt.Prompts
+import com.wangzan101.mika.core.screen.uistate.action
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.Args
 import com.wangzan101.mika.core.tool.Risk
@@ -49,6 +50,7 @@ internal object SkydiveOperate : AgentTool {
         val minutes = a.int("max_minutes", 1, MAX_MINUTES) ?: DEFAULT_MINUTES
         val model = if (a.bool("fast", false)) SkydiveProtocol.FAST_MODEL else SkydiveProtocol.DEFAULT_MODEL
         val out = SkydiveSession(cap.port, cap.screen, model).run(goal, minutes * 60_000L)
+        out.screenFailure?.let { return ctx.action(it) }
         val hint = when (out.end) {
             SkydiveEnd.Done -> "Skydive says it finished. Read the phone screen and check the result before telling the user."
             SkydiveEnd.TimedOut -> "Time limit reached before Skydive finished. Read the screen; continue with phone tools or call again with what is left."

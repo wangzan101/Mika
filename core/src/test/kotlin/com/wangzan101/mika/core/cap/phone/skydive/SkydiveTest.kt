@@ -1,6 +1,13 @@
 package com.wangzan101.mika.core.cap.phone.skydive
 
+import com.wangzan101.mika.core.assembly.toolDispatcher
+import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.screen.uistate.ActionResult
+import com.wangzan101.mika.core.screen.uistate.ScreenPort
+import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
+import com.wangzan101.mika.core.tool.FAILURE_MESSAGES
 import com.wangzan101.mika.core.tool.FakeScreen
+import com.wangzan101.mika.core.tool.execute
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
@@ -8,10 +15,15 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlinx.coroutines.cancel
@@ -123,6 +135,110 @@ class SkydiveTest {
         val out = SkydiveSession(port, FakeScreen(), url = server.url("/sd").toString()).run("x", 5_000)
         assertEquals(SkydiveEnd.NotEligible, out.end)
         server.shutdown()
+    }
+
+    /** 首次未建屏时先 ensureDisplay 再 peek/open,拿到真实屏幕尺寸并正常开流执行指令。 */
+    @Test fun sessionEnsuresDisplayBeforeOpeningAndReadsRealSize() = runBlocking {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"session":{"id":"s1"},"transport":{"sdp":"answer"}}"""))
+        server.start()
+        val fake = FakeScreen()
+        val order = mutableListOf<String>()
+        var displayReady = false
+        val screen = object : ScreenPort by fake {
+            override suspend fun ensureDisplay(): ActionResult {
+                order += "ensureDisplay"
+                displayReady = true
+                return ActionResult.Ok()
+            }
+            override suspend fun peek(): ScreenSnapshot {
+                order += "peek"
+                return ScreenSnapshot("peek", null, emptyList(), if (displayReady) 1080 else 100, if (displayReady) 2400 else 200, hasWindow = displayReady)
+            }
+        }
+        val link = FakeLink()
+        val port = object : SkydivePort {
+            override val http = OkHttpClient()
+            override suspend fun credentials(fresh: Boolean) = SkydiveCredentials("tok", "acc")
+            override suspend fun open(): SkydiveLink {
+                if (!displayReady) error("phone screen not ready")
+                order += "open"
+                return link
+            }
+        }
+        link.messages.send(cmds("""{"type":"computer.click","x":10,"y":20}"""))
+        link.messages.send(cmds("""{"type":"computer.stop"}"""))
+        val out = SkydiveSession(port, screen, url = server.url("/realtime/sd").toString()).run("打开设置", 10_000)
+        assertEquals(SkydiveEnd.Done, out.end)
+        assertEquals(2, out.executed)
+        assertEquals(listOf("ensureDisplay", "peek", "open"), order)
+        assertEquals(listOf("tapXY 20 40"), fake.calls)
+        server.shutdown()
+    }
+
+    /** skydive_operate 首次未建屏时按 phone_unavailable 干净返回;可用后按需建屏并兼容已建屏正常路径。 */
+    @Test fun skydiveOperateInitializesLazyDisplayAndReturnsPhoneUnavailableCleanly() = runBlocking {
+        val fake = FakeScreen()
+        var available = false
+        var displayReady = false
+        var opens = 0
+        val screen = object : ScreenPort by fake {
+            override suspend fun ensureDisplay(): ActionResult {
+                if (!available) return ActionResult.Failed("phone_unavailable", "手机操作助手没在运行")
+                displayReady = true
+                return ActionResult.Ok()
+            }
+            override suspend fun peek(): ScreenSnapshot =
+                ScreenSnapshot("peek", null, emptyList(), if (displayReady) 1080 else 100, if (displayReady) 2400 else 200, hasWindow = displayReady)
+        }
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(201).message("Created")
+                .body("""{"session":{"id":"s1"},"transport":{"sdp":"answer"}}""".toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val links = ArrayDeque<FakeLink>()
+        val port = object : SkydivePort {
+            override val http = http
+            override suspend fun credentials(fresh: Boolean) = SkydiveCredentials("tok", "acc")
+            override suspend fun open(): SkydiveLink {
+                if (!displayReady) error("phone screen not ready")
+                opens++
+                return links.removeFirst()
+            }
+        }
+        val dispatcher = toolDispatcher(screen, skydive = port)
+        val call = Part.ToolCall("c1", "skydive_operate", """{"goal":"打开设置"}""")
+
+        // 手机未就绪:不尝试开流,按既有 phone_unavailable 语义返回
+        val unavailable = dispatcher.execute(call)
+        assertEquals("false", unavailable.content["ok"]!!.jsonPrimitive.content)
+        assertEquals("phone_unavailable", unavailable.content["error"]!!.jsonPrimitive.content)
+        val msg = unavailable.content["message"]!!.jsonPrimitive.content
+        assertTrue(msg, FAILURE_MESSAGES.getValue("phone_unavailable") in msg && "手机操作助手没在运行" in msg)
+        assertEquals(0, opens)
+        assertFalse(displayReady)
+
+        // 首次未建屏可用:按需就绪虚拟屏并完成操作
+        available = true
+        val first = FakeLink().apply {
+            messages.send(cmds("""{"type":"computer.click","x":10,"y":20}"""))
+            messages.send(cmds("""{"type":"computer.stop"}"""))
+        }
+        links += first
+        val ok1 = dispatcher.execute(call)
+        assertEquals("true", ok1.content["ok"]!!.jsonPrimitive.content)
+        assertEquals("done", ok1.content["end"]!!.jsonPrimitive.content)
+        assertEquals("2", ok1.content["executed"]!!.jsonPrimitive.content)
+        assertTrue(displayReady)
+        assertEquals(1, opens)
+        assertEquals(listOf("tapXY 20 40"), fake.calls)
+
+        // 已建屏正常路径回归
+        val second = FakeLink().apply { messages.send(cmds("""{"type":"computer.stop"}""")) }
+        links += second
+        val ok2 = dispatcher.execute(Part.ToolCall("c2", "skydive_operate", """{"goal":"继续操作"}"""))
+        assertEquals("true", ok2.content["ok"]!!.jsonPrimitive.content)
+        assertEquals("done", ok2.content["end"]!!.jsonPrimitive.content)
+        assertEquals(2, opens)
     }
 
     private class FakeLink : SkydiveLink {

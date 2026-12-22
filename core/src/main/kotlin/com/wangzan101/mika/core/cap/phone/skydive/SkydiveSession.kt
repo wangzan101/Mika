@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.cap.phone.skydive
 
 import com.wangzan101.mika.core.model.HttpSupport
+import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
@@ -42,6 +43,8 @@ data class SkydiveOutcome(
     val error: String? = null,
     val sessionId: String? = null,
     val elapsedMs: Long = 0,
+    /** 启动前就绪手机屏失败(如 phone_unavailable);非空时 [SkydiveOperate] 按普通手机动作的不可用语义返回。 */
+    val screenFailure: ActionResult.Failed? = null,
 ) {
     companion object { const val MAX_LOG = 40 }
 }
@@ -64,8 +67,13 @@ class SkydiveSession(
         var failed = 0
         val said = StringBuilder()
         val others = linkedSetOf<String>()
-        fun outcome(end: SkydiveEnd, error: String? = null, id: String? = null) = SkydiveOutcome(
-            end, log.toList(), executed, failed, said.toString().trim().take(MAX_SAID), others, error, id, now() - started,
+        fun outcome(
+            end: SkydiveEnd,
+            error: String? = null,
+            id: String? = null,
+            screenFailure: ActionResult.Failed? = null,
+        ) = SkydiveOutcome(
+            end, log.toList(), executed, failed, said.toString().trim().take(MAX_SAID), others, error, id, now() - started, screenFailure,
         )
 
         val creds = try {
@@ -73,7 +81,11 @@ class SkydiveSession(
         } catch (e: SkydiveSignInNeeded) {
             return outcome(SkydiveEnd.SignInNeeded, e.message)
         }
-        // 先读一次屏:手机屏还没建时建起来,也拿到屏幕大小
+        // 手机屏还没建时先按需建起来,再读一次屏拿到真实屏幕大小
+        val ready = screen.ensureDisplay()
+        if (ready is ActionResult.Failed) {
+            return outcome(SkydiveEnd.Failed, ready.reason, screenFailure = ready)
+        }
         val snap = screen.peek()
         port.open().use { link ->
             val ok = when (val h = skydiveHandshake(port, link, creds, model, url)) {

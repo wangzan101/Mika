@@ -9,7 +9,7 @@ import okhttp3.OkHttpClient
 
 /**
  * 任务里的 Skydive 入口:令牌由 [credentials] 给(设置里登录的那份),视频取这个任务的手机屏 [display]。
- * 屏还没建时 [SkydivePort.open] 之前会话已经读过一次屏,屏这时一定在。
+ * 屏还没建时 [SkydivePort.open] 之前会话已就绪任务虚拟屏,屏这时一定在。
  */
 internal class AndroidSkydivePort(
     private val context: Context,

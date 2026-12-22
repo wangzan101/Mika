@@ -67,6 +67,10 @@ class LazyPhoneScreen(
 
     override val appAccess: AppAccessPolicy get() = port?.appAccess ?: AppAccessPolicy.ALLOW
     override suspend fun checkAppAccess() { port?.checkAppAccess() }
+    override suspend fun ensureDisplay(): ActionResult {
+        val screen = built() ?: return unavailable()
+        return screen.ensureDisplay()
+    }
 
     override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = built()?.openApp(packageName, cold) ?: unavailable()
     override suspend fun takeUserApp(): ActionResult = built()?.takeUserApp() ?: unavailable()

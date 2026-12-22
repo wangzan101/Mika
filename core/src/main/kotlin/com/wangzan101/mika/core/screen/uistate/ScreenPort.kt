@@ -228,6 +228,9 @@ interface ScreenPort {
     /** 仅核对窗口归属,不读取屏幕内容。空屏可用;有窗口但归属未知时拒绝。 */
     suspend fun checkAppAccess() {}
 
+    /** 确保底层屏幕已就绪(如惰性虚拟屏按需建好);无需建屏的端口默认已就绪。 */
+    suspend fun ensureDisplay(): ActionResult = ActionResult.Ok()
+
     suspend fun snapshot(): ScreenSnapshot
 
     /** 读一屏但不登记编号(模型手里的 ref 不受影响);不可逆判定用。 */

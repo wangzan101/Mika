@@ -168,7 +168,10 @@ class AndroidScreen(
     internal fun treeHash() = capture.treeHash()
 
     suspend fun accessPackages(): List<String?> = capture.accessPackages()
-    suspend fun ensureDisplay() { capture.ensureDisplay() }
+    override suspend fun ensureDisplay(): ActionResult {
+        capture.ensureDisplay()
+        return ActionResult.Ok()
+    }
 
     // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
     override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }

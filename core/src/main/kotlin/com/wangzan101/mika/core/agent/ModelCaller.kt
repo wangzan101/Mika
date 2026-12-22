@@ -159,18 +159,19 @@ internal class ModelCaller(
                 (e is ModelError.Server && e.status in 400..499)) r.disable()
             null
         }
-        val first = light?.first?.parts?.firstActionCall()
-        if (light != null && first != null && !needsMain(first)) return light
+        val actions = light?.first?.parts?.actionCalls().orEmpty()
+        val blocked = actions.firstOrNull(::needsMain)
+        if (light != null && actions.isNotEmpty() && blocked == null) return light
         r.noteTrouble()
         val reply = light?.first
         val used = light?.second
         val text = reply?.parts?.filterIsInstance<Part.Text>()?.joinToString("") { it.text }?.trim().orEmpty()
         emit(RunEvent.ModelReply(
-            now(), step, RunEvent.clip(Redactor.text(text)), first?.name, first?.let { Redactor.args(tools.verb(it.name), it.argsJson, secretField = true) },
+            now(), step, RunEvent.clip(Redactor.text(text)), blocked?.name, blocked?.let { Redactor.args(tools.verb(it.name), it.argsJson, secretField = true) },
             reply?.usage?.inputTokens, reply?.usage?.outputTokens, reply?.usage?.cachedInputTokens, now() - asked,
             used?.name ?: picked.name, ROLE_LIGHT_REJECTED, group = r.groupOf(picked),
         ))
-        emit(RunEvent.State(now(), "light_to_main", first?.name ?: if (light == null) "light_error" else "no_tool"))
+        emit(RunEvent.State(now(), "light_to_main", blocked?.name ?: if (light == null) "light_error" else "no_tool"))
         onText?.invoke("")
         restarted(now())
         return askRouted(history, specs, step, onText = onText)
@@ -349,8 +350,9 @@ internal class ModelCaller(
                 val sentAt = now()
                 lastRetryWaitMs = clock.firstAttemptAt?.let { sentAt - it } ?: 0L
                 if (clock.firstAttemptAt == null) clock.firstAttemptAt = sentAt
-                // 主循环每轮只执行第一个工具调用(其余回 parallel_tool_call_skipped):请适配器在支持的协议上关掉并行调用
-                suspend fun invokeModel(): ModelReply = withContext(SingleToolCall()) {
+                // 目录里有可并行的读取就允许模型一次提出多个,实际执行前再逐个看参数。
+                val mode = if (specs.any { tools.parallelSafe(it.name) }) kotlin.coroutines.EmptyCoroutineContext else SingleToolCall()
+                suspend fun invokeModel(): ModelReply = withContext(mode) {
                     val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
                     if (onText == null) using.complete(prompt, sent.messages, specs)
                     else if (using is StreamingChatModel) using.completeStreaming(prompt, sent.messages, specs, onText)

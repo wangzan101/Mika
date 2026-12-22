@@ -49,6 +49,8 @@ internal object SkydiveWebRtc {
     const val MAX_LONG_EDGE = 1280
     const val FPS = 15
     private const val ICE_GATHER_MS = 5_000L
+    /** WebRTC 一帧音频的时长。 */
+    private const val SILENT_FRAME_MS = 10L
 
     private var factory: PeerConnectionFactory? = null
     private var encoders: AnyH264EncoderFactory? = null
@@ -61,6 +63,12 @@ internal object SkydiveWebRtc {
     private fun factory(context: Context): PeerConnectionFactory = factory ?: run {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context.applicationContext).createInitializationOptions())
         val adm = JavaAudioDeviceModule.builder(context.applicationContext)
+            // 没开采集时(没录音权限、任务里不用麦克风)库的录音线程不等待、全速往发送队列塞静音帧,十来秒就把内存吃光闪退:
+            // 这里按一帧的时长(10ms)等一下。真在录音时 read 自己会等,不用管
+            .setAudioBufferCallback { _, _, _, _, bytesRead, captureTimeNs ->
+                if (bytesRead <= 0) Thread.sleep(SILENT_FRAME_MS)
+                captureTimeNs
+            }
             .setSamplesReadyCallback { s -> _micLevel.value = if (micOn) level(s.data) else 0f }
             // Skydive 说话的音量(放出来的声音),页面上圆钮跟着它跳
             .setPlaybackSamplesReadyCallback { s -> _speakLevel.value = level(s.data) }

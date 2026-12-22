@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
+import com.wangzan101.mika.core.device.access.AppAccessDenied
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.StopReason
@@ -30,7 +31,7 @@ private class ParallelSearch(private val searchBlock: suspend (String) -> WebSea
 
 private fun parallelReply(vararg calls: Part.ToolCall) = ModelReply(calls.toList(), StopReason.ToolUse, null)
 
-private fun parallelCall(id: String, query: String) = Part.ToolCall(id, "web_search", """{"query":"$query"}"")
+private fun parallelCall(id: String, query: String) = Part.ToolCall(id, "web_search", """{"query":"$query"}""")
 
 private fun Part.ToolResult.objectContent() = Json.parseToJsonElement(content).jsonObject
 
@@ -76,6 +77,48 @@ class ParallelSafeToolCallsTest {
         assertEquals("true", results[1].objectContent().getValue("ok").jsonPrimitive.content)
     }
 
+    @Test fun appAccessDeniedBecomesAStructuredResultWithoutCancellingSiblings() = runTest {
+        val search = ParallelSearch { query ->
+            if (query == "blocked") throw AppAccessDenied("app_blocked", "com.example.blocked")
+            WebSearchResult.Success(listOf(WebSearchHit(query, "https://example.com/$query", "snippet")))
+        }
+        val model = FakeModel(
+            parallelReply(parallelCall("a", "blocked"), parallelCall("b", "good")),
+            answerReply("done"),
+        )
+
+        val end = AgentLoop(model, toolDispatcher(FakeScreen(), webSearch = search), "BASE").run("search")
+
+        assertTrue("$end", end is TaskState.Succeeded)
+        val results = model.requests[1].last().parts.filterIsInstance<Part.ToolResult>()
+        assertEquals("app_blocked", results[0].objectContent().getValue("error").jsonPrimitive.content)
+        assertEquals("false", results[0].objectContent().getValue("retryable").jsonPrimitive.content)
+        assertEquals("true", results[1].objectContent().getValue("ok").jsonPrimitive.content)
+    }
+
+    @Test fun taskProgressStaysPairedBeforeParallelReadResults() = runTest {
+        val search = ParallelSearch { query ->
+            WebSearchResult.Success(listOf(WebSearchHit(query, "https://example.com/$query", "snippet")))
+        }
+        val model = FakeModel(
+            parallelReply(
+                Part.ToolCall("progress", "task_progress", """{"criteria":["find results"]}"""),
+                parallelCall("a", "first"),
+                parallelCall("b", "second"),
+            ),
+            answerReply("done"),
+        )
+
+        val end = AgentLoop(model, toolDispatcher(FakeScreen(), webSearch = search), "BASE").run("search")
+
+        assertTrue("$end", end is TaskState.Succeeded)
+        val results = model.requests[1].last().parts.filterIsInstance<Part.ToolResult>()
+        assertEquals(listOf("progress", "a", "b"), results.map { it.callId })
+        assertTrue(results[0].content.contains("\"ok\":true"))
+        assertTrue(results[1].objectContent().toString().contains("first"))
+        assertTrue(results[2].objectContent().toString().contains("second"))
+    }
+
     @Test fun cancellingParallelReadsCancelsTheWholeBatch() = runTest {
         val started = CompletableDeferred<Unit>()
         val search = ParallelSearch {
@@ -104,6 +147,26 @@ class ParallelSafeToolCallsTest {
         assertEquals(listOf("tapXY 540 1201"), screen.calls)
         val results = model.requests[1].last().parts.filterIsInstance<Part.ToolResult>()
         assertEquals(listOf("tap", "read"), results.map { it.callId })
+        assertEquals("parallel_tool_call_skipped", results[1].objectContent().getValue("error").jsonPrimitive.content)
+    }
+
+    @Test fun parallelReadBeforeSerialToolKeepsTheSerialBoundary() = runTest {
+        val screen = FakeScreen()
+        val search = ParallelSearch { query ->
+            WebSearchResult.Success(listOf(WebSearchHit(query, "https://example.com/$query", "snippet")))
+        }
+        val model = FakeModel(
+            parallelReply(parallelCall("read", "first"), Part.ToolCall("tap", "phone_tap", """{"x":500,"y":500}""")),
+            answerReply("done"),
+        )
+
+        val end = AgentLoop(model, toolDispatcher(screen, webSearch = search), "BASE").run("search")
+
+        assertTrue("$end", end is TaskState.Succeeded)
+        assertTrue(screen.calls.isEmpty())
+        val results = model.requests[1].last().parts.filterIsInstance<Part.ToolResult>()
+        assertEquals(listOf("read", "tap"), results.map { it.callId })
+        assertTrue(results[0].objectContent().toString().contains("first"))
         assertEquals("parallel_tool_call_skipped", results[1].objectContent().getValue("error").jsonPrimitive.content)
     }
 

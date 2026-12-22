@@ -277,22 +277,24 @@ class ActionExecutor(
             if (!tools.parallelSafe(call.name, args)) return null
             Step(call, args, origin, emptyList(), false, tools.offScreen(call.name), tools.verb(call.name), null, followUp, null)
         }
-        for (s in steps) {
-            tools.interfaces.checkAppAccess(tools.declared(s.call.name))
-            if (decision.judge(s.call.name, s.args, origin) != Decision.Clear) return null
-        }
+        for (s in steps) if (decision.judge(s.call.name, s.args, origin) != Decision.Clear) return null
         val reads = steps.map { s ->
             val call = if (s.offScreen && offScreen != null) offScreen.capTimeout(s.call, s.args) else s.call
             tools.prepareRead(call, pass, origin.step)
         }
+        data class ReadResult(val raw: ToolExecution?, val timer: StepTimer, val durationMs: Long, val denied: com.wangzan101.mika.core.device.access.AppAccessDenied?)
         suspend fun runReads() = coroutineScope {
             steps.mapIndexed { i, s ->
                 val exhausted = offScreen?.exhausted(s.call.name)
                 val timer = StepTimer()
                 async(timer) {
                     val started = recorder.now()
-                    val raw = exhausted?.let { ToolExecution(it) } ?: timed(s) { reads[i].execute() }
-                    Triple(raw, timer, recorder.now() - started)
+                    try {
+                        val raw = exhausted?.let { ToolExecution(it) } ?: timed(s) { reads[i].execute() }
+                        ReadResult(raw, timer, recorder.now() - started, null)
+                    } catch (e: com.wangzan101.mika.core.device.access.AppAccessDenied) {
+                        ReadResult(null, timer, recorder.now() - started, e)
+                    }
                 }
             }.awaitAll()
         }
@@ -300,10 +302,27 @@ class ActionExecutor(
         val results = tools.manualControl?.plan(tools) { runReads() } ?: runReads()
         val finished = ArrayList<ActionOutcome.Ran>(results.size)
         for (i in results.indices) {
-            val (raw, timer, duration) = results[i]
-            finished += finish(steps[i], reads[i].finish(raw), timer, duration)
+            val result = results[i]
+            finished += if (result.denied != null) appAccessDenied(steps[i].call, origin.step, result.denied, result.durationMs)
+            else try {
+                finish(steps[i], reads[i].finish(result.raw!!), result.timer, result.durationMs)
+            } catch (e: com.wangzan101.mika.core.device.access.AppAccessDenied) {
+                appAccessDenied(steps[i].call, origin.step, e, result.durationMs)
+            }
         }
         return finished
+    }
+
+    private fun appAccessDenied(
+        call: Part.ToolCall, step: Int, error: com.wangzan101.mika.core.device.access.AppAccessDenied, durationMs: Long,
+    ): ActionOutcome.Ran {
+        val content = buildJsonObject {
+            put("ok", false); put("error", error.code); put("message", error.message); put("retryable", false)
+            error.packageName?.let { put("package", it) }
+        }
+        recorder.result(step, call.name, tools.verb(call.name), content, content, null, null, durationMs, "model", call.id)
+        val execution = ToolExecution(content)
+        return ActionOutcome.Ran(execution, emptyList(), emptyList(), content, durationMs)
     }
 
     private suspend fun finish(

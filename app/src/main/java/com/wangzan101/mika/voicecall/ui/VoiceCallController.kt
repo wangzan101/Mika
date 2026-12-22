@@ -383,12 +383,13 @@ class VoiceCallController(
             idleLine = tr(R.string.voicecall_idle_line),
             requestGate = gate,
             onDeskCall = { callId, name, args ->
-                val job = callScope.launch {
+                val job = callScope.launch(start = CoroutineStart.LAZY) {
                     val result = bridge.onFunctionCall(callId, name, args)
                     startedTask(result)?.let(transcript::onTask)
                 }
                 deskToolJobs[callId] = job
                 job.invokeOnCompletion { deskToolJobs.remove(callId, job) }
+                job.start()
             },
             onDeskCallCancellation = { callIds ->
                 callIds.forEach { deskToolJobs[it]?.cancel() }

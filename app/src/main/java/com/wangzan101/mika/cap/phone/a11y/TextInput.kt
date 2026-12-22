@@ -124,7 +124,8 @@ internal class TextInput(private val screen: AndroidScreen) {
         var frozen = false
         val verification = typeAndVerify(
             io, text, AndroidScreen.TYPE_ATTEMPTS,
-            settle = { screen.eventClock().awaitQuiet(AndroidScreen.READBACK_QUIET_MS, AndroidScreen.READBACK_CAP_MS) },
+            // 写入和粘贴自己要花时间,写之前的那次标记可能早过了安静窗口:从写完这一刻起算,否则会读到还没落地的旧字
+            settle = { screen.eventClock().awaitQuiet(AndroidScreen.READBACK_QUIET_MS, AndroidScreen.READBACK_CAP_MS, fromNow = true) },
             // 读回一直不变时,看界面上有没有冒出含所输文字的新文字(联想词等)
             reacted = {
                 val typed = text.filterNot { it.isWhitespace() }

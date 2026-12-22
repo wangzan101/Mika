@@ -47,7 +47,7 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         }
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         while (runCatching { shell.topTaskId(id) }.getOrDefault(-1) != task && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
-        screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+        screen.settleOpened()
         adopted = task
         screen.targetPackage = pkg
         screen._target.value = AndroidScreen.TargetApp(pkg, task, screen.userOf(task))

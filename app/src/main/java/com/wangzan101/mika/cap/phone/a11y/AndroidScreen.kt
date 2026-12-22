@@ -192,6 +192,10 @@ class AndroidScreen(
     override suspend fun checkScreen(): ScreenCheck = capture.checkScreen()
     override suspend fun uiRevision(): Long? = if (hasDisplay) ScreenAccessibility.uiRevision() else null
     override suspend fun waitStable(timeoutMs: Long): Boolean = capture.waitStable(timeoutMs)
+    /** 刚打开、换上或挪来一个 App,看到它在最上面之后等画面定下来:从此刻起算。启动时的标记早就过了安静窗口,照它算会在首屏还没画完时就读。 */
+    internal suspend fun settleOpened() {
+        eventClock().awaitQuiet(QUIET_MS, SETTLE_CAP_MS, fromNow = true)
+    }
     override suspend fun awaitChange(timeoutMs: Long): Boolean = capture.awaitChange(timeoutMs)
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long): Boolean = capture.waitFor(condition, value, timeoutMs)
     internal fun containsText(node: com.wangzan101.mika.core.screen.uistate.UiTreeNode, text: String): Boolean = capture.containsText(node, text)
@@ -304,10 +308,9 @@ class AndroidScreen(
      */
     suspend fun awaitContent(): Boolean = withContext(Dispatchers.IO) {
         if (!hasDisplay) return@withContext false
-        markEventClock()
         val deadline = SystemClock.uptimeMillis() + LAUNCH_WAIT_MS
         while (ScreenReader.topPackage(windows()) == null && SystemClock.uptimeMillis() < deadline) delay(POLL_MS)
-        waitStable(SETTLE_CAP_MS)
+        settleOpened()
         ScreenReader.topPackage(windows()) != null
     }
 

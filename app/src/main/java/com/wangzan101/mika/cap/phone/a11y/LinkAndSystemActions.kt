@@ -11,7 +11,6 @@ import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.ALARM_WAIT_MS
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.IN_USE_BY_OTHER
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.LAUNCH_WAIT_MS
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.POLL_MS
-import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.SETTLE_CAP_MS
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.SYSTEM_ACTION_REQUEST
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.TargetApp
 import com.wangzan101.mika.cap.phone.shell.ShellService
@@ -66,7 +65,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             }
             val deadline = SystemClock.uptimeMillis() + LAUNCH_WAIT_MS
             while (!landed() && SystemClock.uptimeMillis() < deadline) delay(POLL_MS)
-            waitStable(SETTLE_CAP_MS)
+            settleOpened()
             val top = ScreenReader.topPackage(windows())
             val changed = top != before || treeHash() != beforeTree
             if (changed) awaitFrameAfter(startedAt) else frameGuardSince = null
@@ -142,7 +141,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
                 val deadline = SystemClock.uptimeMillis() + LAUNCH_WAIT_MS
                 while (top() != pkg && SystemClock.uptimeMillis() < deadline) delay(POLL_MS)
             }
-            waitStable(SETTLE_CAP_MS)
+            settleOpened()
             val landed = top() == pkg
             // 本该悄悄设好的,屏上却多了那个 App 的界面
             val showing = action.silent && landed && topBefore != pkg

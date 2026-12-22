@@ -49,6 +49,9 @@ internal class ModelCaller(
     /** 主模型的备援(项目 3):主模型这一步失败且 [Failover] 说换,就按序接手;默认没有,行为和原来一样。 */
     private val fallbacks: List<ChatModel> = emptyList(),
 ) {
+    /** The wire-level parallel setting is fixed for the whole task, even when folded tool groups open later. */
+    private val parallelToolCalls = tools.definitions().any { tools.parallelSafe(it.name) }
+
     /** 每个模型一份压缩状态:各自的上下文、各自发出的那份历史,轻量模型那次压缩不连累主模型的请求前缀。 */
     private val compressors = java.util.IdentityHashMap<ChatModel, ContextCompressor>()
     private fun compressorFor(m: ChatModel) =
@@ -350,8 +353,8 @@ internal class ModelCaller(
                 val sentAt = now()
                 lastRetryWaitMs = clock.firstAttemptAt?.let { sentAt - it } ?: 0L
                 if (clock.firstAttemptAt == null) clock.firstAttemptAt = sentAt
-                // 目录里有可并行的读取就允许模型一次提出多个,实际执行前再逐个看参数。
-                val mode = if (specs.any { tools.parallelSafe(it.name) }) kotlin.coroutines.EmptyCoroutineContext else SingleToolCall()
+                // 任务级决定保持请求顶层字段稳定,即使后续展开了折叠工具组也不翻转。
+                val mode = if (parallelToolCalls) kotlin.coroutines.EmptyCoroutineContext else SingleToolCall()
                 suspend fun invokeModel(): ModelReply = withContext(mode) {
                     val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
                     if (onText == null) using.complete(prompt, sent.messages, specs)

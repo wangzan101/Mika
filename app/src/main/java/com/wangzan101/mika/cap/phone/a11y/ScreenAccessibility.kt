@@ -173,7 +173,8 @@ open class ScreenAccessibility : AccessibilityService() {
         if (app != null && app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName) return
         val access = app?.appAccess?.current()
         if (access != null && access.denial(event.packageName?.toString()) != null) return
-        recordEventText(event, app, access)
+        // 只记 Mika 正在操作的屏;用户自己在别的屏上打的字不留
+        if (EventTextCache.isTrackedEvent(event.eventType) && eventClocks.hasActive() && eventClocks.tracks(resolvedDisplayId())) recordEventText(event, app, access)
         for (l in listeners) l.onEvent(this, event)
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && notifications.subscriptionCount.value > 0) {
             val notification = event.parcelableData as? Notification
@@ -391,6 +392,7 @@ open class ScreenAccessibility : AccessibilityService() {
         /** 虚拟屏释放时移除其持久事件时钟。 */
         internal fun releaseDisplayClock(displayId: Int) {
             eventClocks.release(displayId)
+            if (!eventClocks.hasActive()) eventTexts.clear()
             windowDisplays.invalidate()
         }
 

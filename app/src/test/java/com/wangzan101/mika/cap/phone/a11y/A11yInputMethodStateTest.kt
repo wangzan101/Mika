@@ -115,9 +115,14 @@ class A11yInputMethodStateTest {
         assertEquals(listOf("你好👋", "你好👋"), connection.commits)
     }
 
+    @Test fun fieldsThatOnlyUseVisiblePasswordToTurnOffSuggestionsStayReadable() {
+        start(type = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+        assertFalse(state.protects(owner.node))
+        assertFalse(state.editor(owner) { owner }!!.secret)
+    }
+
     @Test fun passwordFromEitherSourceIsWriteOnlyEvenIfTheConnectionWouldReturnPlaintext() {
-        for (type in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
-            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)) {
+        for (type in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) {
             start(type = InputType.TYPE_CLASS_TEXT or type or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
             assertTrue(state.protects(owner.node))
             assertNull(state.editor(owner) { owner }!!.read())

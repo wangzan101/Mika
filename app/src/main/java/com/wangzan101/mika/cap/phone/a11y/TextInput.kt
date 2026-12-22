@@ -88,8 +88,9 @@ internal class TextInput(private val screen: AndroidScreen) {
         val secret = field.secretEditor || editor?.secret == true
         var pasteUnavailable = web && secret
         var frozen = false
-        // 存在可用 InputMethod 编辑器连接时直接单次提交并校验,不先用 ACTION_SET_TEXT 分段触发 restartInput。
-        val direct = editor?.let { commitAndVerify(it, text) }
+        val typing = screen.typing(field.packageName?.toString()).forField(web, secret)
+        // 有编辑器连接就一次提交并核对。用户给这个 App 定了打字节奏时不走:一次提交会整段冒出来,照旧一段一段打。
+        val direct = if (typing.paced) null else editor?.let { commitAndVerify(it, text) }
         if (direct is CommitAttempt.NotSent) {
             return ActionResult.Failed(
                 AndroidScreen.INPUT_NOT_SENT,
@@ -136,7 +137,7 @@ internal class TextInput(private val screen: AndroidScreen) {
             val textsBefore = if (secret) emptySet() else screen.read().texts.toSet()
             // 仅在回落旧通道时按拟人节奏一段一段打出来(见 TypingPacing);密码框、要粘贴才收得到的网页框照旧一次写入。
             // 写不进、框不接受半截字时停下,下面照旧整段写入并读回核对
-            StepTimer.typing { screen.typing(field.packageName?.toString()).forField(web, secret).leadIn(io, text) }
+            StepTimer.typing { typing.leadIn(io, text) }
             typeAndVerify(
                 io, text, AndroidScreen.TYPE_ATTEMPTS,
                 settle = { screen.withEventClock { clock -> clock.awaitQuiet(AndroidScreen.READBACK_QUIET_MS, AndroidScreen.READBACK_CAP_MS) } },

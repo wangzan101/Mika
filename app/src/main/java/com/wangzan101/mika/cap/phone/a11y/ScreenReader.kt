@@ -72,15 +72,16 @@ internal object ScreenReader {
             if (depth > MAX_DEPTH) return emptyList()
             val visible = n.isVisibleToUser
             val editable = visible && canSetText(n)
+            val secret = visible && n.secretEditor
             var ref: String? = null
             var fallbackText: String? = null
             var clippedBounds = listOf(0, 0, 0, 0)
             if (visible) {
-                fallbackText = fallbackTextOf(n, fallback)
+                fallbackText = fallbackTextOf(n, fallback, secret)
                 n.getBoundsInScreen(rect)
-                hash = mixNode(hash, n, rect, fallbackText)
-                if (n.isPassword) password = true
-                val own = if (n.isPassword) n.hintText?.toString()?.trim()?.ifEmpty { null } else ownLabelWith(n, fallbackText)
+                hash = mixNode(hash, n, rect, fallbackText, secret)
+                if (secret) password = true
+                val own = ownLabelWith(n, fallbackText, secret)
                 own?.let(texts::add)
                 clip(rect, width, height)
                 clippedBounds = listOf(normalize(rect.left, width), normalize(rect.top, height),
@@ -90,7 +91,7 @@ internal object ScreenReader {
                 // 它没名字也不可点,元素表靠 longClickable 留下它(ScreenJson),窗口树的节点上也标出来
                 val interactive = n.isClickable || n.isLongClickable || editable || n.isScrollable
                 if (usable && (own != null || interactive)) {
-                    val label = labelOfWith(n, own, fallback)
+                    val label = if (secret) own.orEmpty() else labelOfWith(n, own, fallback)
                     val role = roleOf(n)
                     if (seen.add("$role|$label|${rect.flattenToString()}")) {
                         val id = "@e${entries.size + 1}"
@@ -107,9 +108,9 @@ internal object ScreenReader {
                             resourceId = if (label.isEmpty() || editable) readableResourceId(rid) else null,
                             clickable = n.isClickable, editable = editable, scrollable = n.isScrollable,
                             longClickable = n.isLongClickable,
-                            hint = own != null && showingHint(n, fallbackText),
+                            hint = own != null && (secret || showingHint(n, fallbackText)),
                             focused = n.isFocused,
-                            secret = n.isPassword,
+                            secret = secret,
                             placeholder = if (editable) n.hintText?.toString()?.trim()?.ifEmpty { null } else null,
                             // 安卓的搜索框控件(SearchView 里的输入框)按类名认
                             searchField = editable && n.className?.toString()?.contains("Search", ignoreCase = true) == true,
@@ -128,14 +129,14 @@ internal object ScreenReader {
             if (!visible) return children
             return listOf(UiTreeNode(
                 role = roleOf(n), bounds = clippedBounds, ref = ref,
-                text = n.text?.toString()?.takeUnless { n.isPassword || it.isBlank() } ?: fallbackText,
-                description = n.contentDescription?.toString()?.takeUnless { n.isPassword || it.isBlank() },
+                text = if (secret) null else (n.text?.toString()?.takeUnless { it.isBlank() } ?: fallbackText),
+                description = if (secret) null else n.contentDescription?.toString()?.takeUnless { it.isBlank() },
                 hintText = n.hintText?.toString()?.takeUnless { it.isBlank() },
                 resourceId = n.viewIdResourceName,
                 clickable = n.isClickable, editable = editable, scrollable = n.isScrollable,
                 longClickable = n.isLongClickable,
                 checkable = n.isCheckable, checked = n.isChecked, selected = n.isSelected,
-                enabled = n.isEnabled, focused = n.isFocused, secret = n.isPassword,
+                enabled = n.isEnabled, focused = n.isFocused, secret = secret,
                 wheel = isWheel(n),
                 children = children,
             ))
@@ -173,11 +174,12 @@ internal object ScreenReader {
         val rect = Rect().also { n.getBoundsInScreen(it) }
         clip(rect, width, height)
         if (rect.width() < MIN_SIZE || rect.height() < MIN_SIZE) return null
-        val fallbackText = fallbackTextOf(n, defaultFallback)
-        val own = ownLabelWith(n, fallbackText)
+        val secret = n.secretEditor
+        val fallbackText = fallbackTextOf(n, defaultFallback, secret)
+        val own = ownLabelWith(n, fallbackText, secret)
         return ElementLocator(
-            roleOf(n), labelOf(n, own), n.viewIdResourceName, rect.centerX(), rect.centerY(), null,
-            hint = own != null && showingHint(n, fallbackText), inList = inList(n),
+            roleOf(n), if (secret) own.orEmpty() else labelOf(n, own), n.viewIdResourceName, rect.centerX(), rect.centerY(), null,
+            hint = own != null && (secret || showingHint(n, fallbackText)), inList = inList(n),
         )
     }
 
@@ -234,9 +236,10 @@ internal object ScreenReader {
         fun visit(n: AccessibilityNodeInfo, depth: Int) {
             if (depth > MAX_DEPTH) return
             if (n.isVisibleToUser) {
-                val fallbackText = fallbackTextOf(n, fallback)
+                val secret = n.secretEditor
+                val fallbackText = fallbackTextOf(n, fallback, secret)
                 n.getBoundsInScreen(rect)
-                hash = mixNode(hash, n, rect, fallbackText)
+                hash = mixNode(hash, n, rect, fallbackText, secret)
             }
             for (i in 0 until n.childCount) n.getChild(i)?.let { visit(it, depth + 1) }
         }
@@ -258,10 +261,18 @@ internal object ScreenReader {
      */
     // isChecked 在 API 36 起被三态的 checked 取代;minSdk 29 仍需用它
     @Suppress("DEPRECATION")
-    private fun mixNode(h0: Long, n: AccessibilityNodeInfo, rect: Rect, fallbackText: String? = null): Long {
+    private fun mixNode(
+        h0: Long,
+        n: AccessibilityNodeInfo,
+        rect: Rect,
+        fallbackText: String? = null,
+        secret: Boolean = n.secretEditor,
+    ): Long {
         var h = mix(h0, n.className)
-        h = mix(h, fallbackText ?: n.text)
-        h = mix(h, n.contentDescription)
+        if (!secret) {
+            h = mix(h, fallbackText ?: n.text)
+            h = mix(h, n.contentDescription)
+        }
         h = mixInt(h, rect.left)
         h = mixInt(h, rect.top)
         h = mixInt(h, rect.right)
@@ -319,14 +330,22 @@ internal object ScreenReader {
     private fun fallbackTextOf(
         n: AccessibilityNodeInfo,
         fallback: (AccessibilityNodeInfo) -> String?,
-    ): String? = resolveFallbackText(n.text, n.contentDescription, n.isPassword, n.isShowingHintText) { fallback(n) }
+        secret: Boolean = n.secretEditor,
+    ): String? = resolveFallbackText(n.text, n.contentDescription, secret, n.isShowingHintText) { fallback(n) }
 
     /** 节点自己的名字:文字(提示语也算,输入框靠它说明用途),没有就用内容描述;两者皆空时再查事件文本补盲。 */
-    fun ownLabel(n: AccessibilityNodeInfo): String? =
-        ownLabelWith(n, fallbackTextOf(n, defaultFallback))
+    fun ownLabel(n: AccessibilityNodeInfo): String? {
+        val secret = n.secretEditor
+        return ownLabelWith(n, fallbackTextOf(n, defaultFallback, secret), secret)
+    }
 
-    private fun ownLabelWith(n: AccessibilityNodeInfo, fallbackText: String?): String? =
-        ownLabelFrom(n.text, n.contentDescription, n.hintText, fallbackText)
+    private fun ownLabelWith(
+        n: AccessibilityNodeInfo,
+        fallbackText: String?,
+        secret: Boolean = n.secretEditor,
+    ): String? =
+        if (secret) n.hintText?.toString()?.trim()?.ifEmpty { null }
+        else ownLabelFrom(n.text, n.contentDescription, n.hintText, fallbackText)
 
     /**
      * 节点上显示的是提示语:系统标了 showingHintText,或没有实际文字、名字来自提示语,
@@ -352,10 +371,10 @@ internal object ScreenReader {
      * 读回呈「提示语 + 空白 + 目标文字」时无法分清标签和用户正文,返回 null,不删前缀也不触发重写。
      */
     fun fieldText(n: AccessibilityNodeInfo, placeholder: String? = null, typing: String? = null): String? {
-        if (n.isPassword) return null
+        if (n.secretEditor) return null
         if (n.isShowingHintText) return ""
         val raw = n.text?.toString()
-        val fallbackText = if (raw.isNullOrBlank()) fallbackTextOf(n, defaultFallback) else null
+        val fallbackText = if (raw.isNullOrBlank()) fallbackTextOf(n, defaultFallback, secret = false) else null
         val text = fallbackText ?: raw ?: return ""
         val shown = text.trim()
         if (typing != null && shown == typing.trim()) return text
@@ -375,7 +394,8 @@ internal object ScreenReader {
             for (i in 0 until c.childCount) {
                 val child = c.getChild(i) ?: continue
                 if (!child.isVisibleToUser) continue
-                ownLabelWith(child, fallbackTextOf(child, fallback))?.let { if (it !in parts) parts += it }
+                val childSecret = child.secretEditor
+                ownLabelWith(child, fallbackTextOf(child, fallback, childSecret), childSecret)?.let { if (it !in parts) parts += it }
                 // 可交互的子孙会自己成为一个元素(带自己的名字),不往下递归:否则外层可点容器会把它整段文字再抢一遍,
                 // 同一行变成 FrameLayout/ViewGroup/TextView 三个同名元素
                 if (!child.isClickable && !child.isLongClickable && !child.isEditable && !child.isScrollable) {

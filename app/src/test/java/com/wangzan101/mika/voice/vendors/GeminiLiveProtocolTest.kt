@@ -148,6 +148,7 @@ class GeminiLiveProtocolTest {
             session.listener.onOpen(socket, response)
             session.listener.onMessage(socket, """{"setupComplete":{}}""")
             session.listener.onMessage(socket, """{"toolCall":{"functionCalls":[{"id":"c1","name":"dispatch_task","args":{}},{"id":"c2","name":"open_app","args":{}}]}}""")
+            assertEquals(VolcRealtimeEvent.UserSpeaking, withTimeout(1_000) { events.receive() })
             assertEquals("c1", (withTimeout(1_000) { events.receive() } as VolcRealtimeEvent.FunctionCall).callId)
             assertEquals("c2", (withTimeout(1_000) { events.receive() } as VolcRealtimeEvent.FunctionCall).callId)
 

@@ -103,6 +103,10 @@ class SkydiveTest {
         assertEquals(listOf(true, false, true), shown)
         // 任务的屏没有自己的桌面:如实说做不到,不去按会把用户主屏叫回桌面的主页键
         assertEquals("no_home_screen", SkydiveDriver(screen, 540, 1200, 1080, 2400).execute(Command.Press("home")))
+        // 桌面搜索框聚焦超时等失败原样回报给模型,不静默报成功
+        val failing = SkydiveDriver(screen, 540, 1200, 1080, 2400) { ActionResult.Failed("search_focus_timeout") }
+        assertEquals("search_focus_timeout", failing.execute(Command.Press("cmd+space")))
+        assertEquals("search_focus_timeout", failing.execute(Command.Hotkey("spotlight")))
         assertTrue(screen.calls.isEmpty())
     }
 

@@ -14,8 +14,10 @@ import android.os.Build
 import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.annotation.RequiresApi
+import com.wangzan101.mika.core.device.access.AppAccessState
 import com.wangzan101.mika.core.screen.uistate.ScreenEvent
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +62,7 @@ open class ScreenAccessibility : AccessibilityService() {
                 serviceInfo = info
             }
         }
+        eventTexts.clear()
         uiEvents.incrementAndGet()
         gestureWindows.changed(Display.INVALID_DISPLAY)
         eventClocks.resetAll()
@@ -88,7 +91,7 @@ open class ScreenAccessibility : AccessibilityService() {
 
     private fun clearInstance() {
         editorState.finish()
-        _instance.compareAndSet(this, null)
+        if (_instance.compareAndSet(this, null)) eventTexts.clear()
         eventClocks.resetAll()
         windowDisplays.invalidate()
         overlayHost?.closeAll()
@@ -175,6 +178,8 @@ open class ScreenAccessibility : AccessibilityService() {
         if (app != null && app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName) return
         val access = app?.appAccess?.current()
         if (access != null && access.denial(event.packageName?.toString()) != null) return
+        // 只记 Mika 正在操作的屏;用户自己在别的屏上打的字不留
+        if (EventTextCache.isTrackedEvent(event.eventType) && eventClocks.hasActive() && eventClocks.tracks(resolvedDisplayId())) recordEventText(event, app, access)
         for (l in listeners) l.onEvent(this, event)
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && notifications.subscriptionCount.value > 0) {
             val notification = event.parcelableData as? Notification
@@ -188,8 +193,33 @@ open class ScreenAccessibility : AccessibilityService() {
         val displayId = resolvedDisplayId()
         if (displayId == Display.INVALID_DISPLAY) return
         // API 33 以下系统会在回调返回后回收事件对象,订阅方异步读取前先复制一份
-        val copy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) AccessibilityEvent(event) else @Suppress("DEPRECATION") AccessibilityEvent.obtain(event)
+        val copy = copyEvent(event)
         events.tryEmit(DisplayEvent(displayId, copy))
+    }
+
+    private fun recordEventText(
+        event: AccessibilityEvent,
+        app: com.wangzan101.mika.MikaApp?,
+        access: AppAccessState?,
+    ) {
+        val pkg = event.packageName?.toString()
+        if (!EventTextCache.shouldCapture(
+                eventType = event.eventType,
+                isPassword = event.isPassword,
+                packageName = pkg,
+                ownPackage = app?.packageName,
+                sensitiveUi = app?.appAccess?.sensitiveUi == true,
+                access = access,
+            )
+        ) return
+        val extracted = EventTextCache.extractText(event.eventType, event.text, event.itemCount)
+        val text = when (extracted) {
+            is EventTextCache.Extraction.Update -> extracted.text
+            EventTextCache.Extraction.Clear -> null
+            EventTextCache.Extraction.Ignore -> return
+        }
+        val copy = runCatching { copyEvent(event) }.getOrNull() ?: return
+        eventTexts.record(event.windowId, pkg, text, copy)
     }
 
     override fun onInterrupt() = gestureWindows.changed(Display.INVALID_DISPLAY)
@@ -394,6 +424,7 @@ open class ScreenAccessibility : AccessibilityService() {
         /** 虚拟屏释放时移除其持久事件时钟。 */
         internal fun releaseDisplayClock(displayId: Int) {
             eventClocks.release(displayId)
+            if (!eventClocks.hasActive()) eventTexts.clear()
             windowDisplays.invalidate()
         }
 
@@ -427,6 +458,60 @@ open class ScreenAccessibility : AccessibilityService() {
         )
 
         private val listeners = java.util.concurrent.CopyOnWriteArrayList<EventListener>()
+
+        private val eventTexts = EventTextCache<AccessibilityEvent, AccessibilityNodeInfo>(
+            resolve = { resolveEventTextSource(it) },
+            dispose = { disposeEventCopy(it) },
+        )
+
+        /** 读屏遇到自身无 text/description 的非密码节点时，在工作线程按窗口局部懒解析并查询近期事件补盲文本。 */
+        internal fun fallbackTextFor(node: AccessibilityNodeInfo): String? {
+            if (eventTexts.isEmpty) return null
+            val service = instance.value ?: return null
+            if (node.secretEditor || node.isShowingHintText) return null
+            val pkg = node.packageName?.toString()
+            if (!isPackageAllowed(service, pkg)) return null
+            return eventTexts.textFor(
+                key = node,
+                packageName = pkg,
+                windowId = node.windowId,
+                allowRead = { cachedPkg -> isPackageAllowed(service, cachedPkg) },
+            )
+        }
+
+        private fun copyEvent(event: AccessibilityEvent): AccessibilityEvent =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) AccessibilityEvent(event)
+            else @Suppress("DEPRECATION") AccessibilityEvent.obtain(event)
+
+        private fun disposeEventCopy(event: AccessibilityEvent) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                @Suppress("DEPRECATION")
+                runCatching { event.recycle() }
+            }
+        }
+
+        private fun resolveEventTextSource(event: AccessibilityEvent): EventTextCache.ResolvedNode<AccessibilityNodeInfo>? {
+            val service = instance.value ?: return null
+            val source = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) event.getSource(0)
+                else event.source
+            }.getOrNull() ?: return null
+            val pkg = source.packageName?.toString() ?: event.packageName?.toString()
+            val windowId = source.windowId.takeIf { it != EventTextCache.NO_WINDOW } ?: event.windowId
+            return EventTextCache.ResolvedNode(
+                key = source,
+                windowId = windowId,
+                packageName = pkg,
+                password = event.isPassword || source.secretEditor,
+                allowed = isPackageAllowed(service, pkg),
+            )
+        }
+
+        private fun isPackageAllowed(service: ScreenAccessibility, packageName: String?): Boolean {
+            val app = service.application as? com.wangzan101.mika.MikaApp ?: return true
+            if (app.appAccess.sensitiveUi && (packageName == null || packageName == app.packageName)) return false
+            return app.appAccess.current().denial(packageName) == null
+        }
 
         /**
          * 订阅原始事件(来电标签、教 Mika 等别的功能各自注册):已按 App 访问名单滤掉不许看的,在系统回调线程上同步调用,

@@ -5,12 +5,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
 import com.wangzan101.mika.cap.phone.skydive.SkydiveRecents
 import com.wangzan101.mika.cap.phone.skydive.SkydiveStage
+import com.wangzan101.mika.skydive.ui.HomeApp
+import com.wangzan101.mika.skydive.ui.HomeSearchRequest
 import com.wangzan101.mika.skydive.ui.SkydiveHome
-import com.wangzan101.mika.skydive.ui.launchableApps
+import com.wangzan101.mika.skydive.ui.loadLaunchableApps
+import com.wangzan101.mika.skydive.ui.nextHomeSearchRequest
 import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,20 +25,36 @@ import kotlinx.coroutines.withContext
  * 带 [SkydiveStage.EXTRA_SEARCH] 打开时(Skydive 按了 Cmd+空格)直接把光标放进搜索框。
  */
 class SkydiveHomeActivity : ComponentActivity() {
-    /** 每次要求进搜索加一,界面据此重新聚焦搜索框。 */
-    private val searchRequests = mutableIntStateOf(0)
+    /** 每次要求进搜索递增序号,界面据此清空并重新聚焦搜索框。 */
+    private val searchRequest = mutableStateOf(HomeSearchRequest())
+    private val apps = mutableStateOf<List<HomeApp>>(emptyList())
+    private val recents = mutableStateOf<List<String>>(emptyList())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 桌面页是这块屏的底:返回键不把它关掉,不然屏上什么都没有,Skydive 还以为停在桌面
         onBackPressedDispatcher.addCallback(this) {}
-        noteSearch(intent)
-        val apps = launchableApps(this)
-        val recents = SkydiveRecents.list(this)
+        if (savedInstanceState == null) noteSearch(intent)
         setContent {
             MikaTheme(dark = false) {
-                SkydiveHome(apps, recents, searchRequests.intValue, onSearchReady = { SkydiveStage.current?.onSearchReady() }, onOpen = ::open)
+                SkydiveHome(
+                    apps = apps.value,
+                    recents = recents.value,
+                    searchRequest = searchRequest.value,
+                    onSearchReady = { token -> SkydiveStage.current?.onSearchReady(token) },
+                    onOpen = ::open,
+                )
             }
+        }
+        lifecycleScope.launch {
+            loadLaunchableApps(applicationContext) { loaded -> apps.value = loaded }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch {
+            recents.value = withContext(Dispatchers.IO) { SkydiveRecents.list(applicationContext) }
         }
     }
 
@@ -49,10 +68,13 @@ class SkydiveHomeActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         noteSearch(intent)
     }
 
     private fun noteSearch(intent: Intent?) {
-        if (intent?.getBooleanExtra(SkydiveStage.EXTRA_SEARCH, false) == true) searchRequests.intValue++
+        val search = intent?.getBooleanExtra(SkydiveStage.EXTRA_SEARCH, false) == true
+        val token = intent?.getIntExtra(SkydiveStage.EXTRA_SEARCH_ID, 0) ?: 0
+        searchRequest.value = nextHomeSearchRequest(searchRequest.value, search, token)
     }
 }

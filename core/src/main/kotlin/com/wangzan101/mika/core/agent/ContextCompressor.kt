@@ -202,7 +202,7 @@ class ContextCompressor(
         // 最近一次 phone_collect 那一轮折叠时原样保留(从未缩短的完整历史取):它读完的整张列表压缩后还在,模型不必重读;
         // 只留最近一次;模型报超长的狠压缩照旧折
         val lastCollect = if (aggressive || full.size != pruned.size) -1 else (0 until before).lastOrNull { k ->
-            tools.verb(rounds[k].first().parts.firstActionCall()?.name) == Verb.Collect
+            tools.verb(rounds[k].first().parts.actionCalls().firstOrNull()?.name) == Verb.Collect
         } ?: -1
         // 每段连续折叠的往返各得一条摘要,放在这一段原来的位置;中间保留的往返把段隔开
         var block: MutableList<String>? = null

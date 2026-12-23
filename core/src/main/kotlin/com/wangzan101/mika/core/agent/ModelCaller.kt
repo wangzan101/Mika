@@ -49,8 +49,13 @@ internal class ModelCaller(
     /** 主模型的备援(项目 3):主模型这一步失败且 [Failover] 说换,就按序接手;默认没有,行为和原来一样。 */
     private val fallbacks: List<ChatModel> = emptyList(),
 ) {
-    /** The wire-level parallel setting is fixed for the whole task, even when folded tool groups open later. */
-    private val parallelToolCalls = tools.definitions().any { tools.parallelSafe(it.name) }
+    /**
+     * 这次请求放不放开并行工具调用,按这次发出去的工具定:里面有作用在屏幕上的工具(手机、网页)就保持每轮一个调用——
+     * 主循环对屏幕动作每轮只执行第一个,其余回 parallel_tool_call_skipped,放开了模型会一次写好几个动作、白写还以为做了;
+     * 没有屏幕工具、又有可并行的只读工具时才放开,让模型一轮里并发查资料、读文件。
+     */
+    internal fun parallelToolCalls(specs: List<ToolSpec>): Boolean =
+        specs.none { tools.surfaceOf(it.name) != null } && specs.any { tools.parallelSafe(it.name) }
 
     /** 每个模型一份压缩状态:各自的上下文、各自发出的那份历史,轻量模型那次压缩不连累主模型的请求前缀。 */
     private val compressors = java.util.IdentityHashMap<ChatModel, ContextCompressor>()
@@ -353,8 +358,7 @@ internal class ModelCaller(
                 val sentAt = now()
                 lastRetryWaitMs = clock.firstAttemptAt?.let { sentAt - it } ?: 0L
                 if (clock.firstAttemptAt == null) clock.firstAttemptAt = sentAt
-                // 任务级决定保持请求顶层字段稳定,即使后续展开了折叠工具组也不翻转。
-                val mode = if (parallelToolCalls) kotlin.coroutines.EmptyCoroutineContext else SingleToolCall()
+                val mode = if (parallelToolCalls(specs)) kotlin.coroutines.EmptyCoroutineContext else SingleToolCall()
                 suspend fun invokeModel(): ModelReply = withContext(mode) {
                     val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
                     if (onText == null) using.complete(prompt, sent.messages, specs)

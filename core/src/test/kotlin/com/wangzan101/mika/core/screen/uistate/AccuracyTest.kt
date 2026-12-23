@@ -2,6 +2,8 @@ package com.wangzan101.mika.core.screen.uistate
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AccuracyTest {
@@ -257,5 +259,17 @@ class AccuracyTest {
         }
         assertEquals(Verification.UNKNOWN, runBlocking { typeAndVerify(f, "results") })
         assertEquals(1, f.writes)
+    }
+
+    /** 没名字的控件(原版数字滚轮、图标按钮)只挪了一小段还是它;换了类型、挪太远、在列表里、有名字的都不走这条。 */
+    @Test fun namelessControlsSurviveASmallMove() {
+        val wheel = ElementLocator("NumberPicker", "", null, 223, 411, context = "分")
+        assertTrue(nudged(wheel, wheel.copy(centerX = 180, centerY = 346, context = null), 720))
+        assertFalse(nudged(wheel, wheel.copy(centerY = 700), 720))
+        assertFalse(nudged(wheel, wheel.copy(role = "View", centerX = 180), 720))
+        assertFalse(nudged(wheel, wheel.copy(name = "确认支付", centerX = 180), 720))
+        assertFalse(nudged(wheel.copy(inList = true), wheel.copy(inList = true, centerX = 180), 720))
+        val named = wheel.copy(name = "确认")
+        assertFalse(nudged(named, named.copy(centerX = 180), 720))
     }
 }

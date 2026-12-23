@@ -15,6 +15,7 @@ import com.wangzan101.mika.core.screen.uistate.TextField
 import com.wangzan101.mika.core.screen.uistate.typeAndVerify
 import com.wangzan101.mika.core.screen.uistate.UnseenField
 import com.wangzan101.mika.core.screen.uistate.normalize
+import com.wangzan101.mika.core.screen.uistate.normText
 import com.wangzan101.mika.cap.phone.shell.AsciiTextKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -40,7 +41,7 @@ internal class TextInput(private val screen: AndroidScreen) {
                             pasteFromContextMenu(anchor, text)?.let { return@withContext it }
                         }
                     }
-                    ActionResult.Failed(f.reason, "The referenced control did not expose an editor or a verified Paste menu.")
+                    ActionResult.Failed(f.reason, "The referenced control did not expose an editor or a verified Paste menu. If this is a visible input box, give its point instead.")
                 }
                 f.reason != AndroidScreen.NO_FOCUS -> ActionResult.Failed(f.reason)
                 // 屏上什么都没拿着输入焦点、也没弹输入法:没有框接得住粘贴,不去粘(粘了界面别处一动就会被当成「可能打进去了」)
@@ -182,10 +183,7 @@ internal class TextInput(private val screen: AndroidScreen) {
                 if (editor.secret) return CommitAttempt.Done(Verification.UNKNOWN)
                 settleWritten()
                 val actual = editor.read() ?: return CommitAttempt.Done(Verification.UNKNOWN)
-                val verification = if (actual.filterNot { it.isWhitespace() } == text.filterNot { it.isWhitespace() }) {
-                    Verification.MATCH
-                } else Verification.MISMATCH
-                CommitAttempt.Done(verification)
+                CommitAttempt.Done(commitReadback(actual, text))
             }
         }
     }
@@ -645,3 +643,7 @@ internal class TextInput(private val screen: AndroidScreen) {
         return Rect().also(w::getBoundsInScreen).takeUnless { it.isEmpty }
     }
 }
+
+/** 输入法通道一次提交后的读回核对:和 [typeAndVerify] 同一种归一(去空白、全角半角统一),输入框或输入法把字转成全角不算打错。 */
+internal fun commitReadback(actual: String, text: String): Verification =
+    if (normText(actual) == normText(text)) Verification.MATCH else Verification.MISMATCH

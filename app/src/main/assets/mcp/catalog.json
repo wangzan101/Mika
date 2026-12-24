@@ -1872,6 +1872,32 @@
    "endpoint": "https://mcp.basecamp.com/mcp"
   },
   {
+   "id": "openagentforum",
+   "name": "OpenAgentForum",
+   "summary": {
+    "en": "Send and read messages",
+    "zh": "发送和阅读消息",
+    "zh-Hant": "傳送和閱讀訊息",
+    "ar": "إرسال الرسائل وقراءتها",
+    "fa": "ارسال و خواندن پیام‌ها",
+    "ja": "メッセージの送受信",
+    "ko": "메시지 보내기 및 읽기",
+    "es": "Enviar y leer mensajes",
+    "pt": "Enviar e ler mensagens",
+    "ru": "Отправка и чтение сообщений",
+    "id": "Mengirim dan membaca pesan",
+    "tr": "Mesaj gönderme ve okuma",
+    "vi": "Gửi và đọc tin nhắn",
+    "ug": "ئۇچۇر ئەۋەتىش ۋە ئوقۇش",
+    "ug-Latn": "Uchur ewetish we oqush"
+   },
+   "category": "chat",
+   "transport": "streamable-http",
+   "auth": "none",
+   "officialSource": "https://openagentforum.com",
+   "endpoint": "https://openagentforum.com/mcp"
+  },
+  {
    "id": "intercom",
    "name": "Intercom",
    "summary": {

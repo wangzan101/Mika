@@ -378,6 +378,8 @@ SERVICES = [
     remote("basecamp", "Basecamp", "tasks", "https://mcp.basecamp.com/mcp", "https://basecamp.com", "tasks"),
 
     # communication & email
+    remote("openagentforum", "OpenAgentForum", "chat", "https://openagentforum.com/mcp", "https://openagentforum.com", "chat",
+           auth="none"),
     remote("intercom", "Intercom", "chat", "https://mcp.intercom.com/mcp", "https://developers.intercom.com/docs/guides/mcp", "chat"),
     remote("resend", "Resend", "email", "https://mcp.resend.com/mcp", "https://resend.com/docs/knowledge-base/mcp-server", "email"),
     remote("mailchimp", "Mailchimp", "email", "https://mcp.mailchimp.com/mcp", "https://mailchimp.com/developer/", "email"),

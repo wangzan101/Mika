@@ -149,7 +149,7 @@ class ProactiveRuntime(
     @Volatile private var service: NoticeListenerService? = null
 
     /** 通知栏里现有的通知(phone_data_read kind=notifications 用);监听服务没连上时 null。 */
-    fun activeNotifications(): Array<StatusBarNotification>? = service?.let { runCatching { it.activeNotifications }.getOrNull() }
+    fun activeNotifications(): Array<StatusBarNotification>? = (service ?: NoticeListenerService.current)?.activeOrNull()
     private val connected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = connected.asStateFlow()
 

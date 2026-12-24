@@ -40,6 +40,8 @@ class LazyPhoneScreen(
     private val calendarBulkWriter: (suspend (List<SystemAction.AddCalendarEvent>) -> SystemActionResult)? = null,
     /** 音量、媒体键(整机生效):不用接上手机就能按;null 时和别的键一样投给屏幕。 */
     private val deviceKey: ((Int) -> ActionResult)? = null,
+    /** Fallback for standard Android intents (alarm, timer, calendar) when the shell helper is unavailable. */
+    private val directSystemAction: (suspend (SystemAction) -> SystemActionResult)? = null,
     private val acquire: suspend () -> ScreenPort,
 ) : ScreenPort {
     private val lock = Mutex()
@@ -90,7 +92,10 @@ class LazyPhoneScreen(
         built()?.shareImage(packageName, path, text) ?: unavailable()
     override suspend fun shareVideo(packageName: String, path: String, text: String?): ActionResult =
         built()?.shareVideo(packageName, path, text) ?: unavailable()
-    override suspend fun systemAction(action: SystemAction): SystemActionResult = built()?.systemAction(action) ?: SystemActionResult(unavailable())
+    override suspend fun systemAction(action: SystemAction): SystemActionResult =
+        built()?.systemAction(action)
+            ?: directSystemAction?.invoke(action)
+            ?: SystemActionResult(unavailable())
     override suspend fun bulkCalendarInsert(events: List<SystemAction.AddCalendarEvent>): SystemActionResult =
         calendarBulkWriter?.invoke(events)
             ?: built()?.bulkCalendarInsert(events)

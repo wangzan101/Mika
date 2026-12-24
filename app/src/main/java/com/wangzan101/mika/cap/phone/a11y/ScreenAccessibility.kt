@@ -94,6 +94,7 @@ open class ScreenAccessibility : AccessibilityService() {
         if (_instance.compareAndSet(this, null)) eventTexts.clear()
         eventClocks.resetAll()
         windowDisplays.invalidate()
+        ScreenGlowOverlay.hideNow()
         overlayHost?.closeAll()
         overlayHost = null
         splash?.close()

@@ -7,14 +7,24 @@ import com.wangzan101.mika.core.cap.phone.AppPacePlan
 import com.wangzan101.mika.core.device.shell.AccessibilityRepair
 import com.wangzan101.mika.core.device.shell.HelperRestart
 import com.wangzan101.mika.settings.ui.StatusCopy
+import android.app.AlarmManager
+import android.content.ComponentName
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.DeadObjectException
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.DisplayMetrics
+import com.wangzan101.mika.cap.phone.shell.SystemIntents
+import com.wangzan101.mika.core.screen.uistate.SystemAction
+import com.wangzan101.mika.core.screen.uistate.SystemActionResult
 import android.os.RemoteException
 import android.util.Log
+import com.wangzan101.mika.cap.phone.a11y.AccessibilityOnlyScreen
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen
+import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import com.wangzan101.mika.cap.phone.a11y.AppCopyReader
 import com.wangzan101.mika.cap.phone.a11y.CalendarBulkWriter
 import com.wangzan101.mika.cap.phone.a11y.LazyPhoneScreen
@@ -88,6 +98,8 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
         },
         // 音量、媒体键交给系统音频服务:整机生效,不用先打开 App
         deviceKey = com.wangzan101.mika.cap.phone.DeviceKeys(service)::press,
+        // Direct Android intent fallback (alarm, timer, show alarms, calendar event) when the shell helper isn't connected.
+        directSystemAction = { action -> runDirectSystemAction(service, appAccess.current(), action) },
     ) { connectPhone(a, appAccess, metrics, pace, shellUp, states) }
     val accessedPhone = com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort(
         phoneScreen, appAccess,
@@ -118,8 +130,8 @@ private suspend fun TaskRun.takePhoneSeat() {
     if (waiting != null && runState._state.value == waiting) publish(before)
 }
 
-/** 接上手机:连内置助手、等无障碍、备好(到第一次 launch_app 才建的)虚拟屏;缺一样就报 phone_unavailable。 */
-internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan101.mika.settings.AppAccessStore, metrics: DisplayMetrics, pace: AppPacePlan, shellUp: MutableStateFlow<Boolean>, states: DeviceStateWatcher): AndroidScreen {
+/** 接上手机:连内置助手、等无障碍、备好(到第一次 launch_app 才建的)虚拟屏;助手未连但无障碍开着时自动切到主屏无障碍模式;缺一样就报 phone_unavailable。 */
+internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan101.mika.settings.AppAccessStore, metrics: DisplayMetrics, pace: AppPacePlan, shellUp: MutableStateFlow<Boolean>, states: DeviceStateWatcher): ScreenPort {
     var connection by a::connection
     var mute by a::mute
     var shellDeath by a::shellDeath
@@ -133,6 +145,18 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     val conn = connection ?: phoneServices.sharedShell.acquire().also { connection = it }
     val shell = withTimeoutOrNull(SHELL_WAIT_MS) { conn.shell.filterNotNull().first() }
         ?: run {
+            // Automatic fallback: when ADB/shell helper isn't connected, use Accessibility-only control on main display.
+            val fallbackA11y = ScreenAccessibility.instance.value
+            if (fallbackA11y != null) {
+                shellUp.value = true
+                return AccessibilityOnlyScreen(
+                    context = service,
+                    a11y = fallbackA11y,
+                    metrics = metrics,
+                    appAccess = appAccess,
+                    directSystemAction = { action -> runDirectSystemAction(service, appAccess.current(), action) },
+                )
+            }
             phoneServices.setupPrompt.request(conversationId, runState.runId.value)
             // 只用 USB 命令起过的助手停了:照实说要再运行命令,不让人去找无线调试
             throw PhoneUnavailable(
@@ -346,4 +370,52 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     }
     gate = taskGate
     return taskGate
+}
+
+private suspend fun runDirectSystemAction(
+    context: android.content.Context,
+    access: com.wangzan101.mika.core.device.access.AppAccessState,
+    action: SystemAction,
+): SystemActionResult = withContext(Dispatchers.IO) {
+    val intent = SystemIntents.toIntent(SystemIntents.spec(action))
+    val pm = context.packageManager
+    val handlers = runCatching {
+        pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).map {
+            SystemIntents.Handler(
+                it.activityInfo.packageName,
+                it.activityInfo.name,
+                (it.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+            )
+        }
+    }.getOrDefault(emptyList())
+    val defaultPkg = runCatching {
+        pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+    }.getOrNull()?.takeIf { it != "android" }
+    val allowed = handlers.filter { access.denial(it.packageName) == null }
+    val handler = SystemIntents.choose(allowed, defaultPkg)
+        ?: return@withContext SystemActionResult(ActionResult.Failed(SystemActionResult.NOT_SUPPORTED))
+    val pkg = handler.packageName
+    intent.component = ComponentName(pkg, handler.className)
+    val alarms = context.getSystemService(AlarmManager::class.java)
+    val alarmBefore = runCatching { alarms?.nextAlarmClock?.triggerTime }
+    val started = runCatching { context.startActivity(intent) }.isSuccess
+    if (!started) {
+        return@withContext SystemActionResult(ActionResult.Failed("launch_failed"), pkg)
+    }
+    var alarmAfter = alarmBefore.getOrNull()
+    if (action is SystemAction.SetAlarm && alarmBefore.isSuccess) {
+        val deadline = SystemClock.uptimeMillis() + 2_500L
+        while (SystemClock.uptimeMillis() < deadline) {
+            alarmAfter = runCatching { alarms?.nextAlarmClock?.triggerTime }.getOrNull()
+            if (alarmAfter != alarmBefore.getOrNull()) break
+            delay(150L)
+        }
+    }
+    SystemActionResult(
+        ActionResult.Ok(),
+        handledBy = pkg,
+        nextAlarmBefore = alarmBefore.getOrNull(),
+        nextAlarmAfter = alarmAfter,
+        alarmReadable = alarmBefore.isSuccess,
+    )
 }

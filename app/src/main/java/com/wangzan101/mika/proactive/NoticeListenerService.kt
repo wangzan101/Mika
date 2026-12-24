@@ -27,12 +27,9 @@ class NoticeListenerService : NotificationListenerService() {
         val runtime = runtimeOrNull()
         if (runtime != null) {
             runtime.onConnected(this)
-            return
         }
-        // 没有运行时:原来是它看到没在看守就请系统解绑;现在只剩通知数据来源要不要连着这一条(要读登记,放到后台)
-        app.appScope.launch(Dispatchers.IO) {
-            if (current === this@NoticeListenerService && !NoticeFeedListener.keepBound(app)) unbindQuietly()
-        }
+        // Keep the listener bound whenever the user has granted Notification Access (matches OpenPhoneUse),
+        // so on-demand AI notification reads return instantly in 0ms without rebind races.
     }
 
     override fun onListenerDisconnected() {
@@ -76,5 +73,8 @@ class NoticeListenerService : NotificationListenerService() {
          */
         @Volatile var current: NoticeListenerService? = null
             private set
+
+        /** Temporarily prevents immediate unbind while an on-demand notification read awaits connection. */
+        @Volatile var keepForRead: Boolean = false
     }
 }

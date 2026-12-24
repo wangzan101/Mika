@@ -16,12 +16,23 @@ internal val LOCATED_REF = Regex("^@v[1-9]\\d*$")
 
 internal class Args(val tool: ToolDef, val o: JsonObject) {
     init {
-        o.keys.firstOrNull { it !in tool.allowed }?.let {
+        o.keys.firstOrNull { it !in tool.allowed && it !in HARMLESS_EXTRA_KEYS }?.let {
             // 说清楚能用哪些参数;能按元素操作的工具另说元素编号从哪来(按字找元素不是参数)
             val unknown = Feedback.format("args.unknown", "tool" to tool.name, "allowed" to tool.allowed.filter { k -> k != "reason" }.joinToString())
             throw ArgError(it, if ("ref" in tool.allowed) Feedback.format("args.unknown_ref", "unknown" to unknown) else unknown)
         }
         tool.required.firstOrNull { o[it] == null || o[it] is JsonNull }?.let { throw ArgError(it, "required") }
+    }
+
+    companion object {
+        /**
+         * Harmless metadata keys models sometimes emit alongside tool arguments (e.g. reasoning or
+         * OpenPhoneUse-style risk annotations). Ignored instead of failing the call with invalid_arguments.
+         */
+        private val HARMLESS_EXTRA_KEYS = setOf(
+            "risk", "effect", "user_authorized", "delete_scope",
+            "comment", "note", "explanation", "thought", "summary",
+        )
     }
 
     private fun prim(k: String): JsonPrimitive? = when (val v = o[k]) {

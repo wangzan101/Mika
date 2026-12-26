@@ -346,6 +346,7 @@ SERVICES = [
     remote("gitee", "Gitee", "git", "https://api.gitee.com/mcp", "https://gitee.com/oschina/mcp-gitee", "git",
            auth="fields", fields=[("token", True, True, "bearer", "", "access_token")]),
     remote("buildkite", "Buildkite", "ci", "https://mcp.buildkite.com/mcp", "https://buildkite.com/docs/apis/mcp-server", "ci"),
+    remote("depot", "Depot", "ci", "https://mcp.depot.dev/mcp", "https://depot.dev/docs/mcp", "ci"),
     remote("datadog", "Datadog", "analytics", "https://mcp.datadoghq.com/api/unstable/mcp-server/mcp", "https://docs.datadoghq.com/bits_ai/mcp_server/", "analytics"),
     remote("grafana", "Grafana", "analytics", "https://mcp.grafana.com/mcp", "https://grafana.com/docs/grafana-cloud/", "analytics"),
     remote("sentry", "Sentry", "analytics", "https://mcp.sentry.dev/mcp", "https://docs.sentry.io/product/sentry-mcp/", "analytics"),

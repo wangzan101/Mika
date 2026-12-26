@@ -1248,6 +1248,32 @@
    "endpoint": "https://mcp.buildkite.com/mcp"
   },
   {
+   "id": "depot",
+   "name": "Depot",
+   "summary": {
+    "en": "Builds, deployments and CI/CD",
+    "zh": "构建、部署与 CI/CD",
+    "zh-Hant": "建置、部署與 CI/CD",
+    "ar": "البناء والنشر و CI/CD",
+    "fa": "ساخت، استقرار و CI/CD",
+    "ja": "ビルド・デプロイ・CI/CD",
+    "ko": "빌드, 배포 및 CI/CD",
+    "es": "Compilaciones, despliegues y CI/CD",
+    "pt": "Builds, deploys e CI/CD",
+    "ru": "Сборки, развертывание и CI/CD",
+    "id": "Build, deployment, dan CI/CD",
+    "tr": "Derleme, dağıtım ve CI/CD",
+    "vi": "Bản dựng, triển khai và CI/CD",
+    "ug": "قۇرۇش، ئورۇنلاشتۇرۇش ۋە CI/CD",
+    "ug-Latn": "Qurush, orunlashturush we CI/CD"
+   },
+   "category": "ci",
+   "transport": "streamable-http",
+   "auth": "oauth",
+   "officialSource": "https://depot.dev/docs/mcp",
+   "endpoint": "https://mcp.depot.dev/mcp"
+  },
+  {
    "id": "datadog",
    "name": "Datadog",
    "summary": {

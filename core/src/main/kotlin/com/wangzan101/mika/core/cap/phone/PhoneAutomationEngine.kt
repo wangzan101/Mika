@@ -110,7 +110,7 @@ internal object PhoneAutomationEngine {
     // 整行比对为 0 时才退一步:去掉状态行(空白 / 零宽、hh:mm、2 字以内如「已读」)只比内容行,连续至少 2 行内容相同才算重叠;其余照旧。
     private fun statusLine(s: String): Boolean {
         val t = s.replace("\u200B", "").trim()
-        return t.length <= 2 || CLOCK.matches(t)
+        return t.length <= 2 || CLOCK.matches(t) || DATE_SEP.matches(t)
     }
 
     private fun contentOverlapAppend(accumulated: List<String>, page: List<String>): List<String>? {
@@ -137,5 +137,9 @@ internal object PhoneAutomationEngine {
     }
 
     private val CLOCK = Regex("""\d{1,2}:\d{2}""")
+    // 聊天室的日期分隔行(「12/15(二)」「12月15日(二)」)常是浮动吸顶标头,两屏里位置不同 → 内容行也凑不到连续 2 行,
+    // 第二屏整段接上,中间消息重复。日期分隔行按状态行处理(只在比对重叠时跳过,输出照留);
+    // 结尾可能黏一个私用区图标字(U+E000~U+F8FF)
+    private val DATE_SEP = Regex("""(?:\d{1,2}/\d{1,2}|\d{1,2}月\d{1,2}日)\s*[(（][一二三四五六日週周][)）]\s*[\uE000-\uF8FF]?""")
     private const val MIN_CONTENT_OVERLAP = 2
 }

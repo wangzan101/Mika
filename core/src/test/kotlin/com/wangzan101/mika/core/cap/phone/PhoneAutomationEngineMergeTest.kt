@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.cap.phone
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 文本收集两屏合并:同一条气泡的「已读」/ 时间两屏顺序不同时,内容行对得上就不重复接。 */
@@ -36,5 +37,29 @@ class PhoneAutomationEngineMergeTest {
         val acc = listOf("第一条消息", "已读", "第二条消息", "9:01")
         val page = listOf("第二条消息", "已读", "第三条消息")
         assertEquals("只有 1 行内容相同不算重叠,照旧整段接", acc + page, PhoneAutomationEngine.appendPage(acc, page))
+    }
+
+    // 日期分隔行是浮动吸顶标头:两屏里位置不同,内容行凑不到连续 2 行,第二屏整段接上会重复
+    private val cancel = "可以帮我取消订位吗"
+    private val upper = listOf("收到,谢谢", "今天几点开门", "12/15（二） ", "今天还有空位吗", "9:25", cancel, "11:11")
+    private val lower = listOf("今天还有空位吗", "9:25", "12/15（二） ", cancel, "11:11", "明天下午三点两位可以吗", "16:50", "好的谢谢")
+
+    private fun checkNoDuplicate(out: List<String>) {
+        assertEquals(out.toString(), 1, out.count { it == "今天还有空位吗" })
+        assertEquals(out.toString(), 1, out.count { it == cancel })
+        val order = listOf("今天还有空位吗", cancel, "明天下午三点两位可以吗").map(out::indexOf)
+        assertTrue(out.toString(), order == order.sorted() && order.first() >= 0)
+        assertTrue("日期分隔行照留(只在比对时跳过)", out.any { it.trim() == "12/15（二）" })
+    }
+
+    @Test fun floatingDateSeparatorScrollingUpDoesNotDoubleTheChat() = checkNoDuplicate(PhoneAutomationEngine.prependPage(lower, upper))
+
+    @Test fun floatingDateSeparatorScrollingDownDoesNotDoubleTheChat() = checkNoDuplicate(PhoneAutomationEngine.appendPage(upper, lower))
+
+    /** 日期标后面黏一个私用区图标字也按分隔行处理。 */
+    @Test fun dateSeparatorWithIconGlyphIsAlsoSkipped() {
+        val up = upper.map { if (it.startsWith("12/15")) "12/15（二） \uE02D" else it }
+        val low = lower.map { if (it.startsWith("12/15")) "12/15（二） \uE02D" else it }
+        assertEquals(1, PhoneAutomationEngine.prependPage(low, up).count { it == cancel })
     }
 }

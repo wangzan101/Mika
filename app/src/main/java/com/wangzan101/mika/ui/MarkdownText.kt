@@ -27,9 +27,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import com.wangzan101.mika.ui.math.MathBlockView
+import com.wangzan101.mika.ui.math.rememberInlineMathContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -229,12 +232,23 @@ internal fun cjkGapRanges(text: String, start: Int, end: Int): List<IntRange> {
  * 再让 [Text] 用同一宽度排版。文案本身不动(不插字符、不加换行),选中、复制、查找、朗读都不受影响。
  */
 @Composable
-private fun JustifiedText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
+private fun JustifiedText(
+    text: AnnotatedString,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    inlineContent: Map<String, InlineTextContent> = emptyMap(),
+) {
     val measurer = rememberTextMeasurer()
     val dense = LocalDensity.current
     // 宽度从文字自己的排版里拿:不能包 BoxWithConstraints,引用块外面是按内容量高的 Row,子组合量不了 intrinsic。
     var widthPx by remember { mutableIntStateOf(0) }
-    val spaced = remember(text, style, widthPx, measurer) {
+    val placeholders = remember(text, inlineContent) {
+        if (inlineContent.isEmpty()) emptyList()
+        else text.getStringAnnotations("androidx.compose.foundation.text.inlineContent", 0, text.length).mapNotNull { range ->
+            inlineContent[range.item]?.let { AnnotatedString.Range(it.placeholder, range.start, range.end) }
+        }
+    }
+    val spaced = remember(text, style, widthPx, measurer, placeholders) {
         if (widthPx <= 0) return@remember text
         val probe = measurer.measure(
             text,
@@ -242,11 +256,13 @@ private fun JustifiedText(text: AnnotatedString, style: TextStyle, modifier: Mod
             constraints = Constraints(maxWidth = widthPx),
             softWrap = true,
             maxLines = Int.MAX_VALUE,
+            placeholders = placeholders,
         )
         if (probe.lineCount <= 1) return@remember text
         val fontPx = with(dense) { style.fontSize.toPx() }
         if (fontPx <= 0f) return@remember text
         val plain = text.text
+        val inlineSpans = placeholders.map { it.start until it.end }
         val out = AnnotatedString.Builder(text)
         for (line in 0 until probe.lineCount - 1) {
             // 最后一行不拉:和书上的段落一样,末行保持自然长度
@@ -256,7 +272,7 @@ private fun JustifiedText(text: AnnotatedString, style: TextStyle, modifier: Mod
             // 留一成余量,免得四舍五入把行尾的字挤到下一行
             val slack = (widthPx - used) * 0.9f
             if (slack < 0.5f) continue
-            val gaps = cjkGapRanges(plain, start, end)
+            val gaps = cjkGapRanges(plain, start, end).filter { gap -> inlineSpans.none { gap.first in it } }
             if (gaps.isEmpty()) continue
             // 每处最多拉到 0.25 字,太宽反而难看
             val em = (slack / gaps.size / fontPx).coerceAtMost(0.25f)
@@ -268,6 +284,7 @@ private fun JustifiedText(text: AnnotatedString, style: TextStyle, modifier: Mod
     Text(
         spaced,
         style = style.copy(textAlign = TextAlign.Start),
+        inlineContent = inlineContent,
         modifier = modifier.fillMaxWidth().onSizeChanged { widthPx = it.width },
     )
 }
@@ -279,12 +296,12 @@ private fun Block(b: MdBlock, style: TextStyle, depth: Int) {
     when (b) {
         is MdBlock.Para -> {
             val text = remember(b.text, find) { b.text.withFind(find) }
-            if (style.justified) JustifiedText(text, style, Modifier.fillMaxWidth()) else Text(text, style = style)
+            val mathContent = rememberInlineMathContent(b.inlineMath, style, style.color.takeOrElse { MikaTheme.colors.ink })
+            if (style.justified) JustifiedText(text, style, Modifier.fillMaxWidth(), inlineContent = mathContent)
+            else Text(text, style = style, inlineContent = mathContent)
         }
-        is MdBlock.Heading -> Text(
-            remember(b.text, find) { b.text.withFind(find) },
-            Modifier.padding(top = if (LocalReportStyle.current) 12.dp else if (look.flatHeadings) 4.dp else 2.dp),
-            style = style.copy(
+        is MdBlock.Heading -> {
+            val headingStyle = style.copy(
                 color = look.strongInk.takeOrElse { style.color },
                 fontSize = if (look.flatHeadings) (style.fontSize.value + if (b.level <= 2) 1f else 0.5f).sp
                     else when (b.level) { 1 -> 19.sp; 2 -> 17.5.sp; 3 -> 16.sp; else -> style.fontSize },
@@ -293,9 +310,17 @@ private fun Block(b: MdBlock, style: TextStyle, depth: Int) {
                 fontWeight = if (LocalReportStyle.current) FontWeight.Bold else FontWeight.SemiBold,
                 // 标题保持左对齐:两端对齐会把两行以上的标题也拉满,标题不该被撑开
                 textAlign = TextAlign.Start,
-            ),
-        )
+            )
+            val mathContent = rememberInlineMathContent(b.inlineMath, headingStyle, headingStyle.color.takeOrElse { MikaTheme.colors.ink })
+            Text(
+                remember(b.text, find) { b.text.withFind(find) },
+                Modifier.padding(top = if (LocalReportStyle.current) 12.dp else if (look.flatHeadings) 4.dp else 2.dp),
+                style = headingStyle,
+                inlineContent = mathContent,
+            )
+        }
         is MdBlock.Code -> CodeBlock(b, style)
+        is MdBlock.Math -> MathBlockView(b.raw, b.node, style, style.color.takeOrElse { MikaTheme.colors.ink })
         is MdBlock.Quote -> if (look.quoteFill.isSpecified) {
             MarkdownBlocks(
                 b.blocks, style.copy(color = MikaTheme.colors.ink2),
@@ -330,6 +355,7 @@ private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
     if (cols == 0) return
     // 单元格按左对齐:表格列宽本来就是定的,两端对齐只会把短句也拉满
     val cellStyle = style.copy(fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Start)
+    val cellMath = rememberInlineMathContent(t.inlineMath, cellStyle, cellStyle.color.takeOrElse { MikaTheme.colors.ink })
     val rows = listOf(t.header) + t.rows
     Box(Modifier.then(if (report) Modifier.clip(MikaShapes.Card).background(MikaTheme.colors.surface) else Modifier)
         .horizontalScroll(rememberScrollState())) {
@@ -345,6 +371,7 @@ private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
                             Text(
                                 remember(cell, find) { cell.withFind(find) },
                                 style = if (r == 0) cellStyle.copy(fontWeight = FontWeight.SemiBold) else cellStyle,
+                                inlineContent = cellMath,
                             )
                         }
                     }

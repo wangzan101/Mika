@@ -1,5 +1,6 @@
 package com.wangzan101.mika.ui
 
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -12,6 +13,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import com.wangzan101.mika.ui.math.MathExtractor
+import com.wangzan101.mika.ui.math.MathNode
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TableBlock
@@ -47,17 +50,23 @@ import com.wangzan101.mika.ui.theme.MikaColors
 
 /** 回答里的 Markdown 解析成的显示模型:块级结构 + 带样式的行内文字。纯数据,不依赖界面。 */
 sealed interface MdBlock {
-    data class Para(val text: AnnotatedString) : MdBlock
-    data class Heading(val level: Int, val text: AnnotatedString) : MdBlock
+    data class Para(val text: AnnotatedString, val inlineMath: Map<String, MathNode> = emptyMap()) : MdBlock
+    data class Heading(val level: Int, val text: AnnotatedString, val inlineMath: Map<String, MathNode> = emptyMap()) : MdBlock
     data class Code(val info: String, val code: String) : MdBlock {
         /** 顶栏显示的语言标签:CommonMark info 串首个空白分隔词(如 `kotlin {1}` 取 `kotlin`),无则为空。 */
         val language: String get() = info.trim().takeWhile { !it.isWhitespace() }
     }
+    /** 独立块级 LaTeX 数学公式(`$$...$$` / `\[...\]`). */
+    data class Math(val raw: String, val node: MathNode) : MdBlock
     data class Quote(val blocks: List<MdBlock>) : MdBlock
     /** [start] 为 null 是无序列表;每个列表项是一组块。 */
     data class ListBlock(val start: Int?, val tight: Boolean, val items: List<List<MdBlock>>) : MdBlock
     /** 每行的格数都补齐到表头的列数。 */
-    data class Table(val header: List<AnnotatedString>, val rows: List<List<AnnotatedString>>) : MdBlock
+    data class Table(
+        val header: List<AnnotatedString>,
+        val rows: List<List<AnnotatedString>>,
+        val inlineMath: Map<String, MathNode> = emptyMap(),
+    ) : MdBlock
     data object Rule : MdBlock
 }
 
@@ -90,7 +99,8 @@ object MarkdownModel {
 
     /** 解析失败(包括写到一半的流式文字导致的任何意外)时,整段按纯文字一段显示。 */
     fun parse(markdown: String, styles: Styles = Styles.Light): List<MdBlock> = try {
-        blocks(parser.parse(markdown), 0, styles)
+        val extracted = MathExtractor.extract(markdown)
+        blocks(parser.parse(extracted.markdown), 0, styles, extracted.entries)
     } catch (e: Exception) {
         plain(markdown)
     } catch (e: StackOverflowError) {
@@ -140,6 +150,7 @@ object MarkdownModel {
             is MdBlock.Para -> b.text.text
             is MdBlock.Heading -> b.text.text
             is MdBlock.Code -> b.code
+            is MdBlock.Math -> b.raw
             is MdBlock.Quote -> blocksText(b.blocks).lines().joinToString("\n") { "> $it".trimEnd() }
             is MdBlock.ListBlock -> b.items.mapIndexed { i, item ->
                 val mark = if (b.start == null) "• " else "${b.start + i}. "
@@ -154,57 +165,130 @@ object MarkdownModel {
 
     private fun children(n: Node): Sequence<Node> = generateSequence(n.firstChild) { it.next }
 
-    private fun blocks(parent: Node, depth: Int, s: Styles): List<MdBlock> = children(parent).mapNotNull { block(it, depth, s) }.toList()
+    private fun blocks(parent: Node, depth: Int, s: Styles, math: Map<String, MathExtractor.MathEntry>): List<MdBlock> =
+        children(parent).mapNotNull { block(it, depth, s, math) }.toList()
 
-    private fun block(n: Node, depth: Int, s: Styles): MdBlock? {
-        if (depth > MAX_DEPTH) return MdBlock.Para(AnnotatedString(plainText(n)))
+    private fun block(n: Node, depth: Int, s: Styles, math: Map<String, MathExtractor.MathEntry>): MdBlock? {
+        if (depth > MAX_DEPTH) return MdBlock.Para(AnnotatedString(restoreMathRaw(plainText(n), math)))
         return when (n) {
-            is Paragraph -> MdBlock.Para(inlines(n, s))
-            is org.commonmark.node.Heading -> MdBlock.Heading(n.level, inlines(n, s))
+            is Paragraph -> {
+                soleBlockMath(n, math)?.let { return it }
+                val used = LinkedHashMap<String, MathNode>()
+                MdBlock.Para(inlines(n, s, math, used), used)
+            }
+            is org.commonmark.node.Heading -> {
+                val used = LinkedHashMap<String, MathNode>()
+                MdBlock.Heading(n.level, inlines(n, s, math, used), used)
+            }
             is FencedCodeBlock -> MdBlock.Code(n.info.orEmpty().trim(), n.literal.orEmpty().trimEnd('\n'))
             is IndentedCodeBlock -> MdBlock.Code("", n.literal.orEmpty().trimEnd('\n'))
-            is HtmlBlock -> MdBlock.Para(AnnotatedString(n.literal.orEmpty().trimEnd('\n')))
-            is BlockQuote -> MdBlock.Quote(blocks(n, depth + 1, s))
+            is HtmlBlock -> MdBlock.Para(AnnotatedString(restoreMathRaw(n.literal.orEmpty().trimEnd('\n'), math)))
+            is BlockQuote -> MdBlock.Quote(blocks(n, depth + 1, s, math))
             is ListBlock -> MdBlock.ListBlock(
                 start = (n as? OrderedList)?.let { it.markerStartNumber ?: 1 },
                 tight = n.isTight,
-                items = children(n).filterIsInstance<ListItem>().map { blocks(it, depth + 1, s) }.toList(),
+                items = children(n).filterIsInstance<ListItem>().map { blocks(it, depth + 1, s, math) }.toList(),
             )
-            is TableBlock -> table(n, s)
+            is TableBlock -> table(n, s, math)
             is ThematicBreak -> MdBlock.Rule
             is LinkReferenceDefinition -> null
-            else -> plainText(n).takeIf { it.isNotBlank() }?.let { MdBlock.Para(AnnotatedString(it)) }
+            else -> restoreMathRaw(plainText(n), math).takeIf { it.isNotBlank() }?.let { MdBlock.Para(AnnotatedString(it)) }
         }
     }
 
-    private fun table(t: TableBlock, s: Styles): MdBlock.Table {
+    private fun soleBlockMath(p: Paragraph, math: Map<String, MathExtractor.MathEntry>): MdBlock.Math? {
+        if (math.isEmpty()) return null
+        val only = p.firstChild as? Text ?: return null
+        if (only.next != null) return null
+        val id = MathExtractor.extractSolePlaceholderId(only.literal) ?: return null
+        val entry = math[id] ?: return null
+        val node = entry.node ?: return null
+        return if (entry.display) MdBlock.Math(entry.rawLatex.trim(), node) else null
+    }
+
+    private fun table(t: TableBlock, s: Styles, math: Map<String, MathExtractor.MathEntry>): MdBlock.Table {
         val rows = mutableListOf<List<AnnotatedString>>()
         var header: List<AnnotatedString> = emptyList()
+        val used = LinkedHashMap<String, MathNode>()
         for (section in children(t)) for (row in children(section).filterIsInstance<TableRow>()) {
-            val cells = children(row).filterIsInstance<TableCell>().map { inlines(it, s) }.toList()
+            val cells = children(row).filterIsInstance<TableCell>().map { inlines(it, s, math, used) }.toList()
             if (section is TableHead && header.isEmpty()) header = cells else rows += cells
         }
         val cols = maxOf(header.size, rows.maxOfOrNull { it.size } ?: 0)
         fun pad(r: List<AnnotatedString>) = r + List(cols - r.size) { AnnotatedString("") }
-        return MdBlock.Table(pad(header), rows.map(::pad))
+        return MdBlock.Table(pad(header), rows.map(::pad), used)
     }
 
-    private fun inlines(parent: Node, s: Styles): AnnotatedString = buildAnnotatedString { appendInlines(parent, s) }
+    private fun inlines(
+        parent: Node,
+        s: Styles,
+        math: Map<String, MathExtractor.MathEntry>,
+        used: MutableMap<String, MathNode>,
+    ): AnnotatedString = buildAnnotatedString { appendInlines(parent, s, math, used) }
 
-    private fun AnnotatedString.Builder.appendInlines(parent: Node, s: Styles) {
+    private fun AnnotatedString.Builder.appendInlines(
+        parent: Node,
+        s: Styles,
+        math: Map<String, MathExtractor.MathEntry>,
+        used: MutableMap<String, MathNode>,
+    ) {
         for (n in children(parent)) when (n) {
-            is Text -> append(n.literal)
+            is Text -> appendTextWithMath(n.literal, math, used)
             is SoftLineBreak, is HardLineBreak -> append('\n')
             is Code -> withStyle(s.code) { append(n.literal) }
-            is Emphasis -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInlines(n, s) }
-            is StrongEmphasis -> withStyle(SpanStyle(fontWeight = s.strong, color = s.strongColor)) { appendInlines(n, s) }
-            is Strikethrough -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { appendInlines(n, s) }
-            is Link -> link(n.destination, s) { appendInlines(n, s) }
+            is Emphasis -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInlines(n, s, math, used) }
+            is StrongEmphasis -> withStyle(SpanStyle(fontWeight = s.strong, color = s.strongColor)) { appendInlines(n, s, math, used) }
+            is Strikethrough -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { appendInlines(n, s, math, used) }
+            is Link -> link(n.destination, s) { appendInlines(n, s, math, used) }
             // 聊天里不显示图片,只留替代文字(有可打开的地址就做成链接)
-            is Image -> link(n.destination, s) { if (n.firstChild != null) appendInlines(n, s) else append(n.destination.orEmpty()) }
-            is HtmlInline -> append(n.literal)
-            else -> appendInlines(n, s)
+            is Image -> link(n.destination, s) { if (n.firstChild != null) appendInlines(n, s, math, used) else append(n.destination.orEmpty()) }
+            is HtmlInline -> append(restoreMathRaw(n.literal, math))
+            else -> appendInlines(n, s, math, used)
         }
+    }
+
+    private fun AnnotatedString.Builder.appendTextWithMath(
+        literal: String,
+        math: Map<String, MathExtractor.MathEntry>,
+        used: MutableMap<String, MathNode>,
+    ) {
+        if (math.isEmpty()) {
+            append(literal)
+            return
+        }
+        var cursor = 0
+        while (cursor < literal.length) {
+            val m = MathExtractor.findPlaceholder(literal, cursor)
+            if (m == null) {
+                append(literal, cursor, literal.length)
+                break
+            }
+            if (m.range.first > cursor) append(literal, cursor, m.range.first)
+            val entry = math[m.groupValues[1]]
+            when {
+                entry == null -> append(m.value)
+                entry.node != null -> {
+                    used[entry.id] = entry.node
+                    appendInlineContent(entry.id, alternateText = entry.rawLatex.trim())
+                }
+                else -> append(entry.rawWithDelimiters)
+            }
+            cursor = m.range.last + 1
+        }
+    }
+
+    private fun restoreMathRaw(text: String, math: Map<String, MathExtractor.MathEntry>): String {
+        if (math.isEmpty()) return text
+        val sb = StringBuilder(text.length)
+        var cursor = 0
+        while (cursor < text.length) {
+            val m = MathExtractor.findPlaceholder(text, cursor) ?: break
+            sb.append(text, cursor, m.range.first)
+            sb.append(math[m.groupValues[1]]?.rawWithDelimiters ?: m.value)
+            cursor = m.range.last + 1
+        }
+        if (cursor < text.length) sb.append(text, cursor, text.length)
+        return sb.toString()
     }
 
     private inline fun AnnotatedString.Builder.link(dest: String?, s: Styles, content: AnnotatedString.Builder.() -> Unit) {

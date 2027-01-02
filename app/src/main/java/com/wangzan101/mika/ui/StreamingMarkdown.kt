@@ -1,5 +1,7 @@
 package com.wangzan101.mika.ui
 
+import com.wangzan101.mika.ui.math.MathExtractor
+
 /** 让还没输出完的行也能按 Markdown 预览；这些临时字符不会进入消息记录。 */
 internal object StreamingMarkdown {
     private data class Open(val marker: String, val index: Int)
@@ -11,8 +13,10 @@ internal object StreamingMarkdown {
         if (markdown.isEmpty()) return markdown
         // 代码块里的标点就是内容，不能把尚未闭合的链接或表格当排版语法改掉。
         if (insideFence(markdown)) return markdown
-        // URL 尚未收完时先显示链接文字，避免 [文字](https://... 直接露出来。
-        val link = unfinishedLink.find(markdown) ?: unfinishedLabel.find(markdown)
+        val mathRanges = MathExtractor.streamingMathRanges(markdown)
+        // URL 尚未收完时先显示链接文字，避免 [文字](https://... 直接露出来；但不能误拆 LaTeX 里的 \[ 或 \sqrt[。
+        val link = (unfinishedLink.find(markdown) ?: unfinishedLabel.find(markdown))
+            ?.takeUnless { match -> mathRanges.any { match.range.first in it } }
         val visible = if (link == null) markdown else markdown.replaceRange(link.range, link.groupValues[1])
         return closeInline(softenPendingTable(visible))
     }
@@ -56,12 +60,21 @@ internal object StreamingMarkdown {
     }
 
     private fun closeInline(source: String): String {
+        val mathRanges = MathExtractor.streamingMathRanges(source)
+        var mathCursor = 0
         val opened = mutableListOf<Open>()
         var fence: String? = null
         var code: String? = null
         var i = 0
         var lineStart = true
         while (i < source.length) {
+            while (mathCursor < mathRanges.size && mathRanges[mathCursor].last < i) mathCursor++
+            if (mathCursor < mathRanges.size && i in mathRanges[mathCursor]) {
+                val end = mathRanges[mathCursor].last + 1
+                lineStart = end > 0 && source[end - 1] == '\n'
+                i = end
+                continue
+            }
             if (lineStart) {
                 val end = source.indexOf('\n', i).let { if (it < 0) source.length else it }
                 val marker = fenceLine.matchEntire(source.substring(i, end))

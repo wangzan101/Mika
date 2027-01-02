@@ -108,6 +108,7 @@ internal fun MdBlock.textPieces(out: MutableList<CharSequence>) {
         is MdBlock.Para -> out += text
         is MdBlock.Heading -> out += text
         is MdBlock.Code -> out += code
+        is MdBlock.Math -> out += raw
         is MdBlock.Quote -> blocks.forEach { it.textPieces(out) }
         is MdBlock.ListBlock -> items.forEach { item -> item.forEach { it.textPieces(out) } }
         is MdBlock.Table -> {

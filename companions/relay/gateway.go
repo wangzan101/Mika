@@ -15,7 +15,11 @@ import (
 	"github.com/coder/websocket"
 )
 
-const maxBody = 1 << 20
+const (
+	maxBody    = 1 << 20
+	maxQuery   = 32 * 1024
+	maxHeaders = 32 * 1024
+)
 
 // Both ends must speak a common tunnel protocol; a phone offering neither version is refused before upgrade.
 // v3 adds the OAuth paths (oauthPath) and Accept-Language; a v2 phone still works for /mcp and /api/v1.
@@ -380,7 +384,7 @@ func safeHeaders(h map[string]string) bool {
 			return false
 		}
 	}
-	return total <= 8192
+	return total <= maxHeaders
 }
 
 // Values are opaque to the gateway. Authentication and Origin policy belong to the phone.
@@ -411,7 +415,7 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		reject(405, "method_not_allowed")
 		return
 	}
-	if len(r.URL.RawQuery) > 8192 {
+	if len(r.URL.RawQuery) > maxQuery {
 		reject(414, "query_too_large")
 		return
 	}

@@ -76,3 +76,33 @@ func TestOAuthNeedsV3PhoneAndShowsPageWhenUnavailable(t *testing.T) {
 		t.Fatalf("v2 mcp status %d", r.StatusCode)
 	}
 }
+
+// Long OAuth state values (up to 8 KiB, plus URL encoding and other query params) must pass through
+// both the GET authorize query and the 302 Location redirect without failing or dropping the tunnel.
+func TestOAuthForwardsLongStateInQueryAndRedirectLocation(t *testing.T) {
+	f := newFixture(t)
+	f.pair(t)
+	c := f.connectWith(t, subprotocol, subprotocolV2)
+	longState := strings.Repeat("A", 8192)
+	wantQuery := "client_id=gemini&state=" + longState
+	wantLocation := "https://gemini.google.com/callback?code=authcode123&state=" + longState + "&iss=" + f.server.URL
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		in := readFrame(t, c)
+		if in.Path != "/oauth/authorize" || in.Query != wantQuery {
+			t.Errorf("query mismatch: len=%d want=%d", len(in.Query), len(wantQuery))
+		}
+		sendFrame(t, c, frame{Type: "response", ID: in.ID, Status: 302, Headers: map[string]string{"location": wantLocation}})
+	}()
+	req, _ := http.NewRequest("GET", f.server.URL+"/oauth/authorize?"+wantQuery, nil)
+	r, err := f.client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	<-done
+	if r.StatusCode != 302 || r.Header.Get("Location") != wantLocation {
+		t.Fatalf("long OAuth redirect failed: status=%d location_len=%d", r.StatusCode, len(r.Header.Get("Location")))
+	}
+}

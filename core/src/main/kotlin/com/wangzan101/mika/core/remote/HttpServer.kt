@@ -182,7 +182,8 @@ class MiniHttpServer(
     }
 
     companion object {
-        const val MAX_HEAD = 16 * 1024
+        // 32 KiB head covers OAuth authorize requests carrying up to 8 KiB percent-encoded state plus browser headers.
+        const val MAX_HEAD = 32 * 1024
         const val MAX_BODY = 256 * 1024
 
         /**

@@ -181,7 +181,8 @@ class RemoteOAuth(
         if (p["response_type"] != "code") return null to "bad_request"
         val challenge = p["code_challenge"]?.takeIf { Regex("[A-Za-z0-9_-]{43,128}").matches(it) } ?: return null to "bad_request"
         if (p["code_challenge_method"] != "S256") return null to "bad_request"
-        return AuthRequest(client, redirect, p["state"]?.takeWhole(1024), challenge) to null
+        val state = p["state"]?.also { if (it.length > MAX_STATE || '\r' in it || '\n' in it) return null to "bad_state" }
+        return AuthRequest(client, redirect, state, challenge) to null
     }
 
     private fun authorizePage(req: HttpRequest, base: String, p: Map<String, String>, error: String?): HttpResponse {
@@ -337,6 +338,7 @@ class RemoteOAuth(
             problems = { c -> when (c) {
                 "unknown_client" -> "这个 AI 的登记已失效。回到 AI 里重新连接。"
                 "bad_redirect" -> "授权完要跳回的网址和登记的不一样，已拒绝。"
+                "bad_state" -> "授权请求的 state 参数无效或过长。回到 AI 里重新连接。"
                 else -> "授权请求不完整。回到 AI 里重新连接。"
             } },
         ) else Texts(
@@ -351,6 +353,7 @@ class RemoteOAuth(
             problems = { c -> when (c) {
                 "unknown_client" -> "This AI’s registration has expired. Go back to the AI and connect again."
                 "bad_redirect" -> "The return address doesn’t match the registered one. Refused."
+                "bad_state" -> "The authorization request state is invalid or too long. Go back to the AI and connect again."
                 else -> "The authorization request is incomplete. Go back to the AI and connect again."
             } },
         )
@@ -367,6 +370,8 @@ class RemoteOAuth(
         const val REFRESH_TTL = 90 * DAY
         private const val CODE_TTL = 5 * 60_000L
         private const val MAX_PENDING = 20
+        /** Max OAuth state length; longer values are rejected rather than truncated (RFC 6749 §4.1.2). */
+        const val MAX_STATE = 8192
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
         /** 网关和手机都只转发、只处理这些路径。 */

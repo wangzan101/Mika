@@ -226,4 +226,20 @@ class RelayClientTest {
         client.stop(); reconnect.trySend(Unit)
         assertEquals(RelayState.Off, client.state.value)
     }
+
+    @Test fun longOAuthQueryPassesWithoutClosingTunnel() = runBlocking {
+        val opened = socket()
+        val longQuery = "client_id=c1&state=" + "g".repeat(9_000)
+        val client = start { req ->
+            assertEquals("/oauth/authorize", req.path)
+            assertEquals(longQuery, req.query)
+            HttpResponse.empty(200)
+        }
+        withTimeout(3_000) {
+            val ws = opened.await(); client.state.first { it == RelayState.Online }
+            ws.send(Json.encodeToString(RelayFrame("request", "oauth_long_query_1234", "GET", "/oauth/authorize", query = longQuery)))
+            assertEquals(200, replies.receive().status)
+            assertEquals(RelayState.Online, client.state.value)
+        }
+    }
 }

@@ -146,4 +146,79 @@ class RemoteOAuthTest {
         assertTrue(en.contains("Settings › Use from other AIs › Connect a new AI"))
         assertFalse(en.contains("Connect a computer"))
     }
+
+    @Test fun longStateIsPreservedUnchangedAcrossAuthorizeAndRedirect() {
+        val oauth = server()
+        val client = register(oauth, "Gemini")
+        val challenge = RemoteOAuth.s256(verifier)
+        // Encrypted OAuth state tokens (such as Gemini's) exceed 1,024 chars and contain base64/URL/HTML punctuation.
+        val sample2500 = "AbC+/=_-&\"'0123456789".repeat(125)
+        val sampleMax = "g".repeat(RemoteOAuth.MAX_STATE)
+        for (state in listOf(sample2500, sampleMax)) {
+            val getPage = oauth.handle(req("GET", RemoteOAuth.AUTHORIZE, query = form(
+                "client_id" to client, "redirect_uri" to redirect, "response_type" to "code",
+                "code_challenge" to challenge, "code_challenge_method" to "S256", "state" to state,
+            )))!!
+            assertEquals(200, getPage.status)
+            val html = getPage.body.toString(Charsets.UTF_8)
+            val hidden = Regex("""<input type="hidden" name="state" value="([^"]*)">""").find(html)?.groupValues?.get(1)
+            assertNotNull("hidden state input missing", hidden)
+            val unescaped = hidden!!.replace("&#39;", "'").replace("&quot;", "\"").replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&")
+            assertEquals("GET consent page must not truncate state", state, unescaped)
+
+            // Re-rendering after a wrong 6-digit code must keep the full state intact.
+            val wrongCode = "000000".takeIf { oauth.code.value != it } ?: "111111"
+            val retryPage = oauth.handle(req("POST", RemoteOAuth.AUTHORIZE, form(
+                "client_id" to client, "redirect_uri" to redirect, "response_type" to "code",
+                "code_challenge" to challenge, "code_challenge_method" to "S256", "state" to state,
+                "code" to wrongCode, "action" to "allow",
+            )))!!
+            assertEquals(400, retryPage.status)
+            val retryHidden = Regex("""<input type="hidden" name="state" value="([^"]*)">""").find(retryPage.body.toString(Charsets.UTF_8))!!.groupValues[1]
+            val retryUnescaped = retryHidden.replace("&#39;", "'").replace("&quot;", "\"").replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&")
+            assertEquals("retry consent page must not truncate state", state, retryUnescaped)
+
+            // Allowing must return the exact state in Location.
+            val allow = oauth.handle(req("POST", RemoteOAuth.AUTHORIZE, form(
+                "client_id" to client, "redirect_uri" to redirect, "response_type" to "code",
+                "code_challenge" to challenge, "code_challenge_method" to "S256", "state" to state,
+                "code" to oauth.code.value, "action" to "allow",
+            )))!!
+            assertEquals(302, allow.status)
+            assertEquals(state, query(allow.headers.getValue("Location"))["state"])
+
+            // Denying must also return the exact state in Location.
+            val deny = oauth.handle(req("POST", RemoteOAuth.AUTHORIZE, form(
+                "client_id" to client, "redirect_uri" to redirect, "response_type" to "code",
+                "code_challenge" to challenge, "code_challenge_method" to "S256", "state" to state,
+                "action" to "deny",
+            )))!!
+            assertEquals(302, deny.status)
+            val deniedBack = query(deny.headers.getValue("Location"))
+            assertEquals("access_denied", deniedBack["error"])
+            assertEquals(state, deniedBack["state"])
+        }
+    }
+
+    @Test fun oversizeOrControlCharStateIsRejectedInsteadOfTruncated() {
+        val oauth = server()
+        val client = register(oauth, "Gemini")
+        val challenge = RemoteOAuth.s256(verifier)
+        for (badState in listOf("x".repeat(8193), "ok\r\nX-Injected: 1", "line1\nline2")) {
+            val getResp = oauth.handle(req("GET", RemoteOAuth.AUTHORIZE, query = form(
+                "client_id" to client, "redirect_uri" to redirect, "response_type" to "code",
+                "code_challenge" to challenge, "code_challenge_method" to "S256", "state" to badState,
+            )))!!
+            assertEquals(400, getResp.status)
+            assertNull("bad state must not redirect", getResp.headers["Location"])
+
+            val postResp = oauth.handle(req("POST", RemoteOAuth.AUTHORIZE, form(
+                "client_id" to client, "redirect_uri" to redirect, "response_type" to "code",
+                "code_challenge" to challenge, "code_challenge_method" to "S256", "state" to badState,
+                "code" to oauth.code.value, "action" to "allow",
+            )))!!
+            assertEquals(400, postResp.status)
+            assertNull("bad state POST must not redirect", postResp.headers["Location"])
+        }
+    }
 }

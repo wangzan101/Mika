@@ -125,4 +125,17 @@ class HttpServerTest {
             server.stop()
         }
     }
+
+    @Test fun acceptsLongOAuthAuthorizeRequestHeadWithinLimitAndRejectsAboveLimit() {
+        val longQuery = "client_id=abc&state=" + "A%2B".repeat(5_000) // ~20 KiB encoded query, simulating 8 KiB state with percent-encoding
+        val okRaw = "GET /oauth/authorize?$longQuery HTTP/1.1\r\nHost: mika.ts.net\r\nAccept-Language: en-US\r\n\r\n"
+        val parsed = MiniHttpServer.readRequest(okRaw.byteInputStream(), loopback)!!
+        assertEquals("/oauth/authorize", parsed.path)
+        assertEquals(longQuery, parsed.query)
+
+        val tooBig = "GET /oauth/authorize?state=" + "x".repeat(MiniHttpServer.MAX_HEAD) + " HTTP/1.1\r\nHost: localhost\r\n\r\n"
+        assertEquals(431, assertThrows(HttpProtocolException::class.java) {
+            MiniHttpServer.readRequest(tooBig.byteInputStream(), loopback)
+        }.status)
+    }
 }

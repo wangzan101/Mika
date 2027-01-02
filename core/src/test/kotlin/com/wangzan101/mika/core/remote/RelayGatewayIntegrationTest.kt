@@ -136,8 +136,9 @@ class RelayGatewayIntegrationTest {
                 .post("""{"client_name":"Claude","redirect_uris":["$redirect"]}""".toRequestBody("application/json".toMediaType())).build()).execute()
                 .use { assertEquals(201, it.code); Json.parseToJsonElement(it.body!!.string()).jsonObject["client_id"]!!.jsonPrimitive.content }
             val verifier = "v".repeat(64)
+            val longState = "s1_" + "Ab0-_+/=".repeat(1020) // > 8,000 chars, exercising full OAuth state round-trip over the relay
             val auth = listOf("client_id" to client, "redirect_uri" to redirect, "response_type" to "code",
-                "code_challenge" to RemoteOAuth.s256(verifier), "code_challenge_method" to "S256", "state" to "s1")
+                "code_challenge" to RemoteOAuth.s256(verifier), "code_challenge_method" to "S256", "state" to longState)
             val query = auth.joinToString("&") { (k, v) -> "$k=${java.net.URLEncoder.encode(v, Charsets.UTF_8)}" }
             val page = get("/oauth/authorize?$query", "zh-CN")
             assertEquals(200, page.first); assertTrue(page.third, page.third.contains("允许「Claude」使用你手机上的 Mika"))
@@ -146,6 +147,8 @@ class RelayGatewayIntegrationTest {
             val location = noRedirect.newCall(Request.Builder().url("$base/oauth/authorize").header("Origin", base).post(approve).build()).execute()
                 .use { assertEquals(302, it.code); it.header("Location")!! }
             assertTrue(location, location.startsWith("$redirect?code="))
+            val returnedState = java.net.URLDecoder.decode(Regex("state=([^&]+)").find(location)!!.groupValues[1], Charsets.UTF_8)
+            assertEquals(longState, returnedState)
             val authCode = java.net.URLDecoder.decode(Regex("code=([^&]+)").find(location)!!.groupValues[1], Charsets.UTF_8)
             val tokens = http.newCall(Request.Builder().url(meta["token_endpoint"]!!.jsonPrimitive.content).post(FormBody.Builder()
                 .add("grant_type", "authorization_code").add("client_id", client).add("code", authCode)

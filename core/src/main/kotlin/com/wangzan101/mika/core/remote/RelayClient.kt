@@ -116,7 +116,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
             if (f.type == "cancel") { synchronized(jobs) { jobs[f.id]?.cancel() }; return }
             val body = runCatching { Base64.getDecoder().decode(f.body) }.getOrNull()
             if (f.type != "request" || f.method !in setOf("GET", "POST", "DELETE") || !relayPath(f.path) || f.status != 0 ||
-                f.query.length > 8192 || f.query.any { it == '#' || it == '\r' || it == '\n' } || !CLIENT.matches(f.client) ||
+                f.query.length > MAX_QUERY || f.query.any { it == '#' || it == '\r' || it == '\n' } || !CLIENT.matches(f.client) ||
                 body == null || body.size > MAX_BODY || !validHeaders(f.headers)) { reject(webSocket); return }
             synchronized(jobs) {
                 // Reusing an ID is a protocol violation, including after the original request completed.
@@ -169,6 +169,8 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         const val PROTOCOL = "mika-relay.v3"
         const val PROTOCOL_V2 = "mika-relay.v2"
         const val MAX_BODY = 1_048_576
+        const val MAX_QUERY = 32 * 1024
+        const val MAX_HEADERS = 32 * 1024
         private const val MAX_FRAME = 2 * MAX_BODY
         private val json = Json { encodeDefaults = false }
         private val REQUEST_HEADERS = setOf("authorization", "origin", "x-mika-client", "content-type", "accept", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "last-event-id", "accept-language")
@@ -177,7 +179,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         private val CLIENT = Regex("[0-9A-Fa-f.:/]{0,64}")
         private fun relayPath(path: String) = path == "/mcp" || path == "/api/v1" || path.startsWith("/api/v1/") || RemoteOAuth.owns(path)
         private fun validHeaders(headers: Map<String, String>): Boolean = headers.size <= 16 &&
-            headers.entries.sumOf { it.key.length + it.value.length } <= 8192 &&
+            headers.entries.sumOf { it.key.length + it.value.length } <= MAX_HEADERS &&
             headers.all { (k, v) -> k in REQUEST_HEADERS && '\r' !in v && '\n' !in v }
     }
 }

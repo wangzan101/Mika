@@ -2199,6 +2199,58 @@
    "endpoint": "https://mcp.intercom.com/mcp"
   },
   {
+   "id": "atomicmail",
+   "name": "Atomic Mail",
+   "summary": {
+    "en": "Search an email inbox and reply to messages",
+    "zh": "搜索收件箱并回复邮件",
+    "zh-Hant": "搜尋收件匣並回覆電子郵件",
+    "ar": "البحث في صندوق الوارد والرد على الرسائل",
+    "fa": "جستجو در صندوق ورودی و پاسخ به ایمیل‌ها",
+    "ja": "受信トレイの検索とメールへの返信",
+    "ko": "받은편지함 검색 및 이메일 답장",
+    "es": "Buscar correos en la bandeja de entrada y responder",
+    "pt": "Pesquisar e responder a e-mails na caixa de entrada",
+    "ru": "Поиск писем во входящих и ответы на них",
+    "id": "Cari dan balas email di kotak masuk",
+    "tr": "Gelen kutusunda e-posta arama ve yanıtlama",
+    "vi": "Tìm và trả lời email trong hộp thư đến",
+    "ug": "خەت ساندۇقىدىن ئىزدەش ۋە خەتلەرگە جاۋاب بېرىش",
+    "ug-Latn": "Xet sanduqidin izdesh we xetlerge jawab bërish"
+   },
+   "category": "email",
+   "transport": "streamable-http",
+   "auth": "fields",
+   "officialSource": "https://docs.atomicmail.ai/mcp-remote",
+   "endpoint": "https://mcp.atomicmail.ai/mcp",
+   "fields": [
+    {
+     "id": "api_key",
+     "label": {
+      "en": "API Key",
+      "zh": "API 密钥",
+      "zh-Hant": "API 金鑰",
+      "ar": "مفتاح API",
+      "fa": "کلید API",
+      "ja": "API キー",
+      "ko": "API 키",
+      "es": "Clave de API",
+      "pt": "Chave de API",
+      "ru": "Ключ API",
+      "id": "Kunci API",
+      "tr": "API anahtarı",
+      "vi": "Khóa API",
+      "ug": "API ئاچقۇچى",
+      "ug-Latn": "API achquchi"
+     },
+     "secret": true,
+     "required": true,
+     "target": "bearer",
+     "name": ""
+    }
+   ]
+  },
+  {
    "id": "resend",
    "name": "Resend",
    "summary": {

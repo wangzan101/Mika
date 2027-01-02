@@ -73,6 +73,11 @@ SUMMARIES = {
               "ja": "メールの送受信", "ko": "이메일 보내기 및 읽기", "es": "Enviar y leer correo electrónico",
               "pt": "Enviar e ler e-mail", "ru": "Отправка и чтение электронной почты",
               "id": "Mengirim dan membaca surel", "tr": "E-posta gönderme ve okuma", "vi": "Gửi và đọc thư điện tử"},
+    "inbox": {"en": "Search an email inbox and reply to messages", "zh": "搜索收件箱并回复邮件", "zh-Hant": "搜尋收件匣並回覆電子郵件",
+              "ar": "البحث في صندوق الوارد والرد على الرسائل", "fa": "جستجو در صندوق ورودی و پاسخ به ایمیل‌ها",
+              "ja": "受信トレイの検索とメールへの返信", "ko": "받은편지함 검색 및 이메일 답장", "es": "Buscar correos en la bandeja de entrada y responder",
+              "pt": "Pesquisar e responder a e-mails na caixa de entrada", "ru": "Поиск писем во входящих и ответы на них",
+              "id": "Cari dan balas email di kotak masuk", "tr": "Gelen kutusunda e-posta arama ve yanıtlama", "vi": "Tìm và trả lời email trong hộp thư đến"},
     "docs": {"en": "Notes, documents and wikis", "zh": "笔记、文档与维基", "zh-Hant": "筆記、文件與維基",
              "ar": "الملاحظات والمستندات والويكي", "fa": "یادداشت‌ها، اسناد و ویکی‌ها",
              "ja": "ノート・文書・Wiki", "ko": "메모, 문서 및 위키", "es": "Notas, documentos y wikis",
@@ -227,6 +232,7 @@ UYGHUR = {
     "Query and visualize data": ("سانلىق مەلۇماتنى سۈرۈشتۈرۈش ۋە كۆرۈنۈشلەشتۈرۈش", "Sanliq melumatni sürüshtürüsh we körünüshleshtürüsh"),
     "Notes, documents and wikis": ("خاتىرە، ھۆججەت ۋە ۋىكى", "Xatire, höjjet we wiki"),
     "Tasks, projects and issues": ("ۋەزىپە، تۈر ۋە مەسىلە ئىز قوغلاش", "Wezipe, tür we mesile iz qoghlash"),
+    "Search an email inbox and reply to messages": ("خەت ساندۇقىدىن ئىزدەش ۋە خەتلەرگە جاۋاب بېرىش", "Xet sanduqidin izdesh we xetlerge jawab bërish"),
     "Send and read email": ("ئېلخەت ئەۋەتىش ۋە ئوقۇش", "Ëlxet ewetish we oqush"),
     "Design and collaborate": ("لايىھەلەش ۋە ھەمكارلىشىش", "Layihelesh we hemkarlishish"),
     "Customer relationship management": ("خېرىدار مۇناسىۋىتىنى باشقۇرۇش", "Xëridar munasiwitini bashqurush"),
@@ -425,6 +431,8 @@ SERVICES = [
 
     # communication & email
     remote("intercom", "Intercom", "chat", "https://mcp.intercom.com/mcp", "https://developers.intercom.com/docs/guides/mcp", "chat"),
+    remote("atomicmail", "Atomic Mail", "email", "https://mcp.atomicmail.ai/mcp", "https://docs.atomicmail.ai/mcp-remote", "inbox",
+           auth="fields", fields=BEARER_KEY),
     remote("resend", "Resend", "email", "https://mcp.resend.com/mcp", "https://resend.com/docs/knowledge-base/mcp-server", "email"),
     remote("mailchimp", "Mailchimp", "email", "https://mcp.mailchimp.com/mcp", "https://mailchimp.com/developer/", "email"),
     remote("klaviyo", "Klaviyo", "email", "https://mcp.klaviyo.com/mcp", "https://developers.klaviyo.com/en/docs/klaviyo_mcp_server", "email"),

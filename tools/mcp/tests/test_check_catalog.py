@@ -178,6 +178,17 @@ class BundledCatalogTest(unittest.TestCase):
         with open(self.ASSET, encoding="utf-8") as fh:
             return json.load(fh)
 
+    def test_atomicMailRequiresOneSecretBearerKeyForTheHostedEndpoint(self):
+        presets = {p["id"]: p for p in self.bundled()["presets"]}
+        mail = presets["atomicmail"]
+        self.assertEqual(mail["endpoint"], "https://mcp.atomicmail.ai/mcp")
+        self.assertEqual(mail["transport"], "streamable-http")
+        self.assertEqual(mail["auth"], "fields")
+        field, = mail["fields"]
+        self.assertEqual(field["target"], "bearer")
+        self.assertTrue(field["secret"])
+        self.assertTrue(field["required"])
+
     def test_bundledCatalogCoversEveryLocale(self):
         report = check_catalog.validate_catalog(self.bundled())
         self.assertTrue(report["ok"], report["invalid"][:3])

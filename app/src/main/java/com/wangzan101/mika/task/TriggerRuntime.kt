@@ -260,10 +260,17 @@ object TriggerRuntime {
         // 窗口已记终态后进程退出时，补收尾还没来得及结束的排队记录。
         runs.filter { it.neverStartedScheduled && it.triggerWindowKey !in activeKeys }
             .forEach { run -> runCatchingLogged("run state write") { app.runStore.save(run.copy(phase = RunPhase.Ended)) } }
+        val pausedNow = MikaPause.get(context).paused()
         active.forEach { window ->
             val trigger = store.get(window.triggerId)
             when {
                 window.key in sendingReminders -> Unit // 任务服务停止不影响应用作用域里正在投递的提醒
+                pausedNow && (trigger?.reminderText != null && window.state != TriggerWindowState.Dispatched ||
+                    trigger != null && neverStartedScheduledRun(runs, window.key) != null) -> {
+                    if (store.mark(window.key, TriggerWindowState.Skipped, PauseFlag.REASON)) {
+                        finishQueuedRuns(context, window.key)
+                    }
+                }
                 trigger?.reminderText != null && window.state == TriggerWindowState.Dispatched -> {
                     // 上个进程可能已经发出,不能按当前绑定的渠道重发。
                     store.mark(window.key, TriggerWindowState.Unknown)
@@ -309,6 +316,10 @@ object TriggerRuntime {
      */
     private fun startTrigger(context: Context, trigger: TriggerDefinition, key: String, checking: Boolean = true,
         goal: String = trigger.goal, threadId: String = trigger.threadId) {
+        if (MikaPause.get(context).paused()) {
+            skippedPaused(context, key)
+            return
+        }
         (context.applicationContext as MikaApp).runStore.save(
             triggerHandoff(key, threadId, goal, ConversationStore.shared(context).epoch(threadId)))
         TaskService.startTrigger(context, goal, threadId, key,

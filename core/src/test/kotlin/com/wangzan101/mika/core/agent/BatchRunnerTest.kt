@@ -313,4 +313,51 @@ class BatchRunnerTest {
         val with = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back"), st("phone_tap", """{"x":900,"y":950}""")), "c2").content
         assertTrue("request_confirmation" in with.s("message"))
     }
+
+    @Test fun pausingMidBatchHaltsRemainingSubStepsWithPausedError() = runTest {
+        val s = BatchScreen(home)
+        val d = toolDispatcher(s)
+        var paused = false
+        val guards = OperationGuards()
+        val r = BatchRunner(
+            d,
+            guards,
+            ActionExecutor(d, guards, ConfirmationGate(), gate = { gates++; paused = true }, recorder = ActionRecorder(sink)),
+            paused = { paused },
+        ).run(steps(st("phone_back"), st("phone_back"), st("phone_back")), "c1").content
+
+        assertEquals(listOf("back"), s.calls)
+        assertEquals("false", r.s("ok"))
+        assertEquals(BatchRunner.PAUSED, r.s("error"))
+        assertEquals(BatchRunner.PAUSED, r.s("reason"))
+        assertEquals(1, r["completed"]!!.jsonPrimitive.int)
+        assertEquals(3, r["total"]!!.jsonPrimitive.int)
+        val entries = r["steps"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(3, entries.size)
+        assertEquals("true", entries[0].s("ok"))
+        assertEquals(listOf(BatchRunner.PAUSED, BatchRunner.PAUSED), entries.drop(1).map { it.s("error") })
+        assertEquals(listOf("false", "false"), entries.drop(1).map { it.s("executed") })
+        assertTrue(events.filterIsInstance<RunEvent.Batch>().single().stopped)
+    }
+
+    @Test fun pausedBeforeBatchStartsSkipsAllSubSteps() = runTest {
+        val s = BatchScreen(home)
+        val d = toolDispatcher(s)
+        val guards = OperationGuards()
+        val r = BatchRunner(
+            d,
+            guards,
+            ActionExecutor(d, guards, ConfirmationGate(), gate = { gates++ }, recorder = ActionRecorder(sink)),
+            paused = { true },
+        ).run(steps(st("phone_back"), st("phone_back")), "c1").content
+
+        assertTrue(s.calls.isEmpty())
+        assertEquals(0, gates)
+        assertEquals("false", r.s("ok"))
+        assertEquals(BatchRunner.PAUSED, r.s("error"))
+        assertEquals(0, r["completed"]!!.jsonPrimitive.int)
+        val entries = r["steps"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(2, entries.size)
+        assertTrue(entries.all { it.s("error") == BatchRunner.PAUSED && it.s("executed") == "false" })
+    }
 }

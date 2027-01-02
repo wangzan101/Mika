@@ -40,6 +40,7 @@ internal class TaskRunControl(
     private val publish: (TaskState) -> Unit,
     private val key: String,
     private val setStopPressed: (Boolean) -> Unit,
+    private val isPaused: () -> Boolean = { service.pausedBlocks() },
 ) {
     fun cancel() {
         setStopPressed(true)
@@ -58,6 +59,7 @@ internal class TaskRunControl(
     }
 
     fun resume() {
+        if (isPaused()) return
         val g = gate() ?: return
         val wasOnPage = g.userOnPagePending
         g.resume()
@@ -66,13 +68,14 @@ internal class TaskRunControl(
     }
 
     fun takeOver(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.handOver(waitKey) } } }
-    fun handBack(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.handBack(waitKey) } } }
-    fun finishedMyself(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.finishedMyself(waitKey) } } }
-    fun skip(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.skip(waitKey) } } }
+    fun handBack(waitKey: Int?) { if (isPaused()) return; takeover()?.let { t -> scope.launch { t.handBack(waitKey) } } }
+    fun finishedMyself(waitKey: Int?) { if (isPaused()) return; takeover()?.let { t -> scope.launch { t.finishedMyself(waitKey) } } }
+    fun skip(waitKey: Int?) { if (isPaused()) return; takeover()?.let { t -> scope.launch { t.skip(waitKey) } } }
     fun putAside(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.putAside(waitKey) } } }
 
     /** 绑定原问题的编号，避免异步投递的普通回答误中下一次机主确认。 */
     fun answerRemote(text: String): Boolean {
+        if (isPaused()) return false
         val ask = activeAsk?.takeIf { it.kind == Delivery.Ask.Kind.Input } ?: return false
         scope.launch { answerFromChannel(text, ask.askId) }
         return true
@@ -80,6 +83,7 @@ internal class TaskRunControl(
 
     /** 回答提问;已经不在等(超时后才答、已答过)时调 [tooLate] 告诉用户这条回答没用上。 */
     fun answer(text: String, tooLate: () -> Unit) {
+        if (isPaused()) { tooLate(); return }
         if (loop() == null) return
         if (state._state.value is TaskState.WaitingInput) scope.launch {
             if (inbox.send(RunInput.Answer(text)) != InputReceipt.Accepted) tooLate()
@@ -89,18 +93,23 @@ internal class TaskRunControl(
 
     /** 手机上的问题卡点下去时校验原问题，等收件箱确认后才让界面清空草稿。 */
     suspend fun answerQuestion(text: String, expected: TaskState.WaitingInput): Boolean {
+        if (isPaused()) return false
         val id = if (expected.ownerOnly) null else activeAsk?.takeIf { it.kind == Delivery.Ask.Kind.Input }?.askId ?: return false
         if (state._state.value !== expected) return false
         return inbox.send(RunInput.Answer(text, id)) == InputReceipt.Accepted
     }
 
     /** 渠道已经核对过提问编号；仍由同一个收件箱回答，避免绕过运行生命周期。 */
-    suspend fun answerFromChannel(text: String, askId: String): Boolean =
-        inbox.send(RunInput.Answer(text, askId)) == InputReceipt.Accepted
+    suspend fun answerFromChannel(text: String, askId: String): Boolean {
+        if (isPaused()) return false
+        return inbox.send(RunInput.Answer(text, askId)) == InputReceipt.Accepted
+    }
 
     /** 渠道里机主回了等着的同意(「1」同意,别的不同意);提问编号已由渠道核对。 */
-    suspend fun confirmFromChannel(choice: ConfirmChoice, askId: String): Boolean =
-        inbox.send(RunInput.Confirm(choice, askId)) == InputReceipt.Accepted
+    suspend fun confirmFromChannel(choice: ConfirmChoice, askId: String): Boolean {
+        if (isPaused() && choice != ConfirmChoice.Deny) return false
+        return inbox.send(RunInput.Confirm(choice, askId)) == InputReceipt.Accepted
+    }
 
     /** 新指令取代尚未回答的普通提问；旧任务按取消收尾，排队的新指令随后执行。 */
     fun cancelAsk(askId: String): Boolean = loop()?.cancelInput(askId) == true
@@ -109,6 +118,7 @@ internal class TaskRunControl(
 
     /** 通知和卡片的按钮都带着它所属的申报 [key];点在已经换掉的旧通知、旧卡片上不算数。 */
     fun confirm(choice: ConfirmChoice, key: Int?) {
+        if (isPaused() && choice != ConfirmChoice.Deny) return
         val running = loop()
         val waiting = state._state.value as? TaskState.WaitingConfirmation
         if (running != null && waiting != null && key == ConfirmationNotifier.requestKey(waiting)) {

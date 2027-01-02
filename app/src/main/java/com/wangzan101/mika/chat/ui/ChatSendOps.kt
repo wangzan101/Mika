@@ -294,6 +294,10 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             session.updateDraft(id) { it.copy(importing = false, rejected = r.failures) }
             // 没发出去的每条路都落到 sent = false:草稿留着,删掉这次新建的副本
             val sent = run send@{
+                if (paused()) {
+                    vm.onPausedBlocked()
+                    return@send false
+                }
                 if (r.rejected.isNotEmpty()) return@send false
                 val goal = withAttachments(text, r.added)
                 val now = _ui.value
@@ -377,6 +381,10 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
 
     /** 当前没有任务在跑时,把排队的第一件开始(排队条上的「现在开始」)。 */
     fun startQueued() {
+        if (paused()) {
+            vm.onPausedBlocked()
+            return
+        }
         val id = _ui.value.conversationId ?: return
         actions.drainFollowUps(id)
     }

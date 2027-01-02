@@ -47,6 +47,8 @@ internal class ModelCaller(
     private val trace: RunTrace? = null,
     /** 主模型的备援(项目 3):主模型这一步失败且 [Failover] 说换,就按序接手;默认没有,行为和原来一样。 */
     private val fallbacks: List<ChatModel> = emptyList(),
+    /** 用户暂停了 Mika:调用模型前拒绝发出请求。 */
+    private val paused: com.wangzan101.mika.core.run.PauseFlag = com.wangzan101.mika.core.run.PauseFlag.Never,
 ) {
     /** 每个模型一份压缩状态:各自的上下文、各自发出的那份历史,轻量模型那次压缩不连累主模型的请求前缀。 */
     private val compressors = java.util.IdentityHashMap<ChatModel, ContextCompressor>()
@@ -309,6 +311,7 @@ internal class ModelCaller(
         history: List<Message>, specs: List<ToolSpec>, pool: ModelPool, policy: RetryPolicy, step: Int,
         onText: ((String) -> Unit)? = null, hasFallback: Boolean = false,
     ): Pair<ModelReply, ChatModel> {
+        if (paused.paused()) throw CancellationException(com.wangzan101.mika.core.run.PauseFlag.REASON)
         lastRetryWaitMs = 0
         // 单模型池不看选择条件:不必为它整份估算历史(长对话下这一步很贵)
         val candidates = if (pool is SingleMemberPool) pool.members else pool.ordered(needOf(history, specs))

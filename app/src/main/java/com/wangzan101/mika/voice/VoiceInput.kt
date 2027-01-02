@@ -43,7 +43,9 @@ class VoiceInput(
     private val context = context.applicationContext
 
     /** 界面先问一下能不能用、用的是哪个(卡片顶上那个小标签)。 */
-    override fun spec(): SpeechEngineSpec = try {
+    override fun spec(): SpeechEngineSpec = if (isPaused()) {
+        SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.Off)
+    } else try {
         catalogSpec(appSpeechTag)
     } catch (error: VoiceModelError) {
         SpeechEngineSpec.Unavailable(onDeviceWhy(error) ?: SpeechEngineSpec.Why.ProviderGone)

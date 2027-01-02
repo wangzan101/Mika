@@ -1,5 +1,6 @@
 package com.wangzan101.mika.plugin
 
+import com.wangzan101.mika.core.run.PauseFlag
 import com.wangzan101.mika.core.tool.ScriptResult
 import com.wangzan101.mika.core.tool.ScriptRunner
 import kotlinx.coroutines.Dispatchers
@@ -15,9 +16,20 @@ import java.util.concurrent.TimeUnit
 class PluginScriptRunner(
     private val shell: String = "/system/bin/sh",
     private val envProvider: () -> Map<String, String> = { emptyMap() },
+    private val isPaused: () -> Boolean = { false },
 ) : ScriptRunner {
+    private fun pausedResult(): ScriptResult? = if (isPaused()) {
+        ScriptResult(
+            exitCode = -1,
+            stdout = "",
+            stderr = "plugin_blocked: ${PauseFlag.REMOTE_MESSAGE}",
+            timedOut = false,
+        )
+    } else null
+
     override suspend fun run(script: File, argsFile: File, env: Map<String, String>, timeoutMs: Long): ScriptResult =
         withContext(Dispatchers.IO) {
+            pausedResult()?.let { return@withContext it }
             val pb = ProcessBuilder(shell, script.absolutePath, argsFile.absolutePath)
             pb.environment().apply {
                 put("MIKA_ARGS_FILE", argsFile.absolutePath)
@@ -39,6 +51,7 @@ class PluginScriptRunner(
 
     override suspend fun runStdin(script: File, stdin: String, env: Map<String, String>, timeoutMs: Long): ScriptResult =
         withContext(Dispatchers.IO) {
+            pausedResult()?.let { return@withContext it }
             val pb = ProcessBuilder(shell, script.absolutePath)
             pb.environment().apply {
                 putAll(envProvider())

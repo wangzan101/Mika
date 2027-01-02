@@ -1208,6 +1208,53 @@ class VoiceCallSessionTest {
         assertEquals(listOf("好的,我查一下" to true), h.assistantTranscripts)
     }
 
+    @Test fun `paused session refuses camera frame sharing and refuses starting calls`() = runTest {
+        var paused = false
+        val rt = FakeRealtime().apply { camera = true }
+        val audio = FakeAudio()
+        val resumed = MutableStateFlow(true)
+        var connects = 0
+        val session = VoiceCallSession(
+            scope = backgroundScope,
+            audio = audio,
+            foregroundResumed = resumed,
+            connect = { connects++; rt },
+            greeting = GREETING,
+            clockNanos = { currentTime * 1_000_000L },
+            nowMillis = { currentTime },
+            isPaused = { paused },
+        )
+        runCurrent()
+        audio.offerChunk()
+        runCurrent()
+        assertTrue(session.state.value is VoiceCallState.Active)
+        assertTrue(session.shareCameraFrame(byteArrayOf(1, 2, 3)))
+        assertEquals(1, rt.images)
+
+        // Pausing immediately blocks camera frame sharing.
+        paused = true
+        assertFalse(session.shareCameraFrame(byteArrayOf(4, 5, 6)))
+        assertEquals(1, rt.images)
+
+        // Starting a new call while paused ends immediately without connecting or grabbing mic.
+        var pausedConnects = 0
+        val blockedAudio = FakeAudio()
+        val blockedSession = VoiceCallSession(
+            scope = backgroundScope,
+            audio = blockedAudio,
+            foregroundResumed = MutableStateFlow(true),
+            connect = { pausedConnects++; FakeRealtime() },
+            greeting = GREETING,
+            clockNanos = { currentTime * 1_000_000L },
+            nowMillis = { currentTime },
+            isPaused = { true },
+        )
+        runCurrent()
+        assertEquals(0, pausedConnects)
+        assertTrue(blockedAudio.attemptedSources.isEmpty())
+        assertTrue(blockedSession.state.value is VoiceCallState.Ended)
+    }
+
     private companion object {
         const val GREETING = "你好,我是助手"
         const val IDLE_CUE = "问一句还在不在"

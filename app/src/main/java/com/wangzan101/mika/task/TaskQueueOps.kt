@@ -99,8 +99,12 @@ internal fun TaskService.drainReady(conversationId: String?) {
     center.takeReady(conversationId).forEach(::startFollowUp)
 }
 
-/** 起动一件排队项;先确认已经写盘,起不来就放回队列,别停在 claim 状态。 */
+/** 起动一件排队项;先确认已经写盘,起不来就放回队列,别停在 claim 状态。暂停时移除并不起动。 */
 internal fun TaskService.startFollowUp(item: QueuedFollowUp) {
+    if (pausedBlocks()) {
+        center.followUps.remove(item.id)
+        return
+    }
     if (!center.persistFollowUp(item)) return
     runCatching {
         startNew(item.text, item.conversationId, provenance = item.provenance, followUp = item,

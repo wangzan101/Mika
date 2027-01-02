@@ -34,6 +34,9 @@ import java.util.Locale
 import java.util.UUID
 
 internal fun buildRuntimeEntries(deps: MikaSettingsDeps): List<SettingEntry> = buildList {
+    // 1. Pause Mika (read + one-way pause, NEVER unpause!)
+    deps.pause?.let { add(pauseEntry(it)) }
+
     // 2. MCP Servers (Outbound) & Computer Access (Inbound)
     deps.mcpServers?.let { addAll(mcpOutboundEntries(it)) }
     deps.mcpInbound?.let { addAll(mcpInboundEntries(it)) }
@@ -80,6 +83,42 @@ internal fun buildRuntimeEntries(deps: MikaSettingsDeps): List<SettingEntry> = b
     deps.updates?.let { addAll(updateEntries(it)) }
     deps.developer?.let { addAll(developerEntries(it)) }
 }
+
+// ---------- Pause Mika (One-Way Guardrail) ----------
+
+private fun pauseEntry(port: PauseSettingsPort): SettingEntry = SettingEntry(
+    definition = SettingDefinition(
+        id = "mika.paused",
+        name = "Pause Mika",
+        category = "pause",
+        description = "Mika pause state. Set to 'true' to pause Mika immediately (turns off accessibility, wireless debugging, and stops tasks). Mika can NEVER unpause itself—unpausing must be done manually in Settings > Pause Mika.",
+        type = SettingType.Boolean,
+        sensitivity = SettingSensitivity.Normal,
+        effect = SettingEffect.Immediate,
+        choices = listOf("true"),
+        aliases = listOf("pause", "pause_mika", "paused", "mika_pause"),
+    ),
+    read = { port.statusSummary() },
+    validate = { _, raw ->
+        val b = SettingsRegistry.parseBoolean(raw)
+            ?: return@SettingEntry SettingValidation.Invalid("Expected 'true' to pause Mika. Note: Mika cannot unpause itself.")
+        if (!b) {
+            SettingValidation.Blocked("Mika cannot unpause itself from chat. Pause is your manual safety control—unpause manually in the Mika app under Settings > Pause Mika.")
+        } else {
+            SettingValidation.Ok("true", displayValue = "paused")
+        }
+    },
+    write = { _ ->
+        val ok = port.pauseFromChat()
+        if (!ok) throw IllegalStateException("Failed to persist Mika pause state to disk.")
+        SettingActionResult(
+            newDisplay = "paused",
+            effect = SettingEffect.Immediate,
+            note = "Mika is now paused. Accessibility, wireless debugging, and tasks are being stopped. To resume later, unpause manually in Settings > Pause Mika.",
+            skipReadBack = true,
+        )
+    },
+)
 
 // ---------- MCP Servers (Outbound) ----------
 

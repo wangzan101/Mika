@@ -193,6 +193,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             },
             catalog = com.wangzan101.mika.settings.McpCatalogAssets.load(this),
             packageProvisioner = com.wangzan101.mika.mcp.McpPackageManager(AndroidSandbox(this, SandboxState.get(this))),
+            isPaused = { com.wangzan101.mika.settings.MikaPause.get(this).paused() },
         )
     }
     /** 已安装的插件:zip 安装、启停与只读技能;任务开始时给技能目录一份固定快照。 */

@@ -1,8 +1,14 @@
 package com.wangzan101.mika.core.cap.mcp
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.Response
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -12,6 +18,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class McpOAuthTest {
     private fun serverUrl(server: MockWebServer) =
@@ -225,6 +233,83 @@ class McpOAuthTest {
             val error = runCatching { McpOAuth(OkHttpClient()).discover(serverUrl(server)) }.exceptionOrNull()
             assertNotNull(error)
             assertTrue(error is McpOAuthException)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test fun exchangeAndRefreshSendRegisteredClientSecret() = runBlocking {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val base = server.url("/").newBuilder().host("127.0.0.1").build().toString().trimEnd('/')
+            server.enqueue(json("""{"access_token":"at1","refresh_token":"rt1","expires_in":3600}"""))
+            server.enqueue(json("""{"access_token":"at2","expires_in":3600}"""))
+            val oauth = McpOAuth(OkHttpClient())
+            val meta = McpOAuthServer("$base/authorize".toUrl(), "$base/token".toUrl(), null, serverUrl(server))
+            val attempt = oauth.newAttempt("http://127.0.0.1:7777/auth/callback")
+            val tokens = oauth.exchange(meta, McpOAuthRegistration("cid", "sec-123"), "code1", attempt, meta.resource)
+            assertEquals("sec-123", tokens.clientSecret)
+
+            val exchangeBody = server.takeRequest().body.readUtf8()
+            assertTrue("expected client_secret in exchange body: $exchangeBody", exchangeBody.contains("client_secret=sec-123"))
+
+            oauth.refresh(tokens)
+            val refreshBody = server.takeRequest().body.readUtf8()
+            assertTrue("expected client_secret in refresh body: $refreshBody", refreshBody.contains("client_secret=sec-123"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test fun discoversFromUnauthorizedChallengeAcrossMultipleWwwAuthenticateHeaders() = runBlocking {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val base = server.url("/").newBuilder().host("127.0.0.1").build().toString().trimEnd('/')
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(
+                MockResponse().setResponseCode(401)
+                    .addHeader("WWW-Authenticate", "Bearer RESOURCE_METADATA=\"$base/prm\"")
+                    .addHeader("WWW-Authenticate", "Basic realm=\"fallback\""),
+            )
+            server.enqueue(json("""{"resource":"$base/mcp","authorization_servers":["$base"]}"""))
+            server.enqueue(json("""{"authorization_endpoint":"$base/authorize","token_endpoint":"$base/token"}"""))
+            val meta = McpOAuth(OkHttpClient()).discover(serverUrl(server))
+            assertEquals("$base/authorize", meta.authorizationEndpoint.toString())
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test fun cancellationStopsInFlightOAuthBodyRead() = runBlocking {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val base = server.url("/").newBuilder().host("127.0.0.1").build().toString().trimEnd('/')
+            server.enqueue(
+                json("""{"access_token":"late"}""")
+                    .setBodyDelay(2, TimeUnit.SECONDS),
+            )
+            val headersReceived = CompletableDeferred<Unit>()
+            val canceled = AtomicBoolean(false)
+            val http = OkHttpClient.Builder().eventListener(object : EventListener() {
+                override fun responseHeadersEnd(call: Call, response: Response) {
+                    headersReceived.complete(Unit)
+                }
+
+                override fun canceled(call: Call) {
+                    canceled.set(true)
+                }
+            }).build()
+            val oauth = McpOAuth(http)
+            val meta = McpOAuthServer("$base/authorize".toUrl(), "$base/token".toUrl(), null, null)
+            val attempt = oauth.newAttempt("http://127.0.0.1:7777/auth/callback")
+            val job = async {
+                oauth.exchange(meta, McpOAuthRegistration("cid", null), "code1", attempt, null)
+            }
+            withTimeout(3_000L) { headersReceived.await() }
+            job.cancel()
+            withTimeout(1_000L) { job.join() }
+            assertTrue("expected underlying OkHttp call to be canceled", canceled.get())
         } finally {
             server.shutdown()
         }

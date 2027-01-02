@@ -2,8 +2,7 @@ package com.wangzan101.mika.core.cap.mcp
 
 import com.wangzan101.mika.core.model.oauth.Pkce
 import com.wangzan101.mika.core.model.takeWhole
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.wangzan101.mika.core.net.awaitBody
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -159,6 +158,7 @@ class McpOAuth(
             .add("redirect_uri", attempt.redirectUri)
             .add("client_id", registration.clientId)
             .add("code_verifier", attempt.verifier)
+            .apply { registration.clientSecret?.takeIf { it.isNotBlank() }?.let { add("client_secret", it) } }
             .apply { resource?.let { add("resource", it.toString()) } }
             .build()
         return readTokens(postForm(server.tokenEndpoint, form), registration, server.tokenEndpoint, resource)
@@ -173,7 +173,7 @@ class McpOAuth(
             .add("grant_type", "refresh_token")
             .add("refresh_token", refresh)
             .add("client_id", tokens.clientId)
-            .apply { tokens.clientSecret?.let { add("client_secret", it) } }
+            .apply { tokens.clientSecret?.takeIf { it.isNotBlank() }?.let { add("client_secret", it) } }
             .apply { tokens.resource?.let { add("resource", it) } }
             .build()
         val registration = McpOAuthRegistration(tokens.clientId, tokens.clientSecret)
@@ -266,8 +266,9 @@ class McpOAuth(
             return null
         }
         if (response.code != 401) return null
-        val header = response.headers["WWW-Authenticate"] ?: return null
-        val match = Regex("""resource_metadata=(?:"([^"]+)"|([^,\s]+))""").find(header) ?: return null
+        val match = response.headers.values("WWW-Authenticate").firstNotNullOfOrNull { header ->
+            RESOURCE_METADATA.find(header)
+        } ?: return null
         val url = (match.groupValues[1].ifEmpty { match.groupValues[2] }).toHttpUrlOrNull() ?: return null
         return fetchMetadata(listOf(url))
     }
@@ -290,9 +291,8 @@ class McpOAuth(
             .post(body.toRequestBody(type.toMediaType())).build(),
     )
 
-    private suspend fun executeRaw(request: Request): OAuthHttp = withContext(Dispatchers.IO) {
-        client.newCall(request).execute().use { OAuthHttp(it.code, it.body?.string().orEmpty(), it.headers) }
-    }
+    private suspend fun executeRaw(request: Request): OAuthHttp =
+        client.newCall(request).awaitBody { OAuthHttp(it.code, it.body?.string().orEmpty(), it.headers) }
 
     private data class OAuthHttp(val code: Int, val body: String, val headers: okhttp3.Headers)
 
@@ -301,5 +301,9 @@ class McpOAuth(
 
     private fun isLoopbackHost(host: String): Boolean =
         host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "[::1]"
+
+    private companion object {
+        val RESOURCE_METADATA = Regex("""resource_metadata=(?:"([^"]+)"|([^,\s]+))""", RegexOption.IGNORE_CASE)
+    }
 
 }

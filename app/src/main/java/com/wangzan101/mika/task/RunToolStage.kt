@@ -209,12 +209,17 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     val runApproval = (service.application as MikaApp).approvalControl.start(alwaysAsk = allowed.alwaysAsk || noticeTainted || evalAsks)
         .also { a.approval = it }
     // 插件:环境变量、工具规格、提示词钩子共用同一个脚本入口
+    val isPausedCheck: () -> Boolean = { com.wangzan101.mika.settings.MikaPause.get(service).paused() }
     val pluginRunner = com.wangzan101.mika.plugin.PluginScriptRunner(
-        envProvider = { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
+        envProvider = { com.wangzan101.mika.settings.EnvVarStore.get(service).all() },
+        isPaused = isPausedCheck,
+    )
     val pluginTools = (service.application as MikaApp).plugins.toolSpecs()
     val promptHook = com.wangzan101.mika.plugin.PluginPromptHook(
         (service.application as MikaApp).plugins, pluginRunner, { model.name },
-        { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
+        { com.wangzan101.mika.settings.EnvVarStore.get(service).all() },
+        isPaused = isPausedCheck,
+    )
     // 小应用(设计稿 §10.1):不是条件检查就装上;存好、写进去之后对话里画卡片(run::addMiniApp)。
     // 子任务也拿这一份:它的 RunSpec 只读,只剩 miniapp_open、miniapp_query,范围跟着父任务。取不到就当没有,不挡任务
     val miniApps = runCatching {
@@ -255,7 +260,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 promptTransform = { promptHook.transform(it) },
                 // 子任务也操作手机(一次只派一个时,见 SpawnAgent):和主任务同一道每步关卡,也不碰 Mika 自己的界面
                 gate = gate?.let { g -> stepGate(ph, g) { childTools.surface } } ?: {}, selfPackage = service.packageName,
-                flags = speed, outwardPacing = pace.outwardPacing(), personaLabel = personaLabel)
+                flags = speed, outwardPacing = pace.outwardPacing(), personaLabel = personaLabel,
+                paused = isPausedCheck)
         },
         store = (service.application as MikaApp).childRuns,
         ownerAlive = { job?.isActive == true },

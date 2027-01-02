@@ -115,6 +115,9 @@ class VoiceCallController(
     private val micGranted: () -> Boolean,
     private val micPermanentlyDenied: () -> Boolean,
     private val markMicDenied: () -> Unit,
+    private val isPaused: () -> Boolean = {
+        runCatching { com.wangzan101.mika.settings.MikaPause.get(deps.context).paused() }.getOrDefault(false)
+    },
 ) {
     var stage by mutableStateOf<VoiceCallStage?>(null)
         private set
@@ -154,8 +157,9 @@ class VoiceCallController(
         currentRealtime = null
     }
 
-    /** 入口(听筒按钮/胶囊菜单/直开 extra):活的通话只重新亮出,终态的换新一通。 */
+    /** 入口(听筒按钮/胶囊菜单/直开 extra):活的通话只重新亮出,终态的换新一通。暂停期间禁止开始新通话。 */
     fun start() {
+        if (isPaused()) return
         val current = stage
         if (current is VoiceCallStage.InCall) {
             if (current.call.session.state.value !is VoiceCallState.Ended) {
@@ -274,6 +278,7 @@ class VoiceCallController(
     }
 
     private fun openCall() {
+        if (isPaused()) return
         // 旧的一通要被新一通替换:先幂等释放它的音频路由(正常终态时状态监听已经释放过)
         (stage as? VoiceCallStage.InCall)?.let { runCatching { it.call.audioRoute.end() } }
         cancelCallScope()
@@ -389,6 +394,7 @@ class VoiceCallController(
                 if (isFinal) transcript.onAssistant(text)
             },
             onAssistantDraft = feed::onAssistantDraft,
+            isPaused = isPaused,
         )
         // 已有活动会话时服务拒第二通:立即销毁新会话,不让它占音频
         val attached = runCatching { deps.attachService(session) }.getOrElse {

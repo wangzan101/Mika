@@ -104,7 +104,18 @@ internal fun ProviderStore.meteredWith(
         thinkingTypes = listed?.thinkingTypes, readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(cfg.model, listed?.endpoint),
         promptCacheKey = session.id,
-    )).metered(source, usage, beforeRetry = beforeRetry, beforeCall = beforeCall)
+    )).metered(
+        source,
+        usage,
+        beforeRetry = { s, started ->
+            if (isPaused()) throw CancellationException(com.wangzan101.mika.core.run.PauseFlag.REASON)
+            beforeRetry(s, started)
+        },
+        beforeCall = { s ->
+            if (isPaused()) throw CancellationException(com.wangzan101.mika.core.run.PauseFlag.REASON)
+            beforeCall(s)
+        },
+    )
 }
 
 /**
@@ -291,6 +302,7 @@ suspend fun ProviderStore.probe(
     model: String, endpoint: ModelEndpoint?, caps: Capabilities,
     providerId: String = "",
 ): ProbeResult {
+    if (isPaused()) return ProbeResult.Failed(ModelError.Network(IllegalStateException(com.wangzan101.mika.core.run.PauseFlag.REMOTE_MESSAGE)))
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val cfg = ProviderConfig(PROBE_ID, kind, baseUrl, model, caps.copy(toolCalls = true), providerId = providerId)
     val session = ModelSession.fresh()
@@ -317,6 +329,7 @@ internal fun ProviderStore.listedOf(cfg: ProviderConfig): ListedModel? =
 suspend fun ProviderStore.listModels(
     kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String? = null, providerId: String? = null,
 ): ModelListResult {
+    if (isPaused()) return ModelListResult.Failed(ListFailure.Network, com.wangzan101.mika.core.run.PauseFlag.REMOTE_MESSAGE)
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val listed = modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh(), providerId))
     // 这家不提供列表、或列出来是空的:用内置的这家模型清单。Key 不对、连不上这类失败照实说,不拿清单盖过去
@@ -327,6 +340,7 @@ suspend fun ProviderStore.listModels(
 
 /** 重新列一个已连接服务商的模型:用存着的 Key;订阅登录用访问令牌(快过期先换新的)。 */
 suspend fun ProviderStore.listModels(p: Provider): ModelListResult {
+    if (isPaused()) return ModelListResult.Failed(ListFailure.Network, com.wangzan101.mika.core.run.PauseFlag.REMOTE_MESSAGE)
     if (p.kind != ProviderConfig.Kind.ChatGpt && p.kind != ProviderConfig.Kind.Xai) {
         val key = activeApiKey(p.id) ?: providerKeys(p.id).firstOrNull()
         return listModels(p.kind, p.baseUrl, key, p.sessionHeader, p.id)

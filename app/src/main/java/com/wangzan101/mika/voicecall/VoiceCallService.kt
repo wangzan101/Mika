@@ -160,6 +160,14 @@ class VoiceCallService : Service() {
         /** 等服务 onStartCommand 领走的会话;attach 与服务启动之间的交接箱。 */
         @Volatile private var pendingSession: VoiceCallSession? = null
 
+        /** 暂停 Mika 时立即挂断正在进行的语音通话并释放麦克风/相机。 */
+        fun hangupActive() {
+            val current = synchronized(companionLock) { activeSession }
+            if (current != null && current.state.value !is VoiceCallState.Ended) {
+                current.end(EndReason.Hangup)
+            }
+        }
+
         /**
          * 占会话坑位并拉起前台服务。已有活动会话(未 Ended)时拒第二通,返回 false,
          * 调用方须立即销毁自己新建的会话(end(EndReason.Hangup) 或任其收尾)。

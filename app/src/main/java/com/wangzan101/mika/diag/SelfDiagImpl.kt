@@ -152,6 +152,7 @@ data class MikaDiagDeps(
                 permissions = { readPermissions(app, phone) },
                 schedules = { readSchedules(appCtx) },
                 storage = { readStorage(app) },
+                isPaused = { com.wangzan101.mika.settings.MikaPause.get(appCtx).paused() },
             )
         }
 
@@ -1072,8 +1073,9 @@ class SelfDiagImpl(private val deps: MikaDiagDeps) : SelfDiag {
                 s.presetId?.equals(filter, ignoreCase = true) == true ||
                 s.name.lowercase(Locale.ROOT).contains(filter)
         }
+        val paused = deps.isPaused()
         return matched.map { cfg ->
-            val liveResult = if (verify && cfg.enabled) mcp.testViaSettingsPath(cfg) else null
+            val liveResult = if (verify && cfg.enabled && !paused) mcp.testViaSettingsPath(cfg) else null
             val health = mcp.health()[cfg.id]
             val missingSecrets = mcp.missingRequiredSecrets(cfg)
             val needsConsent = !mcp.packageAccepted(cfg)
@@ -1081,6 +1083,7 @@ class SelfDiagImpl(private val deps: MikaDiagDeps) : SelfDiag {
 
             val lastError = Redactor.text(
                 liveResult?.exceptionOrNull()?.message
+                    ?: (if (verify && cfg.enabled && paused) com.wangzan101.mika.core.run.PauseFlag.REMOTE_MESSAGE else null)
                     ?: health?.takeIf { !it.ok }?.message
                     ?: when {
                         needsConsent -> "mcp_package_consent: package download not yet approved"
@@ -1154,10 +1157,11 @@ class SelfDiagImpl(private val deps: MikaDiagDeps) : SelfDiag {
                 p.kind.name.equals(filter, ignoreCase = true) ||
                 p.name.lowercase(Locale.ROOT).contains(filter)
         }
+        val paused = deps.isPaused()
         return matched.map { p ->
             val hasCred = store.hasKey(p.id)
             val staticProblem = providerConfigProblem(store, p)
-            val probeResult = if (verify && staticProblem == null) {
+            val probeResult = if (verify && staticProblem == null && !paused) {
                 deps.providerProbe?.probe(p)
             } else null
 
@@ -1170,6 +1174,16 @@ class SelfDiagImpl(private val deps: MikaDiagDeps) : SelfDiag {
                         errorText = staticProblem,
                         subsystem = "models",
                         hasCredential = if (!hasCred) false else null,
+                    ),
+                )
+                verify && paused -> Quad(
+                    "paused",
+                    com.wangzan101.mika.core.run.PauseFlag.REMOTE_MESSAGE,
+                    p.models?.size,
+                    FailureClassifier.classify(
+                        errorText = com.wangzan101.mika.core.run.PauseFlag.REMOTE_MESSAGE,
+                        subsystem = "models",
+                        paused = true,
                     ),
                 )
                 probeResult is ModelListResult.Ok -> Quad(

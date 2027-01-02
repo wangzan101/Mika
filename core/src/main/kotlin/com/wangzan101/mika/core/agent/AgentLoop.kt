@@ -181,6 +181,8 @@ class AgentLoop(
     internal val stages: TaskStages? = null,
     /** 获取本次请求所需的只读参考信息,不写入对话或提示词缓存。 */
     internal val requestContext: (suspend (String) -> String?)? = null,
+    /** 用户暂停了 Mika:模型调用和批处理循环每步前复核。 */
+    internal val paused: () -> Boolean = { false },
 ) {
     init {
         require(maxSteps > 0) { "maxSteps must be positive" }
@@ -199,7 +201,10 @@ class AgentLoop(
         tools.observer = { record { order.observed(RunEvent.Observed.of(it)) } }
     }
 
-    internal val caller = ModelCaller(model, tools, router, retry, ::emit, ::now, autonomous, trace, modelFallbacks)
+    internal val caller = ModelCaller(
+        model, tools, router, retry, ::emit, ::now, autonomous, trace, modelFallbacks,
+        paused = com.wangzan101.mika.core.run.PauseFlag { paused() },
+    )
     /** 本任务的上下文生成器(外壳、预算、已给过的参考资料)。 */
     internal var ctx = ContextBuilder()
     /** 本任务里用户发来的屏幕(开局时建)。 */

@@ -20,6 +20,8 @@ import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.wangzan101.mika.R
 import com.wangzan101.mika.calls.CAMERA_FRAME_BYTES
+import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.voicecall.VoiceCallSession
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
@@ -50,13 +53,19 @@ import kotlin.math.roundToInt
 @Composable
 internal fun CallCamera(session: VoiceCallSession) {
     val context = LocalContext.current
+    val paused by remember(context) {
+        runCatching { MikaPause.get(context).state }.getOrElse { kotlinx.coroutines.flow.MutableStateFlow(false) }
+    }.collectAsState()
     var sharing by remember(session) { mutableStateOf(false) }
+    LaunchedEffect(paused) {
+        if (paused) sharing = false
+    }
     fun stopWithMessage() {
         sharing = false
         Toast.makeText(context, R.string.voicecall_camera_unavailable, Toast.LENGTH_SHORT).show()
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) sharing = true else stopWithMessage()
+        if (granted && !paused) sharing = true else stopWithMessage()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { sharing = false }
     Row(
@@ -64,17 +73,19 @@ internal fun CallCamera(session: VoiceCallSession) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (sharing) {
-            CameraPreview(session, { sharing }, ::stopWithMessage)
+        if (sharing && !paused) {
+            CameraPreview(session, { sharing && !paused }, ::stopWithMessage)
         }
         MikaButton(
             text = stringResource(if (sharing) R.string.voicecall_camera_stop else R.string.voicecall_camera_share),
             kind = if (sharing) ButtonKind.Primary else ButtonKind.Tonal,
             size = ButtonSize.Medium,
+            enabled = !paused || sharing,
             modifier = Modifier.testTag("voicecall-camera"),
             onClick = {
                 when {
                     sharing -> sharing = false
+                    paused -> Unit
                     context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> sharing = true
                     else -> request.launch(Manifest.permission.CAMERA)
                 }

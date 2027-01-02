@@ -11,6 +11,7 @@ import com.wangzan101.mika.core.screen.observation.Observation
 import com.wangzan101.mika.core.screen.observation.Trust
 import com.wangzan101.mika.core.screen.observation.Untrusted
 import com.wangzan101.mika.core.prompt.Prompts
+import com.wangzan101.mika.core.run.PauseFlag
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.Args
 import com.wangzan101.mika.core.tool.Risk
@@ -121,6 +122,8 @@ data class McpConnection(
     val allowedTools: Set<String>? = null,
     /** 界面上这个连接器叫什么(用户配置的名字);默认服务端编号。 */
     val displayName: String = endpoint.serverId,
+    /** 用户暂停了 Mika:暂停期间拒绝发出任何出站 MCP 工具调用(含桌面桥)。 */
+    val paused: PauseFlag = PauseFlag.Never,
 ) {
     init { require(previewChars > 0 && (maxCostUnits == null || maxCostUnits >= 0)) }
 }
@@ -135,6 +138,7 @@ fun mcpApprovalRisk(a: McpAnnotations, trust: McpTrust = McpTrust.TrustAnnotatio
 
 internal class McpCapability(connection: McpConnection, override val id: String) : Capability {
     private val endpoint = connection.endpoint
+    private val paused = connection.paused
     private val budget = McpBudget(connection.maxCostUnits)
     private val listed = endpoint.tools()
         .filter { connection.allowedTools == null || it.name in connection.allowedTools }
@@ -149,7 +153,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
         descriptors.forEachIndexed { index, descriptor ->
             val name = toolNames[index]
             val assembled = assembleMcpTool(id, endpoint, descriptor, name) {
-                McpClientTool(id, endpoint, descriptor, name, budget, connection.resultStore, connection.previewChars, connection.trust, connection.displayName)
+                McpClientTool(id, endpoint, descriptor, name, budget, connection.resultStore, connection.previewChars, connection.trust, connection.displayName, paused)
             }
             add(assembled.tool)
             assembled.failure?.let(assemblyFailures::add)
@@ -201,6 +205,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
             previewChars = connection.previewChars,
             storeName = "resource_read",
             displayName = connection.displayName,
+            paused = paused,
             call = { args -> endpoint.readResource(args["uri"]?.jsonPrimitive?.contentOrNull.orEmpty()) },
         )
     }
@@ -233,6 +238,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
             previewChars = connection.previewChars,
             storeName = "prompt_get",
             displayName = connection.displayName,
+            paused = paused,
             call = { args ->
                 val name = args["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
                 endpoint.getPrompt(name, args["arguments"] as? JsonObject ?: JsonObject(emptyMap()))
@@ -363,6 +369,7 @@ private class McpClientTool(
     private val previewChars: Int,
     trust: McpTrust,
     private val displayName: String,
+    private val paused: PauseFlag = PauseFlag.Never,
 ) : AgentTool {
     private val approval = mcpApprovalRisk(descriptor.annotations, trust)
     // MCP tools frequently rely on $defs/$ref, combinators, or omit properties listed in required (incl. ownReason).
@@ -393,6 +400,7 @@ private class McpClientTool(
         costUnits = descriptor.estimatedCostUnits,
         resultStore = resultStore,
         previewChars = previewChars,
+        paused = paused,
         call = {
             // reason 是我们给工具统一加的用意说明;服务端没把它声明成自己的参数时剥掉再发,schema 严格的服务会拒
             val args = if (def.ownReason || "reason" !in a.o) a.o else JsonObject(a.o - "reason")
@@ -411,6 +419,7 @@ private class McpSyntheticTool(
     private val previewChars: Int,
     private val storeName: String,
     private val displayName: String,
+    private val paused: PauseFlag = PauseFlag.Never,
     private val call: suspend (JsonObject) -> McpResult,
 ) : AgentTool {
     override val verb = Verb.Interact
@@ -429,6 +438,7 @@ private class McpSyntheticTool(
         costUnits = 0,
         resultStore = resultStore,
         previewChars = previewChars,
+        paused = paused,
         call = { call(a.o) },
     )
 }
@@ -443,8 +453,14 @@ private suspend fun mcpExecution(
     costUnits: Long,
     resultStore: McpResultStore?,
     previewChars: Int,
+    paused: PauseFlag = PauseFlag.Never,
     call: suspend () -> McpResult,
 ): ToolExecution {
+    if (paused.paused()) return ToolExecution(buildJsonObject {
+        put("ok", false)
+        put("error", PauseFlag.REASON)
+        put("message", PauseFlag.REMOTE_MESSAGE)
+    })
     if (!budget.charge(costUnits)) return ToolExecution(buildJsonObject {
         put("ok", false); put("error", "mcp_cost_limit")
     })

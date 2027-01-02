@@ -97,6 +97,7 @@ class VoiceCallSession(
     private val micCheckTimeoutMs: Long = MIC_CHECK_TIMEOUT_MS,
     private val clockNanos: () -> Long = System::nanoTime,
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val isPaused: () -> Boolean = { false },
 ) {
     private val _state = MutableStateFlow<VoiceCallState>(VoiceCallState.Connecting)
     val state: StateFlow<VoiceCallState> = _state
@@ -168,8 +169,9 @@ class VoiceCallSession(
 
     internal val supportsCamera get() = live?.capabilities?.camera == true
 
-    /** 每次发送前重新核对,不因持续拍摄刷新静默计时。 */
+    /** 每次发送前重新核对,不因持续拍摄刷新静默计时。暂停期间绝不发送相机帧。 */
     internal fun shareCameraFrame(jpeg: ByteArray): Boolean = synchronized(lock) {
+        if (isPaused()) return false
         val connection = live ?: return false
         !terminal && _state.value is VoiceCallState.Active && foregroundResumed.value &&
             !_muted.value && connection.capabilities.camera && connection.sendCameraFrame(jpeg)
@@ -181,6 +183,7 @@ class VoiceCallSession(
      * 交给 [onTypedText] 直接派单。仅 Active 态受理,空白忽略。
      */
     fun sendUserText(text: String) {
+        if (isPaused()) return
         val clean = text.trim()
         if (clean.isEmpty()) return
         if (_state.value !is VoiceCallState.Active) return
@@ -264,6 +267,10 @@ class VoiceCallSession(
             }
             _state.value = VoiceCallState.Connecting
             _turn.value = VoiceCallTurn.Listening
+            if (isPaused()) {
+                end(EndReason.Hangup)
+                return
+            }
             if (!awaitResumed()) {
                 end(EndReason.Background)
                 return
@@ -364,10 +371,14 @@ class VoiceCallSession(
                 launch { watchSpeaking() }
                 launch { watchThinking() }
                 idleMs?.let { limit -> launch { watchIdle(realtime, limit) } }
-                // 系统通话(来电/去电)会顶掉我们的通话:通话中轮询音频模式,进来就以「来电」收场
+                // 系统通话(来电/去电)会顶掉我们的通话:通话中轮询音频模式,进来就以「来电」收场;用户暂停 Mika 时立即挂断
                 launch {
                     while (true) {
                         delay(PHONE_CALL_POLL_MS)
+                        if (isPaused()) {
+                            end(EndReason.Hangup)
+                            return@launch
+                        }
                         if (audio.isTelephonyBusy()) {
                             end(EndReason.IncomingCall)
                             return@launch
@@ -509,6 +520,7 @@ class VoiceCallSession(
      * 不带原话的照样交出去,由前台执行器拒掉(四个工具都要原话)。
      */
     private fun handleFunctionCall(realtime: CallRealtimeSession, event: RealtimeEvent.FunctionCall) {
+        if (isPaused()) return
         if (event.name !in VolcRealtimeProtocol.deskToolNames) return
         val words = event.arguments["words"] ?: return onDeskCall(event.callId, event.name, event.arguments)
         val utterance = (words as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()

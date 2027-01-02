@@ -49,7 +49,7 @@ internal suspend fun AgentLoop.batch(
         put("ok", false); put("error", if (mixed != null) "mixed_surface" else "invalid_arguments"); put("message", mixed ?: problem); put("recoverable", true)
     }) else {
         gateState = running
-        runner = BatchRunner(tools, guards, executor, noteVerdicts = noteVerdicts, steerWaiting = steerWaiting)
+        runner = BatchRunner(tools, guards, executor, noteVerdicts = noteVerdicts, steerWaiting = steerWaiting, paused = paused)
         runner.run(steps, first.id, step)
     }
     val durationMs = now() - started

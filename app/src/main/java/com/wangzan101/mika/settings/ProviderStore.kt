@@ -72,6 +72,8 @@ class ProviderStore(
     internal val proactiveCalls: () -> Long = { 0L },
     /** 角色和组以外仍拥有配置的外部引用；组合根只提供 id 集，不让设置层依赖聊天或界面。 */
     internal val externalConfigReferences: () -> Set<String> = { emptySet() },
+    /** 用户暂停了 Mika:暂停期间禁止任何模型推理(含本地 llama.cpp)和 listModels/probe 探测。 */
+    internal val isPaused: () -> Boolean = { false },
     /**
      * 建可调用的模型:配置、Key、服务商列表里给这个模型单独指定的接口(没有为 null,按配置的接口类型和地址)、请求头等。
      * 为 null 时用内置的适配器(测试里换成假的)。
@@ -261,10 +263,13 @@ class ProviderStore(
             context: Context, usage: UsageSink, userAgent: String,
             proactiveUsage: () -> Long = { 0L }, proactiveLimit: () -> Long = { ProactiveBudget.DEFAULT_DAILY_LIMIT },
             proactiveCalls: () -> Long = { 0L }, externalConfigReferences: () -> Set<String> = { emptySet() },
-        ): ProviderStore =
-            ProviderStore(File(context.applicationContext.filesDir, "settings"), KeystoreKeyCipher(), usage,
+        ): ProviderStore {
+            val app = context.applicationContext
+            return ProviderStore(File(app.filesDir, "settings"), KeystoreKeyCipher(), usage,
                 userAgent = userAgent, proactiveUsage = proactiveUsage, proactiveLimit = proactiveLimit,
-                proactiveCalls = proactiveCalls, externalConfigReferences = externalConfigReferences)
+                proactiveCalls = proactiveCalls, externalConfigReferences = externalConfigReferences,
+                isPaused = { runCatching { MikaPause.get(app).paused() }.getOrDefault(false) })
+        }
 
         /** App 内共用的那份(经 [Owner] 给出)。 */
         fun get(context: Context): ProviderStore = (context.applicationContext as? Owner)?.providers

@@ -226,7 +226,16 @@ fun ProviderStore.modelForRoleConfig(
         readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(raw.model, listed?.endpoint),
         promptCacheKey = session.id,
-    )).metered(source, usage)
+    )).metered(
+        source,
+        usage,
+        beforeRetry = { _, _ ->
+            if (isPaused()) throw kotlinx.coroutines.CancellationException(com.wangzan101.mika.core.run.PauseFlag.REASON)
+        },
+        beforeCall = {
+            if (isPaused()) throw kotlinx.coroutines.CancellationException(com.wangzan101.mika.core.run.PauseFlag.REASON)
+        },
+    )
 }
 
 /**

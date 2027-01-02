@@ -24,6 +24,7 @@ import com.wangzan101.mika.core.cap.mcp.McpTrust
 import com.wangzan101.mika.core.net.LocalHosts
 import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.model.oauth.LoopbackCallback
+import com.wangzan101.mika.core.run.PauseFlag
 import com.wangzan101.mika.core.run.ResourceScope
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.core.workspace.SandboxError
@@ -116,6 +117,8 @@ class McpServerStore(
     private val packageProvisioner: McpPackageProvisioner? = null,
     /** stdio 包下载确认;已确认的「包名 + 精确版本 + 来源」持久化,重装 App 后仍有效,不需重复确认。 */
     val packageConsent: McpPackageConsent = McpPackageConsent(File(dir, "mcp-package-consent.json")),
+    /** 用户暂停了 Mika:暂停期间禁止任何出站 MCP 连接、测试、OAuth 与工具调用(含桌面桥)。 */
+    private val isPaused: () -> Boolean = { false },
 ) {
     private val file = File(dir, "mcp-servers.json")
     private val secretsFile = File(dir, "mcp-server-secrets.bin")
@@ -294,6 +297,7 @@ class McpServerStore(
         values: Map<String, String>,
         secrets: Map<String, String>,
     ): Result<McpTestResult> {
+        if (isPaused()) return Result.failure(IllegalStateException(PauseFlag.REMOTE_MESSAGE))
         val config = presetConfig(presetId, values).getOrElse { return Result.failure(it) }
         val saved = savePreset(config).getOrElse { return Result.failure(it) }
         // 只写该预设声明的秘密字段(非空);未知字段不落进加密存储,避免 resolver 永久报「未知字段」。
@@ -358,6 +362,7 @@ class McpServerStore(
     }
 
     suspend fun test(config: McpServerConfig, workspace: String = SETTINGS_WORKSPACE): Result<McpTestResult> {
+        if (isPaused()) return Result.failure(IllegalStateException(PauseFlag.REMOTE_MESSAGE))
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
         val endpoint = openOnce(config, workspace).getOrElse { e ->
             _health.update { it + (config.id to healthFailure(e)) }
@@ -410,6 +415,13 @@ class McpServerStore(
         budgetMs: Long = CONNECT_BUDGET_MS,
     ): McpConnections {
         val enabled = _servers.value.filter { it.enabled }
+        if (isPaused()) {
+            return McpConnections(
+                connections = emptyList(),
+                close = {},
+                failures = enabled.map { it.id to PauseFlag.REMOTE_MESSAGE },
+            )
+        }
         val done = ConcurrentHashMap<String, Result<McpConnection>>()
         try {
             withTimeoutOrNull(budgetMs) {
@@ -464,6 +476,7 @@ class McpServerStore(
                 trust = if (config.trust == "trust-annotations") McpTrust.TrustAnnotations else McpTrust.Restricted,
                 allowedTools = config.allowedTools?.toSet(),
                 displayName = config.name,
+                paused = PauseFlag { isPaused() },
             )
         }
         _health.update {
@@ -489,7 +502,8 @@ class McpServerStore(
         config: McpServerConfig,
         workspace: String,
     ): Result<McpRpcEndpoint> = try {
-        when (config.transport) {
+        if (isPaused()) Result.failure(IllegalStateException(PauseFlag.REMOTE_MESSAGE))
+        else when (config.transport) {
             "stdio" -> {
                 val launcher = stdio ?: throw IllegalStateException("stdio MCP servers are not available on this build")
                 val resolved = if (config.presetId != null) resolvedPreset(config) else null
@@ -583,6 +597,7 @@ class McpServerStore(
      * [openBrowser] 在登录开始时调用一次(由 UI 打开系统浏览器);整个流程最多等 5 分钟。
      */
     suspend fun authorize(config: McpServerConfig, openBrowser: (String) -> Unit): Result<McpOAuthTokens> {
+        if (isPaused()) return Result.failure(IllegalStateException(PauseFlag.REMOTE_MESSAGE))
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
         val serverUrl = config.url.toHttpUrlOrNull() ?: return Result.failure(IllegalArgumentException("invalid URL"))
         return try {

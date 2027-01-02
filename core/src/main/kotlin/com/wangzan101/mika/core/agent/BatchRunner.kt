@@ -71,6 +71,8 @@ class BatchRunner(
     private val noteVerdicts: (step: BatchStep, exec: ToolExecution?, verdicts: List<GuardVerdict>) -> String? = { _, _, _ -> null },
     /** 用户此刻有没有新插话在等(只看内存里的收件箱);有就在两个子步之间停下,交给循环去送。 */
     private val steerWaiting: () -> Boolean = { false },
+    /** 用户暂停了 Mika:每个子步之前重查,暂停后立刻中止剩余子步。 */
+    private val paused: () -> Boolean = { false },
 ) {
     private class Stop(
         val index: Int, val reason: String, val entry: JsonObject, val executed: Boolean, val extra: JsonObject = JsonObject(emptyMap()),
@@ -92,11 +94,15 @@ class BatchRunner(
         // 各子步读到的观察(已记进账本);整批的结果带着它们,裁剪时按它们的形态缩短
         val seen = mutableListOf<Observation>()
         var stop: Stop? = null
-        fun skipFrom(i: Int): Stop {
-            val skipped = steps.drop(i).map { entry(it.tool) { put("ok", false); put("error", NEW_MESSAGE); put("executed", false) } }
-            return Stop(i, NEW_MESSAGE, skipped.first(), executed = false, rest = skipped.drop(1))
+        fun skipFrom(i: Int, reason: String = NEW_MESSAGE): Stop {
+            val skipped = steps.drop(i).map { entry(it.tool) { put("ok", false); put("error", reason); put("executed", false) } }
+            return Stop(i, reason, skipped.first(), executed = false, rest = skipped.drop(1))
         }
         for ((i, s) in steps.withIndex()) {
+            if (paused()) {
+                stop = skipFrom(i, PAUSED)
+                break
+            }
             if (i > 0 && steerWaiting()) {
                 stop = skipFrom(i)
                 break
@@ -106,6 +112,10 @@ class BatchRunner(
                 // 连续点按、上一步没有额外等待条件时,允许端口核对上次读屏后是否仍然稳定。
                 val consecutive = steps[i - 1].until == null && tools.verb(s.tool) == Verb.Tap && tools.surfaceOf(s.tool) == tools.surface
                 tools.settle(SETTLE_MS, if (consecutive) last?.stableRevision else null)
+                if (paused()) {
+                    stop = skipFrom(i, PAUSED)
+                    break
+                }
             }
             val out = executor.run(Part.ToolCall("$callId.${i + 1}", s.tool, s.argsJson), Origin.Batch(step))
             val before = out.before
@@ -158,12 +168,13 @@ class BatchRunner(
                     screen["captureError"] != null || screen["readable"] == JsonPrimitive(false) || screen["note"] != null)
             // 动作自带的屏幕可能还是加载中的样子:等到要出现的字出现了,就不必再看图
             val until = s.until?.takeIf { hard == null && (!review || it.appears != null) }
-            val waited = until?.let { tools.waitUntil(it, executor.recorder::now, steerWaiting) }
+            val waited = until?.let { tools.waitUntil(it, executor.recorder::now) { steerWaiting() || paused() } }
             waited?.let { waitedMs += it.waitedMs }
             val reason = hard ?: when {
-                waited != null && !waited.met -> when (waited.stopped) {
-                    UntilOutcome.TIMEOUT -> "expectation_unmet"
-                    UntilOutcome.NEW_MESSAGE -> null
+                waited != null && !waited.met -> when {
+                    paused() -> PAUSED
+                    waited.stopped == UntilOutcome.TIMEOUT -> "expectation_unmet"
+                    waited.stopped == UntilOutcome.NEW_MESSAGE -> null
                     else -> waited.stopped
                 }
                 review && waited?.met != true -> "screen_needs_review"
@@ -219,6 +230,12 @@ class BatchRunner(
                         else "do it on its own as a single tool call, not as part of a batch.")
                     put("counts_as_failure", false)
                 }
+                PAUSED -> {
+                    put("error", PAUSED)
+                    put("reason", PAUSED)
+                    put("message", "Mika was paused; remaining batch steps were skipped.")
+                    put("counts_as_failure", false)
+                }
                 NEW_MESSAGE -> {
                     put("error", "batch_stopped")
                     put("reason", NEW_MESSAGE)
@@ -266,6 +283,8 @@ class BatchRunner(
     companion object {
         /** 子步因用户新插话没做时的停止原因。 */
         const val NEW_MESSAGE = SKIPPED_FOR_NEW_MESSAGE
+        /** 子步因用户暂停 Mika 没做时的停止原因。 */
+        const val PAUSED = "paused"
 
         /**
          * 校验 do_steps 的参数;[available] 是此刻提供给模型的工具名,[batchable] 是能放进一批的工具(按工具声明,

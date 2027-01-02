@@ -214,6 +214,13 @@ class DictationController(
             }
             onRawTranscript?.invoke(transcript.text)
 
+            if (isPaused()) {
+                lastError = PAUSED_ERROR
+                val pausedState = DictationUiState(recording = false, error = PAUSED_ERROR)
+                _uiState.value = pausedState
+                return pausedState
+            }
+
             val cleanupStartMs = clockMs()
             val cleanupProvider = cfg.cleanupProviderEnum()
             val cleanupResult = cleanup.clean(
@@ -501,7 +508,7 @@ class DictationController(
 
             return DictationController(
                 settings = settings,
-                isPaused = { false },
+                isPaused = { runCatching { com.wangzan101.mika.settings.MikaPause.get(appCtx).paused() }.getOrDefault(false) },
                 localSttInstalledProvider = {
                     runCatching {
                         val env = VoiceModelEnvironment.get(appCtx)

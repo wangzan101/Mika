@@ -39,10 +39,12 @@ import com.wangzan101.mika.core.trigger.EditedSchedule
 import com.wangzan101.mika.core.trigger.afterCheck
 import com.wangzan101.mika.core.trigger.conditionCheckGoal
 import com.wangzan101.mika.core.trigger.revertFire
+import com.wangzan101.mika.core.run.PauseFlag
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.StoredRun
 import com.wangzan101.mika.core.run.neverStartedScheduled
+import com.wangzan101.mika.settings.MikaPause
 import java.io.File
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -142,6 +144,14 @@ object TriggerRuntime {
         engine(context, store).rearm(System.currentTimeMillis())
     }
 
+    /** 暂停期间到了任务服务门口的时段(派发后、开跑前用户暂停了):记成「因暂停跳过」,恢复后不补跑。 */
+    @Synchronized fun skippedPaused(context: Context, key: String) {
+        val store = store(context)
+        if (store.windows().none { it.key == key }) return
+        if (store.mark(key, TriggerWindowState.Skipped, PauseFlag.REASON)) finishQueuedRuns(context, key)
+        engine(context, store).rearm(System.currentTimeMillis())
+    }
+
     @Synchronized fun interrupted(context: Context, key: String, reason: String) {
         val store = store(context)
         if (!store.mark(key, TriggerWindowState.Unknown, reason)) return
@@ -169,6 +179,11 @@ object TriggerRuntime {
             return
         }
         outcome as ConditionOutcome.Checked
+        // 检查办完时用户已暂停:不执行动作,也不记这次检查的结论(恢复后的下一次检查照常比较)
+        if (MikaPause.get(context).paused()) {
+            store.mark(window.key, TriggerWindowState.Skipped, PauseFlag.REASON)
+            return
+        }
         val trigger = store.get(window.triggerId) ?: return
         val decision = trigger.afterCheck(outcome, System.currentTimeMillis(), slotMs = window.dueAtMs)
         store.upsert(decision.next)
@@ -212,6 +227,7 @@ object TriggerRuntime {
     @Synchronized fun runNow(context: Context, id: String) {
         val store = store(context)
         val trigger = store.get(id) ?: error(tr(R.string.trigger_deleted))
+        if (MikaPause.get(context).paused()) error(tr(R.string.pause_blocked_plan))
         val window = store.claimNow(id, System.currentTimeMillis()) ?: error(tr(R.string.trigger_busy))
         try {
             if (trigger.reminderText != null) deliverReminder(context, store, trigger, window.key)
@@ -244,10 +260,17 @@ object TriggerRuntime {
         // 窗口已记终态后进程退出时，补收尾还没来得及结束的排队记录。
         runs.filter { it.neverStartedScheduled && it.triggerWindowKey !in activeKeys }
             .forEach { run -> runCatchingLogged("run state write") { app.runStore.save(run.copy(phase = RunPhase.Ended)) } }
+        val pausedNow = MikaPause.get(context).paused()
         active.forEach { window ->
             val trigger = store.get(window.triggerId)
             when {
                 window.key in sendingReminders -> Unit // 任务服务停止不影响应用作用域里正在投递的提醒
+                pausedNow && (trigger?.reminderText != null && window.state != TriggerWindowState.Dispatched ||
+                    trigger != null && neverStartedScheduledRun(runs, window.key) != null) -> {
+                    if (store.mark(window.key, TriggerWindowState.Skipped, PauseFlag.REASON)) {
+                        finishQueuedRuns(context, window.key)
+                    }
+                }
                 trigger?.reminderText != null && window.state == TriggerWindowState.Dispatched -> {
                     // 上个进程可能已经发出,不能按当前绑定的渠道重发。
                     store.mark(window.key, TriggerWindowState.Unknown)
@@ -293,6 +316,10 @@ object TriggerRuntime {
      */
     private fun startTrigger(context: Context, trigger: TriggerDefinition, key: String, checking: Boolean = true,
         goal: String = trigger.goal, threadId: String = trigger.threadId) {
+        if (MikaPause.get(context).paused()) {
+            skippedPaused(context, key)
+            return
+        }
         (context.applicationContext as MikaApp).runStore.save(
             triggerHandoff(key, threadId, goal, ConversationStore.shared(context).epoch(threadId)))
         TaskService.startTrigger(context, goal, threadId, key,
@@ -302,7 +329,8 @@ object TriggerRuntime {
     }
 
     private fun engine(context: Context, store: FileTriggerStore) = TriggerEngine(store,
-        { at -> arm(context, at) }, isIdle = { !((context.applicationContext as MikaApp).taskState.busy.value) }) { trigger, window ->
+        { at -> arm(context, at) }, isIdle = { !((context.applicationContext as MikaApp).taskState.busy.value) },
+        paused = MikaPause.get(context)) { trigger, window ->
             if (trigger.reminderText != null) deliverReminder(context, store, trigger, window.key)
             else try { startTrigger(context, trigger, window.key) }
                 catch (e: Exception) { reportStartFailure(context, store, trigger, window.key, e); throw e }

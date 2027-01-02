@@ -270,6 +270,10 @@ internal class DeskChatOps(
         editHistory: List<String> = emptyList(),
         beforeSend: (() -> Boolean)? = null,
     ): Boolean {
+        if (vm.paused()) {
+            vm.onPausedBlocked()
+            return false
+        }
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId))
         if (brain == null) {
             _ui.update { it.copy(blocked = listOf(Problem.NoModel)) }
@@ -308,7 +312,7 @@ internal class DeskChatOps(
                     try {
                         // 模型仍在原来的可取消上下文里运行。
                         withContext(replyContext) {
-                            if (acceptsReply(runId)) {
+                            if (acceptsReply(runId) && !vm.paused()) {
                                 answering = true
                                 answer(brain, text, runId, startedAt)
                             }
@@ -343,6 +347,10 @@ internal class DeskChatOps(
      * 有没有任务在跑都一样,输入框不因此变忙。[title] 是卡片上的标题。
      */
     fun sendFiles(text: String, goal: String, files: List<Pair<String, Long>>, title: String, editHistory: List<String> = emptyList()) {
+        if (vm.paused()) {
+            vm.onPausedBlocked()
+            return
+        }
         val typed = line.remember(text)
         vm.flushPendingMainModel(conversationId)
         line.name(text)
@@ -415,11 +423,12 @@ internal class DeskChatOps(
         }
     }
 
-    /** 没办成由前台说一句;停止时说出一部分就写下并调 [kept]。 */
+    /** 没办成由前台说一句;停止时说出一部分就写下并调 [kept]。暂停期间不再调用模型。 */
     private suspend fun notice(report: DeskReport, kept: () -> Unit): Boolean {
+        if (vm.paused()) return false
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId)) ?: return false
         return line.queue.withLock {
-            if (!page.showing(conversationId)) return@withLock false
+            if (vm.paused() || !page.showing(conversationId)) return@withLock false
             val taskId = report.event.taskId
             val runId = newRunId()
             val startedAt = vm.clock()

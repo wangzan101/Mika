@@ -77,18 +77,25 @@ class ApkUpdater(
         sources.forEach { ApkIntegrity.requireTrustedDownloadUrl(it, official, settings.mirrors) }
         val proxy = net.proxyFor(Uri.parse(official).host.orEmpty())
         // 下载的「身份」始终是官方地址:镜像开关或顺序变了,已经下好的同一份包不用重下。
-        // 「暂停」不算在途:系统下载器有时会卡在暂停不自动恢复,再点下载就取消重下,给用户一个手动续上的口子。
-        if (prefs.getString("url", null) == official && state(release).phase in
-            listOf(DownloadPhase.Downloading, DownloadPhase.Ready)) return
-        cancel()
+        // 进行中的任务和已下载好的包不重复启动;失败的应用内下载若有 .part,保留同一目标供 HTTP Range 续传。
+        val sameRelease = prefs.getString("url", null) == official
+        val previousState = if (sameRelease) state(release) else ApkDownloadState()
+        if (sameRelease && previousState.phase in listOf(DownloadPhase.Downloading, DownloadPhase.Ready)) return
+        val resumeTarget = if (sameRelease && viaApp && previousState.phase == DownloadPhase.Failed) {
+            file?.takeIf { partial -> File(partial.path + ".part").let { it.isFile && it.length() > 0 } }
+        } else null
+        if (resumeTarget == null) cancel()
         val folder = directory
         check(folder.mkdirs() || folder.isDirectory)
-        // 进程被杀、记录丢了时留下的旧文件也一并清掉,目录里只留这一次的。
-        folder.listFiles()?.forEach { it.delete() }
-        // remove 的后台清理可能晚于下一次下载,不能复用旧任务的文件名。
-        val target = File(folder, "update-${UUID.randomUUID()}.apk")
+        // 保留本次版本的目标和 .part;其余旧文件清掉,避免误用别的版本的残留。
+        folder.listFiles()?.forEach { candidate ->
+            if (resumeTarget == null ||
+                (candidate != resumeTarget && candidate != File(resumeTarget.path + ".part"))) candidate.delete()
+        }
+        // 失败后续传必须沿用原文件名;新版本/新任务仍使用唯一文件名。
+        val target = resumeTarget ?: File(folder, "update-${UUID.randomUUID()}.apk")
         // 镜像可能不止一个,要在一次任务里逐个换;系统下载器做不到,所以开了镜像就由 Mika 自己下。
-        if (wifi != null || proxy != null || sources.size > 1) {
+        if (resumeTarget != null || wifi != null || proxy != null || sources.size > 1) {
             check(prefs.edit().putBoolean("viaApp", true).putString("url", official).putString("file", target.name).commit()) { "could not save download" }
             proxied.start(sources, target, wifi) {
                 verifyApk(it, release)

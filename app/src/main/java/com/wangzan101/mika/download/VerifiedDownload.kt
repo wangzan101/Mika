@@ -245,36 +245,59 @@ class VerifiedDownload(
         /** 把 [url] 下到 [file]:边下边报进度(已下、总共,不知道总共为 -1);不是 2xx、或没下完整就抛错,不留目标文件。 */
         suspend fun fetch(http: OkHttpClient, url: String, file: File, onCall: (Call) -> Unit = {}, progress: (Long, Long) -> Unit) {
             val part = File(file.path + PART)
-            try {
-                val call = http.newCall(Request.Builder().url(url).build())
-                onCall(call)
-                coroutineContext.ensureActive()
-                call.execute().use { resp ->
-                    if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-                    val body = resp.body ?: throw IOException("empty body")
-                    val size = body.contentLength()
-                    var done = 0L
-                    progress(0, size)
-                    body.byteStream().use { input ->
-                        part.outputStream().use { out ->
-                            val buf = ByteArray(64 * 1024)
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val n = input.read(buf)
-                                if (n < 0) break
-                                out.write(buf, 0, n)
-                                done += n
-                                progress(done, size)
-                            }
+            val offset = if (part.isFile) part.length() else 0L
+            val request = Request.Builder().url(url).apply {
+                if (offset > 0) header("Range", "bytes=$offset-")
+            }.build()
+            val call = http.newCall(request)
+            onCall(call)
+            coroutineContext.ensureActive()
+            call.execute().use { resp ->
+                if (resp.code == 416 && offset > 0) {
+                    part.delete()
+                    throw IOException("server rejected resume range; retry download")
+                }
+                if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+                val body = resp.body ?: throw IOException("empty body")
+                val append = offset > 0 && resp.code == 206
+                val startAt = if (append) {
+                    val match = resp.header("Content-Range")?.let {
+                        Regex("""bytes (\d+)-\d+/(\d+|\*)""").matchEntire(it)
+                    }
+                    val rangeStart = match?.groupValues?.get(1)?.toLongOrNull()
+                    if (rangeStart != offset) {
+                        part.delete()
+                        throw IOException("invalid resume range")
+                    }
+                    offset
+                } else {
+                    // A server that ignores Range returns 200: restart this source from byte zero.
+                    part.delete()
+                    0L
+                }
+                val total = if (append) {
+                    resp.header("Content-Range")?.substringAfter('/')?.toLongOrNull()
+                } else null
+                val expected = total ?: body.contentLength().takeIf { it >= 0 }?.let { it + startAt } ?: -1L
+                var done = startAt
+                progress(done, expected)
+                body.byteStream().use { input ->
+                    java.io.FileOutputStream(part, append).use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            progress(done, expected)
                         }
                     }
-                    if (size >= 0 && done != size) throw IOException("incomplete download")
                 }
-                coroutineContext.ensureActive()
-                if (!part.renameTo(file)) throw IOException("cannot move download")
-            } finally {
-                part.delete()
+                if (expected >= 0 && done != expected) throw IOException("incomplete download")
             }
+            coroutineContext.ensureActive()
+            if (!part.renameTo(file)) throw IOException("cannot move download")
         }
     }
 }

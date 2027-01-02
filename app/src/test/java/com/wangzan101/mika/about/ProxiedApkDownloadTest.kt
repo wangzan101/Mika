@@ -9,7 +9,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.Dns
 import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -196,6 +198,40 @@ class ProxiedApkDownloadTest {
         assertTrue(cancelled)
         assertEquals(0, proxy.requestCount)
         assertFalse(target.exists())
+    }
+
+    /** 网络中断后再次点下载:沿用同一个目标文件,用 HTTP Range 接着下载 .part。 */
+    @Test fun retryResumesPartialDownloadForSameTarget() = runTest {
+        val body = "abcdefghijklmnopqrstuvwxyz"
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val range = request.getHeader("Range")
+                if (range == null) {
+                    return MockResponse().setBody(body)
+                        .setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+                }
+                val offset = range.removePrefix("bytes=").removeSuffix("-").toInt()
+                return MockResponse().setResponseCode(206)
+                    .setHeader("Content-Range", "bytes $offset-${body.length - 1}/${body.length}")
+                    .setBody(body.substring(offset))
+            }
+        }
+        val target = File(dir, "retry.apk")
+        val d = ProxiedApkDownload(client(), this)
+        val sources = listOf(server.url("/apk").toString())
+
+        d.start(sources, target)
+        advanceUntilIdle()
+        assertEquals(DownloadPhase.Failed, d.state(target).phase)
+        assertTrue(File(target.path + ".part").length() > 0)
+
+        d.start(sources, target)
+        advanceUntilIdle()
+        assertEquals(DownloadPhase.Ready, d.state(target).phase)
+        assertEquals(body, target.readText())
+        assertEquals(2, server.requestCount)
+        assertTrue(server.takeRequest().getHeader("Range") == null)
+        assertTrue(server.takeRequest().getHeader("Range")!!.startsWith("bytes="))
     }
 
     /** 所有来源都失败:状态是 Failed,目标文件和 .part 都不留下。 */

@@ -22,7 +22,7 @@ import javax.net.SocketFactory
 /**
  * 应用内更新下载,用于绑定 Wi-Fi 的自动下载以及使用应用代理的手动下载。
  * 是 [VerifiedDownload] 上固定一个任务 key 的薄包装:先写到 `<目标>.part`,下完整了再改名成目标文件,
- * 所以「目标文件在」就是下好了。进程里只有一份(同一时间只下一个,`start` 会取消上一个);
+ * 所以「目标文件在」就是下好了。进程里只有一份(同一时间只下一个;失败重试会保留 `.part` 并尝试续传);
  * 进程被杀后没下完的算失败,用户重试即可。语音包等别的下载用别的 key,和它互不取消。
  */
 class ProxiedApkDownload(
@@ -44,7 +44,12 @@ class ProxiedApkDownload(
         verify: (File) -> Unit = {},
     ) {
         require(sources.isNotEmpty()) { "no download source" }
-        cancel()
+        // 只在确有旧任务仍运行时取消;失败任务留下的 .part 必须保留,才能在下一次 start 时发 Range。
+        if (downloads.progress(KEY).value.phase == DownloadPhase.Downloading) {
+            cancel()
+        } else if (target != null && target != file) {
+            target?.let { File(it.path + PART).delete() }
+        }
         target = file
         // 使用 Wi-Fi 自己的 DNS 和 socket，断开后连接失败，不会切到移动数据继续下载。
         val client = wifi?.let { network ->
@@ -52,8 +57,7 @@ class ProxiedApkDownload(
                 override fun lookup(hostname: String): List<InetAddress> = network.getAllByName(hostname).toList()
             })
         }
-        // 更新包总是重下:原来的做法是覆盖或删掉同名文件,不像语音包那样跳过已校验过的。
-        file.delete()
+        // 完整目标文件若存在会在 VerifiedDownload 中重新校验;失败下载的 .part 则按 Range 续传。
         downloads.start(KEY, listOf(DownloadFile(file, sources, verify)), client)
     }
 

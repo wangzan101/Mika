@@ -73,6 +73,37 @@ class VerifiedDownloadTest {
         assertTrue(dir.listFiles()!!.none { it.name.endsWith(".part") })
     }
 
+    @Test fun interruptedDownloadResumesWithRangeOnNextAttempt() = runTest {
+        val body = "abcdefghijklmnopqrstuvwxyz"
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val range = request.getHeader("Range")
+                if (range == null) {
+                    return MockResponse().setBody(body)
+                        .setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+                }
+                val offset = range.removePrefix("bytes=").removeSuffix("-").toInt()
+                return MockResponse()
+                    .setResponseCode(206)
+                    .setHeader("Content-Range", "bytes $offset-${body.length - 1}/${body.length}")
+                    .setBody(body.substring(offset))
+            }
+        }
+        val d = VerifiedDownload(http, this)
+        val target = File(dir, "resumed")
+        d.start("resume", listOf(DownloadFile(target, listOf(url("/asset"), url("/asset")), { f ->
+            if (f.readText() != body) throw IOException("wrong resumed content")
+        })))
+        advanceUntilIdle()
+        assertEquals(DownloadPhase.Ready, d.progress("resume").value.phase)
+        assertEquals(body, target.readText())
+        assertEquals(2, server.requestCount)
+        assertTrue(server.takeRequest().getHeader("Range") == null)
+        val resumed = server.takeRequest()
+        assertNotNull(resumed.getHeader("Range"))
+        assertTrue(resumed.getHeader("Range")!!.startsWith("bytes="))
+    }
+
     @Test fun allSourcesFailFailsJobAndLeavesNoTargets() = runTest {
         server.enqueue(MockResponse().setBody("one"))
         server.enqueue(MockResponse().setResponseCode(404))

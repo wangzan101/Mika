@@ -93,6 +93,13 @@ class PhoneDataSupportTest {
         assertEquals("nothing given, nothing written", EventTimes(null, null, allDay = false), eventTimes(null, null, null, old))
     }
 
+    /** 只把定时日程改成全天:全天事件在库里按 UTC 零点存,起止要跟着换,不然日期会差一天。 */
+    @Test fun switchingToAllDayWithoutNewTimesMovesTheStoredTimesToUtcMidnight() = inZone("America/New_York") { zone ->
+        // 纽约 20:00 是次日的 01:00Z:原样留着的话,这条全天日程会落到第二天
+        val old = EventTimes(ms("2026-12-31T20:00:00", zone), ms("2026-12-31T21:00:00", zone), allDay = false)
+        assertEquals(EventTimes(utc("2026-12-31"), utc("2027-01-01"), allDay = true), eventTimes(null, null, true, old))
+    }
+
     /** 全天日程只改日期、没再说一遍是全天:仍按全天存,日期不差一天,跨几天还是几天。 */
     @Test fun movingAnAllDayEventStaysAllDay() {
         val old = EventTimes(utc("2026-06-01"), utc("2026-06-04"), allDay = true)

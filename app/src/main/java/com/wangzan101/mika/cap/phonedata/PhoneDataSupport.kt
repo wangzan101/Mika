@@ -201,10 +201,14 @@ internal data class EventTimes(val start: Long?, val end: Long?, val allDay: Boo
 /**
  * 保存日历事件时要写的起止。[start]、[end]、[allDay] 是这次给的,[old] 是改之前的(新建为 null)。
  * 没给 [allDay] 时沿用原来的;只给 [start] 是挪时间,原来多长还是多长。新建、或在全天和非全天之间换时按默认长度:全天一天,其余一小时。
+ * 只把定时日程改成全天、没另给时间时,开始时间换成原来那天的 UTC 零点。
  */
 internal fun eventTimes(start: Long?, end: Long?, allDay: Boolean?, old: EventTimes?): EventTimes {
     val whole = allDay ?: old?.allDay ?: false
-    val from = start?.let { if (whole) utcMidnight(it) else it }
+    // 只把定时日程改成全天、没另给时间:开始时间照原来的换成那天的 UTC 零点(全天事件在库里这样存),长度照换类型的默认值。
+    // 不换的话库里留着原来的本地时刻,日历按 UTC 读它,日期会差一天。
+    val previous = old?.takeIf { whole && allDay == true && !it.allDay }?.start
+    val from = (start ?: previous)?.let { if (whole) utcMidnight(it) else it }
     val to = end?.let { if (whole) utcMidnight(it) else it } ?: from?.let {
         if (old?.start == null || old.end == null || old.allDay != whole) it + if (whole) 24 * 3_600_000L else 3_600_000L
         else it + (old.end - old.start)

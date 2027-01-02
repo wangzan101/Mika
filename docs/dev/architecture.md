@@ -822,10 +822,10 @@ REST 和长连接都经 `NetProxy`。
 
 - **安装**(`PluginInstaller`):解到 `files/plugins/<id>/`;防 zip-slip、绝对路径和超量解压,先解到 `.staging` 校验完再原子换入,升级失败可回滚。
   安装信息与启停开关存在 `files/plugins/registry.json`(`PluginRegistry`),装好默认启用,同 id 升级保留原来的开关。
-- **包里有什么**(`PluginManifest`):`skills/<名字>/SKILL.md` 以 `<插件 id>/<名字>` 作为只读技能出现(`PluginSkillsProvider`,core 侧 `PluginSkills`);`tools` 是包内的 `.sh` 脚本,以 `plugin_<id>_<工具名>` 注册成工具并声明风险等级(core 侧 `PluginScriptTool`、`PluginCapability`);`promptTransform` 是改写系统提示词的脚本(`PluginPromptHook`,3 秒超时,失败用原提示词)。
-  权限只认 `run-scripts`、`rewrite-prompt`;带 `pages`、`settings` 的包拒绝安装。
+- **包里有什么**(`PluginManifest`):`skills/<名字>/SKILL.md` 以 `<插件 id>/<名字>` 作为只读技能出现(`PluginSkillsProvider`,core 侧 `PluginSkills`);`tools` 是包内的 `.sh` 脚本,以 `plugin_<id>_<工具名>` 注册成工具并声明风险等级(core 侧 `PluginScriptTool`、`PluginCapability`);`promptTransform` 是改写系统提示词的脚本(`PluginPromptHook`,3 秒超时,失败用原提示词);`requestContext` 是声明式的请求资料(`PluginContextEntry`:1 到 8 个词条加一段不超过 512 字的正文,至多 32 条),不跑脚本、插件拿不到用户的话:机主从界面发起的任务,每轮由宿主拿这一轮的原话去匹配词条,命中的插件最多 3 个、各出词条最多的一条,包成「不信任的参考数据」附在系统提示词末尾(合计超过 2048 字符或匹配超过 300 毫秒就不附)。
+  权限只认 `run-scripts`、`rewrite-prompt`(`promptTransform` 和 `requestContext` 都要后者);带 `pages`、`settings` 的包拒绝安装。
 - **脚本怎么跑**(`PluginScriptRunner`):在 App 进程里用 `/system/bin/sh` 执行,不进 Linux 沙箱;设置 › 高级 › 环境变量里存的变量(`EnvVarStore`)会传进插件脚本和提示词钩子的进程环境。
-- **安装时告知**(`PluginDisclosure`):插件带工具或会改写提示词时,装好后弹窗写明它会得到哪些工具、风险等级、会不会改提示词,并说明脚本以 Mika 的身份运行、能读到对话、记忆和模型密钥,也能改动 Mika 的数据和设置。只带技能的插件是纯文字,插件页的空状态说明同样分开讲这两种。
+- **安装时告知**(`PluginDisclosure`):插件带工具、会改写提示词或声明了 `requestContext` 时,装好后弹窗写明它会得到哪些工具、风险等级、会不会改提示词,并说明脚本以 Mika 的身份运行、能读到对话、记忆和模型密钥,也能改动 Mika 的数据和设置。只带技能的插件是纯文字,插件页的空状态说明同样分开讲这两种。
 - 官方插件在仓库的 `plugins/`,给插件作者看的示例在 `plugins/examples/`。
 
 ## 23. 个人助手(已退役)

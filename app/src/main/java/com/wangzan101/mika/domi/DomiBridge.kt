@@ -49,9 +49,13 @@ internal fun Context.domiStatus(): Installation {
 
 // Explicit cold/warm entry. A public Intent cannot supply credentials, provider, URLs or model IDs.
 class DomiEntryActivity : Activity() {
+    // startActivity() from Domi (a plain Intent or a PendingIntent) does not populate
+    // Activity.callingPackage — that is only set for startActivityForResult on Android 11+.
+    // Fall back to launchingPackage (API 34+, minSdk 29) so the handoff still verifies its caller.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (callingPackage == DOMI && domiStatus() == Installation.Ready) {
+        val caller = callingPackage ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) launchingPackage else null
+        if (caller == DOMI && domiStatus() == Installation.Ready) {
             DomiRequest.open()
             startActivity(Intent(this, MainActivity::class.java).setAction(WAKE))
         }

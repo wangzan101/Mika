@@ -1,5 +1,7 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.core.net.NetProxy
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
@@ -7,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.MessageDigest
 
@@ -72,5 +75,22 @@ class MiniAppMarketTest {
         }
         // 登记里写的名字不合规时连请求都不发
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", MarketApp("../x", "t", "d", 1, sha)) }
+    }
+
+    @Test fun defaultClientRoutesRemoteRequestsThroughNetProxy() {
+        val previous = NetProxy.sharedSource
+        try {
+            NetProxy.sharedSource = { "http://127.0.0.1:${server.port}" }
+            NetProxy.shared.changed()
+            reply(index(entry()))
+            val remote = MiniAppMarket(base = "http://raw.example.test/".toHttpUrl())
+            val apps = remote.list("author/apps")
+            assertEquals(1, apps.size)
+            val recorded = server.takeRequest()
+            assertEquals("GET http://raw.example.test/author/apps/main/miniapps/index.json HTTP/1.1", recorded.requestLine)
+        } finally {
+            NetProxy.sharedSource = previous
+            NetProxy.shared.changed()
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.wangzan101.mika.miniapp
 
 import android.content.Context
 import com.wangzan101.mika.core.miniapp.MiniAppPackage
+import com.wangzan101.mika.core.net.NetProxy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
@@ -32,8 +33,10 @@ class MiniAppMarket(private val http: OkHttpClient = client, private val base: H
         private const val MAX_INDEX_BYTES = 128L * 1024
         private const val MAX_APPS = 100
         private val RAW = "https://raw.githubusercontent.com/".toHttpUrl()
-        private val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
-            .callTimeout(15, TimeUnit.SECONDS).build()
+        private val client = NetProxy.shared.client(
+            OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+                .callTimeout(15, TimeUnit.SECONDS),
+        )
         private val repoPattern = Regex("[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}")
         private val namePattern = Regex("[a-z0-9]+(-[a-z0-9]+)*")
         private val hash = Regex("[0-9a-f]{64}")

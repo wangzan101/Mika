@@ -28,6 +28,7 @@ import com.wangzan101.mika.core.dictation.DictationSafetyGates
 import com.wangzan101.mika.core.dictation.DictationTier
 import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.settings.Provider
@@ -439,10 +440,13 @@ class DictationController(
 
         private val json = Json { ignoreUnknownKeys = true }
         private val httpClient: OkHttpClient by lazy {
-            OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .build()
+            NetProxy.shared.client(
+                OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(30, TimeUnit.SECONDS)
+                    .followRedirects(false)
+                    .followSslRedirects(false),
+            )
         }
 
         @Volatile private var sharedInstance: DictationController? = null

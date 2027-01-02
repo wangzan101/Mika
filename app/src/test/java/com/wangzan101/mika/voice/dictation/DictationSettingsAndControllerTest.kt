@@ -11,6 +11,7 @@ import com.wangzan101.mika.core.dictation.CleanupProvider
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.core.model.ModelRole
+import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderStore
@@ -715,6 +716,57 @@ class DictationSettingsAndControllerTest {
         assertEquals(emptyList<String>(), snap.selectedLanguages)
         assertTrue(snap.localSttInstalled)
         assertFalse(snap.paused)
+    }
+
+    @Test
+    fun cloudDictationRoutesThroughNetProxyAndDoesNotFollowRedirects() = runBlocking {
+        val previous = NetProxy.sharedSource
+        okhttp3.mockwebserver.MockWebServer().use { proxy ->
+            okhttp3.mockwebserver.MockWebServer().use { redirectTarget ->
+                proxy.start()
+                redirectTarget.start()
+                try {
+                    NetProxy.sharedSource = { "http://127.0.0.1:${proxy.port}" }
+                    NetProxy.shared.changed()
+                    val store = ProviderStore(tmp.newFolder(), PlainCipher())
+                    store.connect(
+                        "Gemini",
+                        ProviderConfig.Kind.Gemini,
+                        "http://gemini.example.test",
+                        "test-gemini-key",
+                        listOf(ListedModel("gemini-2.5-flash-lite")),
+                    )
+                    val caller = DictationController.buildCleanupCaller(newDictationSettings(), store, CleanupProvider.Google)
+                    assertNotNull(caller)
+
+                    proxy.enqueue(
+                        okhttp3.mockwebserver.MockResponse()
+                            .setHeader("Content-Type", "application/json")
+                            .setBody("""{"candidates":[{"content":{"parts":[{"text":"Clean text."}]}}]}"""),
+                    )
+                    val cleaned = caller!!.invoke("sys", "um clean text")
+                    assertEquals("Clean text.", cleaned)
+                    val proxiedReq = proxy.takeRequest()
+                    assertTrue(
+                        "expected proxied request line, got ${proxiedReq.requestLine}",
+                        proxiedReq.requestLine.startsWith("POST http://gemini.example.test/v1beta/models/gemini-2.5-flash-lite:generateContent "),
+                    )
+
+                    proxy.enqueue(
+                        okhttp3.mockwebserver.MockResponse()
+                            .setResponseCode(302)
+                            .setHeader("Location", redirectTarget.url("/steal").toString()),
+                    )
+                    val redirectErr = runCatching { caller.invoke("sys", "hello") }.exceptionOrNull()
+                    assertNotNull(redirectErr)
+                    assertTrue("expected HTTP 302 failure, got $redirectErr", redirectErr!!.message?.contains("302") == true)
+                    assertEquals(0, redirectTarget.requestCount)
+                } finally {
+                    NetProxy.sharedSource = previous
+                    NetProxy.shared.changed()
+                }
+            }
+        }
     }
 
     private class InMemPrefs : SharedPreferences {

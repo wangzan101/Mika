@@ -43,7 +43,7 @@ internal object VendorHttp {
     }
 
     /** Runs [request] and returns the body bytes; non-2xx statuses become [ModelError]s the voice layer categorizes. */
-    suspend fun bytes(request: Request, http: OkHttpClient = client): ByteArray = execute(http, request).use { response ->
+    suspend fun bytes(request: Request, http: OkHttpClient = client): ByteArray = execute(http, request) { response ->
         val body = response.body?.bytes() ?: ByteArray(0)
         if (!response.isSuccessful) throw statusError(response.code, String(body, Charsets.UTF_8))
         body
@@ -63,7 +63,11 @@ internal object VendorHttp {
         else -> ModelError.Server(status, body.takeWhole(300))
     }
 
-    private suspend fun execute(http: OkHttpClient, request: Request): Response = suspendCancellableCoroutine { cont ->
+    /**
+     * 正文在回调里读完才交回去:读完之前取消一直挂在这次调用上,超时或停止朗读时连接立刻关。
+     * 先交回 [Response] 再读的话,协程恢复之后取消就够不着这次调用了,正文会照样读完(#1734 修过听写里的同一种写法)。
+     */
+    private suspend fun <T> execute(http: OkHttpClient, request: Request, read: (Response) -> T): T = suspendCancellableCoroutine { cont ->
         val call = http.newCall(request)
         cont.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
@@ -72,7 +76,16 @@ internal object VendorHttp {
             }
 
             override fun onResponse(call: Call, response: Response) {
-                if (cont.isActive) cont.resume(response) else response.close()
+                val result = try {
+                    response.use {
+                        if (!cont.isActive) return
+                        read(it)
+                    }
+                } catch (e: Exception) {
+                    if (cont.isActive) cont.resumeWithException(e)
+                    return
+                }
+                if (cont.isActive) cont.resume(result)
             }
         })
     }

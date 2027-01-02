@@ -74,11 +74,8 @@ class DictationSafetyGates {
         if (rawNumbers != candidateNumbers) {
             if (!selfCorrected) return GateVerdict(false, raw, "number_mismatch", "number_mismatch")
             // Keep the existing diagnostic for newly invented or reordered values.
-            val remaining = rawNumbers.iterator()
-            for (number in candidateNumbers) {
-                if (!remaining.asSequence().any { it == number }) {
-                    return GateVerdict(false, raw, "number_fabricated", "number_fabricated")
-                }
+            if (candidateNumbers.any { it !in rawNumbers }) {
+                return GateVerdict(false, raw, "number_fabricated", "number_fabricated")
             }
             if (candidateNumbers != correctedNumbers(trimmedRaw)) {
                 return GateVerdict(false, raw, "number_mismatch", "number_mismatch")

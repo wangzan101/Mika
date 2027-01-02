@@ -144,6 +144,22 @@ class DictationSafetyGatesTest {
     }
 
     @Test
+    fun selfCorrectedNumbersKeepEverySurvivingValueWhenReorderOrDropsHappen() {
+        // "3 apples, 5 pears, actually make it 5 apples" cleans to "5 apples, 5 pears":
+        // the two surviving "5"s are both in the raw text. A shared iterator that stops at
+        // the first hit would miss the second one and misreport number_fabricated.
+        val raw = "3 apples, 5 pears, actually make it 5 apples"
+        val reordered = gates.evaluate(raw, "5 apples, 5 pears")
+        assertFalse(reordered.accepted)
+        assertEquals("number_mismatch", reordered.rejectionReason)
+        assertEquals("number_mismatch", reordered.gateName)
+
+        // The fabricated check must still fire for a number that never appeared in the raw text.
+        val invented = gates.evaluate(raw, "5 apples, 9 pears")
+        assertEquals("number_fabricated", invented.gateName)
+    }
+
+    @Test
     fun rejectsDroppedDictionaryTermOutsideSelfCorrectionPrefix() {
         val raw = "please deploy Mika on SherpaOnnx today"
         val verdict = gates.evaluate(

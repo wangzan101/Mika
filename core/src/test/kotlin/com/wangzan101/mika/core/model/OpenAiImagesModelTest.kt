@@ -1,10 +1,17 @@
 package com.wangzan101.mika.core.model
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
+import okhttp3.Response
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
@@ -17,6 +24,8 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import java.util.Base64
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class OpenAiImagesModelTest {
     private lateinit var server: MockWebServer
@@ -114,5 +123,30 @@ class OpenAiImagesModelTest {
     @Test fun missingUsageIsNull() = runTest {
         server.enqueue(ok("""{"data":[{"b64_json":"${Base64.getEncoder().encodeToString(png)}"}]}"""))
         assertNull(model().generate(ImageRequest("a cat")).usage)
+    }
+
+    @Test fun cancellationStopsInFlightImageUrlDownload() = runBlocking {
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "image/png")
+                .setBody(Buffer().write(png))
+                .setBodyDelay(2, TimeUnit.SECONDS),
+        )
+        val headersReceived = CompletableDeferred<Unit>()
+        val canceled = AtomicBoolean(false)
+        val http = OkHttpClient.Builder().eventListener(object : EventListener() {
+            override fun responseHeadersEnd(call: Call, response: Response) {
+                headersReceived.complete(Unit)
+            }
+
+            override fun canceled(call: Call) {
+                canceled.set(true)
+            }
+        }).build()
+        val job = async { downloadImageUrl(http, server.url("/slow.png").toString()) }
+        withTimeout(3_000L) { headersReceived.await() }
+        job.cancel()
+        withTimeout(1_000L) { job.join() }
+        assertTrue("expected image download OkHttp call to be canceled", canceled.get())
     }
 }

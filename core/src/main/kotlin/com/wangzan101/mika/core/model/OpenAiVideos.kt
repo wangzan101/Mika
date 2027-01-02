@@ -1,11 +1,9 @@
 package com.wangzan101.mika.core.model
 
+import com.wangzan101.mika.core.net.awaitBody
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -211,25 +209,23 @@ class OpenAiVideosModel(
         val req = Request.Builder().url(url)
             .get().build().withHeaders(headers, key)
         return try {
-            withContext(Dispatchers.IO) {
-                http.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) throw ModelError.Server(resp.code, resp.body?.string()?.takeWhole(200))
-                    val body = resp.body ?: throw VideoModelError.BadResponse("empty video content")
-                    val out = ByteArrayOutputStream()
-                    body.byteStream().use { input ->
-                        val buf = ByteArray(64 * 1024)
-                        var total = 0L
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            total += n
-                            if (total > MAX_VIDEO_BYTES) throw VideoModelError.BadResponse("video larger than ${MAX_VIDEO_BYTES / 1_000_000} MB")
-                            out.write(buf, 0, n)
-                        }
+            http.newCall(req).awaitBody { resp ->
+                if (!resp.isSuccessful) throw ModelError.Server(resp.code, resp.body?.string()?.takeWhole(200))
+                val body = resp.body ?: throw VideoModelError.BadResponse("empty video content")
+                if (body.contentLength() > MAX_VIDEO_BYTES) throw VideoModelError.BadResponse("video larger than ${MAX_VIDEO_BYTES / 1_000_000} MB")
+                val out = ByteArrayOutputStream()
+                body.byteStream().use { input ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_VIDEO_BYTES) throw VideoModelError.BadResponse("video larger than ${MAX_VIDEO_BYTES / 1_000_000} MB")
+                        out.write(buf, 0, n)
                     }
-                    out.toByteArray()
                 }
+                out.toByteArray()
             }
         } catch (e: IOException) {
             throw HttpSupport.networkError(http, req, e)
